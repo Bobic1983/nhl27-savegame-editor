@@ -36,6 +36,14 @@ Fields whose effect is not yet confirmed in the game are locked or marked in the
 
 ![Team view](screenshots/team.png)
 
+## Team strategies
+
+All strategy pages of the game in one view: team strategy, every forward line, defense pair, power play and
+penalty kill unit. Save your settings as a named tactic and apply it to another team with one click.
+Strategies can be changed for **created teams**; the game uses them no matter which coach you have.
+
+![Team strategies](screenshots/strategies.png)
+
 ## Believable rookies
 
 The game fills every draft class with generated players: no face, no birthplace, and sometimes a nation that
@@ -97,9 +105,12 @@ The editor works without them, but then you see no player photos or team crests,
 draft order and team strategy pages are not available.
 These files come from the game itself and are therefore not part of this repository.
 
-Optional download: **game data pack on Google Drive** (link will be added here soon). Unpack it into the editor folder
-so that the folders `portraits`, `teamlogos` and `diagnostics` sit next to `editor`.
+We do not provide these files. If you want them, extract them from **your own copy of the game** with the
+usual community tools for NHL 27 and place them like this inside the editor folder:
 
+- `portraits/png/<portrait id>.png` – player portraits
+- `teamlogos/png/t<logo no.>.png` – team crests
+- `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_game-meta.xml` – the game database (needed for draft order and strategies)
 
 ## Credits
 
