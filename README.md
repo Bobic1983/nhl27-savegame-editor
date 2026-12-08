@@ -39,8 +39,8 @@ Fields whose effect is not yet confirmed in the game are locked or marked in the
 ## Team strategies
 
 All strategy pages of the game in one view: team strategy, every forward line, defense pair, power play and
-penalty kill unit. Save your settings as a named tactic and apply it to another team with one click.
-Strategies can be changed for **created teams**; the game uses them no matter which coach you have.
+penalty kill unit. Save your settings as named tactics and switch between them with one click.
+Strategies can be changed for **your own franchise team**; the game keeps them no matter which coach you have.
 
 ![Team strategies](screenshots/strategies.png)
 

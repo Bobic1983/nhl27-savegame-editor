@@ -1,4 +1,4 @@
-"""Team page section "Strategien": team strategies of a created team, laid out like the game's pages.
+"""Team page section "Strategien": team strategies of the user's franchise team, laid out like the game's pages.
 
 Mapping game-confirmed by probes ST1/ST3 (05.12.2026). Every change is staged at once; the pair export
 writes it into table leagueteamstrategies (JUfQ) and renews the table's data CRC.
@@ -24,7 +24,7 @@ class StrategySection:
         self.frame = ttk.Frame(parent, padding=(10, 10, 10, 4))
         ttk.Label(self.frame, text='Teamstrategien wie im Spiel (Strategien-Seiten). Eine Auswahl wird sofort vorgemerkt '
                   'und vom Paar-Export geschrieben; das Spiel übernimmt sie unabhängig vom Trainer (Proben ST1/ST3 im '
-                  'Spiel bestätigt). Bearbeitbar nur für erstellte Teams. * = vorgemerkt.',
+                  'Spiel bestätigt). Bearbeitbar nur für das eigene Franchise-Team. * = vorgemerkt.',
                   wraplength=1000).pack(anchor='w', pady=(0, 6))
         bar = ttk.Frame(self.frame)
         bar.pack(side='bottom', fill='x', pady=(6, 0))
@@ -125,7 +125,7 @@ class StrategySection:
         elif not known:
             self.note.set('Für dieses Team enthält der Save keine Strategiezeile.')
         elif not doc.strategy_editable(team):
-            self.note.set('Nur Anzeige: Strategien sind nur für erstellte Teams bearbeitbar.')
+            self.note.set('Nur Anzeige: Strategien sind nur für das eigene Franchise-Team bearbeitbar.')
         else:
             self.note.set('Reihe/Einheit 1 im Spiel geprüft, weitere Reihen gleich aufgebaut.')
         self.set_busy(self.app.busy)

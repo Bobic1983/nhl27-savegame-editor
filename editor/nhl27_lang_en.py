@@ -430,7 +430,7 @@ EN.update({
     'Keine unterstützten Spieler gefunden.': 'No supported players found.',
     'Unbekannter Mitarbeiter.': 'Unknown staff member.',
     'Unbekanntes Mitarbeiterfeld.': 'Unknown staff field.',
-    'Strategien sind nur für erstellte Teams bearbeitbar.': 'Strategies can only be edited for created teams.',
+    'Strategien sind nur für das eigene Franchise-Team bearbeitbar.': 'Strategies can only be edited for your own franchise team.',
     'Unbekannter Pick.': 'Unknown pick.',
     'Die Draft-Reihenfolge ist nur nach der Lotterie und vor dem ersten Pick der Runde änderbar.': 'The draft order can only be changed after the lottery and before the first pick of the round.',
     'Ungültige Picknummer für diese Runde.': 'Invalid pick number for this round.',
@@ -813,7 +813,7 @@ EN.update({
     'Penalty-Kill-Reihe {0}': 'Penalty kill unit {0}',
     'In diesem Save wurde keine eindeutige Strategietabelle gefunden.': 'No unique strategy table found in this save (or the game database is missing).',
     'Für dieses Team enthält der Save keine Strategiezeile.': 'The save has no strategy row for this team.',
-    'Nur Anzeige: Strategien sind nur für erstellte Teams bearbeitbar.': 'View only: strategies can only be edited for created teams.',
+    'Nur Anzeige: Strategien sind nur für das eigene Franchise-Team bearbeitbar.': 'View only: strategies can only be edited for your own franchise team.',
     'Reihe/Einheit 1 im Spiel geprüft, weitere Reihen gleich aufgebaut.': 'Line/unit 1 checked in the game; the other lines work the same way.',
     'Strategie vorgemerkt. Der Paar-Export übernimmt sie.': 'Strategy staged. It is written on save.',
     'Taktik speichern': 'Save tactic',
@@ -824,8 +824,8 @@ EN.update({
     'Taktik wechseln': 'Switch tactic',
     'Taktik „{0}“ übernommen (vorgemerkt). Der Paar-Export schreibt sie in den Save.': 'Tactic “{0}” applied (staged). It is written into the save on save.',
     'Taktik „{0}“ löschen? Die Werte im Save bleiben.': 'Delete tactic “{0}”? The values in the save stay.',
-    'Teamstrategien wie im Spiel (Strategien-Seiten). Eine Auswahl wird sofort vorgemerkt und vom Paar-Export geschrieben; das Spiel übernimmt sie unabhängig vom Trainer (Proben ST1/ST3 im Spiel bestätigt). Bearbeitbar nur für erstellte Teams. * = vorgemerkt.':
-        'Team strategies as in the game (strategy pages). A choice is staged at once and written on save; the game uses it regardless of the coach (confirmed in the game). Editable for created teams only. * = staged.',
+    'Teamstrategien wie im Spiel (Strategien-Seiten). Eine Auswahl wird sofort vorgemerkt und vom Paar-Export geschrieben; das Spiel übernimmt sie unabhängig vom Trainer (Proben ST1/ST3 im Spiel bestätigt). Bearbeitbar nur für das eigene Franchise-Team. * = vorgemerkt.':
+        'Team strategies as in the game (strategy pages). A choice is staged at once and written on save; the game uses it regardless of the coach (confirmed in the game). Editable for your own franchise team only. * = staged.',
     'Strategien dieses Teams zurücksetzen': 'Reset this team\'s strategies',
     'Taktik': 'Tactic',
     'Aktuelle Einstellung als Taktik speichern …': 'Save current settings as tactic …',

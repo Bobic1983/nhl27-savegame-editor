@@ -398,11 +398,16 @@ class NHL27Document:
         if not hasattr(self,'_strategies'):self._strategies=strategy_mod.read_strategies(self.inner)
         return self._strategies
 
+    @property
+    def user_team(self):
+        """The franchise team the user controls: the single team record in the save header (Stream 01)."""
+        teams=getattr(self,'franchise_teams',None) or {}
+        return next(iter(teams)) if len(teams)==1 else None
+
     def strategy_editable(self,team):
-        """Created teams only (Quebec, Gatineau); the classic Nordiques and stock teams stay untouched."""
-        record=self.team_records.get(team)
+        """Only the user's franchise team (user 08.12.2026); before that: created teams. AI teams stay untouched."""
         return (self.strategies is not None and team in self.strategies.rows
-                and record is not None and record.custom)
+                and team is not None and team==self.user_team)
 
     def strategy_value(self,team,field):
         return self.pending.get((strategy_mod.strategy_key(team),'strategy.'+field),
@@ -410,7 +415,7 @@ class NHL27Document:
 
     def stage_strategy(self,team,values):
         """Stage team strategy values (game-confirmed mapping, probes ST1/ST3 05.12.2026)."""
-        if not self.strategy_editable(team):raise ValueError('Strategien sind nur für erstellte Teams bearbeitbar.')
+        if not self.strategy_editable(team):raise ValueError('Strategien sind nur für das eigene Franchise-Team bearbeitbar.')
         for field,value in values.items():strategy_mod.check_value(field,value)
         key=strategy_mod.strategy_key(team);pending=dict(self.pending)
         for field,value in values.items():
