@@ -218,3 +218,28 @@ def write_value(stream, strategies, team, field, value):
     mask = ((1 << db_field.width)-1) << db_field.bit
     row = (row & ~mask) | (value << db_field.bit)
     stream[start:start+table.row_size] = row.to_bytes(table.row_size, 'little')
+
+
+def read_user_team(inner):
+    """The NHL team the user controls, or None when it cannot be read unambiguously.
+
+    leaguestates (IGRW) type 5 / tier 0 / key 35 = user NHL team, tier 1 / key 36 = its farm team
+    (08.12.2026: Rangers save BeAGM2 = 19; all Quebec saves = 32 and Gatineau 65).
+    """
+    try:
+        meta = schema.load_meta()
+    except OSError:
+        return None
+    found = []
+    for frame in inner:
+        if frame.decoded[:4] == b'DB\0\x08':
+            table = tables(frame.decoded, {'IGRW'}).get('IGRW')
+            if table:
+                found.append(table)
+    if len(found) != 1:
+        return None
+    rows = [schema.row_dict(found[0], r, meta) for r in found[0].active_indices()]
+    hits = [row.get('value') for row in rows if row.get('type') == 5 and row.get('tier') == 0 and row.get('key') == 35]
+    if len(hits) != 1 or not isinstance(hits[0], int) or not 0 <= hits[0] < 255:
+        return None
+    return hits[0]

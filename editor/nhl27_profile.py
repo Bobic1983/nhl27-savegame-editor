@@ -91,6 +91,12 @@ def frame_roles(frames):
             candidates['core'].append(i)
         if data.startswith(b'DB\0\x08') and read_team_records(data, {}):
             candidates['teams'].append(i)
+    if not candidates['core'] and len(candidates['teams']) == 1:
+        # Franchises without a created team (stock team, user 08.12.2026) have no created-team name record;
+        # the core payload is then recognised by its native arena/finance array instead.
+        records = read_team_records(frames[candidates['teams'][0]].decoded, {})
+        candidates['core'] = [i for i, frame in enumerate(frames)
+                              if i != candidates['teams'][0] and read_arenas(frame.decoded, records)]
     if (len(candidates['players']) != 1 or
             any(len(indices) > 1 for indices in candidates.values()) or
             bool(candidates['core']) != bool(candidates['teams'])):
@@ -400,9 +406,10 @@ class NHL27Document:
 
     @property
     def user_team(self):
-        """The franchise team the user controls: the single team record in the save header (Stream 01)."""
-        teams=getattr(self,'franchise_teams',None) or {}
-        return next(iter(teams)) if len(teams)==1 else None
+        """The franchise team the user controls (leaguegmlogic 98 = leaguestates 35; None if unreadable)."""
+        if not hasattr(self,'_user_team'):
+            self._user_team=strategy_mod.read_user_team(self.inner)
+        return self._user_team
 
     def strategy_editable(self,team):
         """Only the user's franchise team (user 08.12.2026); before that: created teams. AI teams stay untouched."""
