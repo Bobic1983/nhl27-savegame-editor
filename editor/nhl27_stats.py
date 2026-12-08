@@ -29,6 +29,12 @@ SKATER_COLUMNS = [('gp', 'SP'), ('goals', 'T'), ('assists', 'A'), ('points', 'P'
 GOALIE_COLUMNS = [('gp', 'SP'), ('wins', 'S'), ('losses', 'N'), ('otl', 'OTN'), ('shutouts', 'SO'),
                   ('save_pct', 'FQ'), ('gaa', 'GTS'), ('saves', 'P'), ('shots_against', 'GGS'),
                   ('goals_against', 'GT'), ('minutes', 'MIN'), ('assists', 'A')]
+# English column abbreviations (08.12.2026). By key, because German 'S'/'P' mean different things for skaters and goalies.
+COLUMN_EN = {'gp': 'GP', 'goals': 'G', 'points': 'P', 'pim': 'PIM', 'shots': 'S', 'shot_pct': 'S%', 'gwg': 'GWG',
+             'ppg': 'PPG', 'shg': 'SHG', 'shp': 'SHP', 'toi_avg': 'TOI/GP', 'fo_won': 'FOW', 'fo_taken': 'FO',
+             'hits': 'HITS', 'blocks': 'BLK', 'giveaways': 'GVA', 'takeaways': 'TKA', 'fights': 'FIGHTS',
+             'wins': 'W', 'losses': 'L', 'otl': 'OTL', 'save_pct': 'SV%', 'gaa': 'GAA', 'saves': 'SV',
+             'shots_against': 'SA', 'goals_against': 'GA'}
 
 
 def day_to_date(day):

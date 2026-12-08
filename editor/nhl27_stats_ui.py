@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 import nhl27_stats as T
+import nhl27_i18n as i18n
 from nhl27_fields import MORALE_FIELDS, MORALE_CATEGORIES
 
 LEAGUE_NAMES = {0: 'NHL', 1: 'AHL', 255: '—'}
@@ -32,8 +33,9 @@ def _set_columns(tree, lead, columns):
     for key, title, width in lead:
         tree.heading(key, text=title)
         tree.column(key, width=width, minwidth=40, anchor='w', stretch=False)
+    english = i18n.current() == 'en'
     for key, title in columns:
-        tree.heading(key, text=title)
+        tree.heading(key, text=T.COLUMN_EN.get(key, title) if english else title)
         tree.column(key, width=62, minwidth=40, anchor='e', stretch=False)
     return [k for k, _ in columns]
 

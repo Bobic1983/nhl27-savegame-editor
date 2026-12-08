@@ -27,6 +27,7 @@ from nhl27_stats_ui import PlayerStatsTabs
 import nhl27_pending
 import nhl27_staff
 import nhl27_strategy
+import nhl27_i18n as i18n
 
 
 class EditorApp(ExistingEditor):
@@ -187,6 +188,11 @@ class EditorApp(ExistingEditor):
         self.load_pending_button.pack(side='right')
         self.save_pending_button=ttk.Button(space_bar,text='Vorgemerkte sichern …',style='Compact.TButton',command=self.save_pending)
         self.save_pending_button.pack(side='right',padx=6)
+        # 08.12.2026: display language for the public version (German stays the internal language).
+        other='de' if i18n.current()=='en' else 'en'
+        self.language_button=ttk.Button(space_bar,text=i18n.LANGUAGES[other],style='Compact.TButton',
+                                        command=lambda:self.switch_language(other))
+        self.language_button.pack(side='right',padx=(0,6))
         self.space_label=ttk.Label(space_bar,textvariable=self.space_text,font=('Bahnschrift',10,'bold'))
         self.space_label.pack(side='left')
         self.team_page=TeamPage(self,root)
@@ -275,6 +281,24 @@ class EditorApp(ExistingEditor):
         if path:
             self.remember_setting('last_open_folder', Path(path).parent)
             self.load_source(path)
+
+    def switch_language(self, language):
+        """Store the language and restart the editor (asks first when something is staged)."""
+        try:
+            i18n.save_language(language, self.SETTINGS_FILE)
+        except OSError as error:
+            messagebox.showerror('Editor', str(error), parent=self.root)
+            return
+        restart = 'Neu starten?' if language == 'de' else 'Restart now?'
+        note = ('Die Sprache gilt ab dem nächsten Start.' if language == 'de'
+                else 'The language applies from the next start.')
+        if self.busy or (self.document and self.document.pending):
+            messagebox.showinfo('Editor', note, parent=self.root)
+            return
+        if messagebox.askyesno('Editor', note + '\n\n' + restart, parent=self.root):
+            import subprocess
+            subprocess.Popen([sys.executable, '-B', str(Path(__file__).resolve())], cwd=str(HERE.parent))
+            self.root.destroy()
 
     SETTINGS_FILE = HERE / 'settings.json'
 
@@ -996,7 +1020,9 @@ def main():
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument('--source', type=Path)
+    parser.add_argument('--language', choices=sorted(i18n.LANGUAGES))
     args = parser.parse_args()
+    i18n.setup(args.language)
     root = tk.Tk()
     app = EditorApp(root)
     if args.source:

@@ -20,7 +20,8 @@ created teams and a few league-wide settings, then load the edited save in the g
 - **NHL 27 on PS5** – works too, but only if you can copy save files off and back onto your console.
   That needs extra tools and a modified console and is not covered here.
 
-Only Franchise Mode saves are supported. The interface is currently in **German**.
+Only Franchise Mode saves are supported. The interface is available in **English and German**. It starts in
+the language of your Windows; the button at the top switches it.
 
 ## What you can edit
 
@@ -30,7 +31,7 @@ Only Franchise Mode saves are supported. The interface is currently in **German*
 | Teams | move players between NHL team and farm team, budget and arena facilities, staff, team strategies, name, city, nickname, commentator name and crest of **created** teams |
 | League | salary limit for all players, faces and names for generated draft prospects, injury list, draft order |
 
-Changes are collected first and only written when you press **Speichern** (save).
+Changes are collected first and only written when you press **Save**.
 Fields whose effect is not yet confirmed in the game are locked or marked in the editor.
 
 ![Team view](screenshots/team.png)
@@ -41,8 +42,8 @@ A save consists of **two files that belong together: `DATA` and `INDEX`**. They 
 after the save slot, for example `BeAGM1`.
 
 1. Copy the slot folder somewhere safe (backup).
-2. In the editor: **Datei öffnen** → choose the `DATA` file.
-3. Make your changes, then press **Speichern**. The editor **never overwrites your save**. It creates
+2. In the editor: **Open file** → choose the `DATA` file.
+3. Make your changes, then press **Save**. The editor **never overwrites your save**. It creates
    a new folder with a new `DATA` + `INDEX` and puts a copy of your original files next to them.
 4. Copy the new `DATA` **and** `INDEX` back into **the same slot folder they came from**.
 
