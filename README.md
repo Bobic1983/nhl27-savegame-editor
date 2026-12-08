@@ -29,12 +29,33 @@ the language of your Windows; the button at the top switches it.
 |---|---|
 | Players | name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand, all ratings, potential, contract and salary, portrait, injuries, season stats |
 | Teams | move players between NHL team and farm team, budget and arena facilities, staff, team strategies, name, city, nickname, commentator name and crest of **created** teams |
-| League | salary limit for all players, faces and names for generated draft prospects, injury list, draft order |
+| League | salary limit for all players, rookie fix (faces, nations, birthplaces), injury list, draft order |
 
 Changes are collected first and only written when you press **Save**.
 Fields whose effect is not yet confirmed in the game are locked or marked in the editor.
 
 ![Team view](screenshots/team.png)
+
+## Believable rookies
+
+The game fills every draft class with generated players: no face, no birthplace, and sometimes a nation that
+does not fit the name at all. **Make rookies believable** fixes that in one go:
+
+- gives the best prospects a portrait the game ships but nobody in your save uses (same nation where possible),
+- corrects clearly wrong nations and fills in a real birthplace from that country,
+- optionally also gives a face to the draft prospects that came with the game but have no picture.
+
+You see a preview first, can reroll it, and nothing is written until you save.
+
+![Rookies](screenshots/rookies.png)
+
+## Draft order
+
+After the draft lottery you can reorder the picks of a round, for example the worst team first without a
+lottery. Pick numbers stay; only the teams on them swap. The new order is shown in the game; the draft itself
+has not been fully tested yet.
+
+![Draft order](screenshots/league.png)
 
 ## How saving works – please read
 
@@ -79,7 +100,6 @@ These files come from the game itself and are therefore not part of this reposit
 Optional download: **game data pack on Google Drive** (link will be added here soon). Unpack it into the editor folder
 so that the folders `portraits`, `teamlogos` and `diagnostics` sit next to `editor`.
 
-![League view](screenshots/league.png)
 
 ## Credits
 

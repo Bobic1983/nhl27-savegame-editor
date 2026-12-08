@@ -1060,3 +1060,8 @@ EN.update({
 EN.update({
     '{0}: ganze Zahl eingeben.': '{0}: enter a whole number.',
 })
+
+EN.update({
+    ' bis ': ' to ',
+    ' · Skating-Spanne ': ' · Skating spread ',
+})
