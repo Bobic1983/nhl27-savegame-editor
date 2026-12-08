@@ -1,0 +1,629 @@
+index,filter,identifier,nameid,namestring,teamlookupid
+0,37,7Bridges,2117,7 Bridges,509
+1,39,9thWonder,1161,9th Wonder,509
+3,36,67s,2202,67s,509
+4,0,Aces,2000,Aces,509
+5,0,Admirals,2203,Admirals,509
+6,0,Aliens,2120,Aliens,509
+7,0,AllStars,2118,All Stars,509
+8,0,Alpines,2001,Alpines,509
+9,0,Americans,2204,Americans,509
+10,0,AngryPanthers,2119,Angry Panthers,509
+11,0,AnkleBurners,2123,Ankle Burners,509
+12,0,Assassins,2125,Assassins,509
+13,0,Avs,2089,Avs,7
+14,0,AwayTeam,1166,Away Team,509
+15,1,Bandits,2002,Bandits,509
+16,1,Barracudas,2003,Barracudas,509
+17,1,Barons,2205,Barons,509
+18,1,Bats,2004,Bats,509
+19,1,Bears,2206,Bears,509
+20,1,Beavers,2005,Beavers,509
+21,1,Bees,2006,Bees,509
+22,1,BelieveTheHype,1170,Believe The Hype,509
+23,1,BenchMinors,2007,Bench Minors,509
+24,1,Best4Business,1171,Best 4 Business,509
+25,1,Bisons,2122,Bisons,509
+26,1,Blackhawks,2090,Blackhawks,6
+27,1,Blades,2008,Blades,509
+28,1,Blazers,2009,Blazers,509
+29,1,Blizzards,2010,Blizzards,509
+30,1,BloodSweatTears,2127,Blood Sweat & Tears,509
+31,1,BlueAllStars,2207,Blue All-Stars,509
+32,1,BlueJackets,2091,Blue Jackets,8
+33,1,Blues,2092,Blues,24
+34,1,Boars,2124,Boars,509
+35,1,Bolts,2201,Bolts,509
+36,1,Boys,2129,Boys,509
+37,1,BreakTheCycle,1173,Break The Cycle,509
+38,1,Breakers,2131,Breakers,509
+39,1,BroadStreetBullies,2133,Broad Street Bullies,509
+40,1,Broncos,2208,Broncos,509
+41,1,Bros,2134,Bros,509
+42,1,Bruins,2093,Bruins,2
+43,1,Buccaneers,2135,Buccaneers,509
+44,1,Bulldogs,2209,Bulldogs,509
+45,1,Bullfrogs,2011,Bullfrogs,509
+46,1,Bulls,2210,Bulls,509
+47,2,Canadians,2211,Canadians,509
+48,2,Canadiens,2094,Canadiens,15
+49,2,Canucks,2095,Canucks,28
+50,2,Capitals,2096,Capitals,29
+51,2,Cataractes,2212,Cataractes,509
+52,2,Checkers,2213,Checkers,509
+53,2,Cheese,1178,Cheese,509
+54,2,Chefs,2137,Chefs,509
+55,2,CherryPickers,2139,Cherry Pickers,509
+56,2,Chickens,2141,Chickens,509
+57,2,Chiefs,2012,Chiefs,509
+58,2,Circus,1179,Circus,509
+59,2,Clockwork,1180,Clockwork,509
+60,2,Club,2143,Club,509
+61,2,Coast2Coast,1181,Coast 2 Coast,509
+62,2,Coasters,2013,Coasters,509
+63,2,Cobras,2014,Cobras,509
+64,2,CollateralDamage,1182,Collateral Damage,509
+65,2,Colts,2214,Colts,509
+66,2,Comets,2015,Comets,509
+67,2,Commandos,2016,Commandos,509
+68,2,Composure,1183,Composure,509
+69,2,Condors,2017,Condors,509
+70,2,Cosmos,2018,Cosmos,509
+71,2,Cougars,2019,Cougars,509
+72,2,Cowboys,2020,Cowboys,509
+73,2,Coyotes,2097,Coyotes,509
+74,2,CreaseCrashers,2144,Crease Crashers,509
+75,2,Crew,1186,Crew,509
+76,2,Crickets,2145,Crickets,509
+77,2,CriticalIllness,1187,Critical Illness,509
+78,2,Crushers,2147,Crushers,509
+79,2,Cyclones,2021,Cyclones,509
+80,2,Czechs,2215,Czechs,509
+81,3,DekesOfHazard,1188,Dekes Of Hazard,509
+82,3,Delusion,1190,Delusion,509
+83,3,Demons,2128,Demons,509
+84,3,Desperados,2130,Desperados,509
+85,3,Devils,2098,Devils,17
+86,3,Disorderly,1191,Disorderly,509
+87,3,Distinct,1192,Distinct,509
+88,3,District5,1193,District 5,509
+89,3,Dogs,2149,Dogs,509
+90,3,Domination,1194,Domination,509
+91,3,Dragons,2022,Dragons,509
+92,3,DreamKillers,2151,Dream Killers,509
+93,3,DreamTeam,2153,Dream Team,509
+94,3,Ducks,2099,Ducks,0
+95,3,Dynamos,2023,Dynamos,509
+96,4,Eagles,2024,Eagles,509
+97,4,Elite,1196,Elite,509
+98,4,Empire,1197,Empire,509
+99,4,Entourage,2154,Entourage,509
+100,4,EscapeYourFate,1198,Escape Your Fate,509
+101,4,Evolution,1199,Evolution,509
+102,5,Falcons,2025,Falcons,509
+103,5,Fearless,1200,Fearless,509
+104,5,Finest,1201,Finest,509
+105,5,Firebirds,2026,Firebirds,509
+106,5,FirstBallot,1202,First Ballot,509
+107,5,Flames,2100,Flames,4
+108,5,Flyers,2101,Flyers,21
+109,5,Foreurs,2216,Foreurs,509
+110,5,Freezers,2217,Freezers,509
+111,5,Frontenacs,2218,Frontenacs,509
+112,6,Generals,2027,Generals,509
+113,6,Gents,2155,Gents,509
+114,6,Germans,2219,Germans,509
+115,6,Giants,2028,Giants,509
+116,6,Gladiators,2029,Gladiators,509
+117,6,Goats,2030,Goats,509
+118,6,Goodfellas,2156,Goodfellas,509
+119,6,Grasshoppers,2031,Grasshoppers,509
+120,6,Greyhounds,2220,Greyhounds,509
+121,6,Griffins,2221,Griffins,509
+122,6,GrindersUnited,1204,Grinders United,509
+123,6,Grizzlies,2032,Grizzlies,509
+124,6,Gulls,2157,Gulls,509
+125,7,HashtagHockey,1205,Hashtag Hockey,509
+126,7,Hawks,2033,Hawks,509
+127,7,Heat,2222,Heat,509
+128,7,Heroes,2158,Heroes,509
+129,7,Highlanders,2159,Highlanders,509
+130,7,Hitless,1207,Hitless,509
+131,7,HockeyEmpire,1208,Hockey Empire,509
+132,7,Hogs,2132,Hogs,509
+133,7,HomeTeam,1209,Home Team,509
+134,7,Hornets,2034,Hornets,509
+135,7,Hounds,2035,Hounds,509
+136,7,Hurricanes,2102,Hurricanes,5
+137,7,Huskies,2036,Huskies,509
+138,8,IceBreakers,2160,Ice Breakers,509
+139,8,IceTigers,2224,Ice Tigers,509
+140,8,IceCaps,2225,IceCaps,509
+141,8,IceDogs,2226,IceDogs,509
+142,8,IceHogs,2227,IceHogs,509
+143,8,Ilves,2228,Ilves,509
+144,8,Infamous,1213,Infamous,509
+145,8,Interstellaires,2161,Interstellaires,509
+146,8,Islanders,2103,Islanders,18
+147,9,Jackals,2037,Jackals,509
+148,9,Jetlife,1215,Jetlife,509
+149,9,Jets,2038,Jets,1
+150,10,Killerhawks,2163,Killerhawks,509
+151,10,Kings,2104,Kings,13
+152,10,Knights,2039,Knights,509
+153,10,Knockouts,2040,Knockouts,509
+154,11,LaserBlackCullen,1219,Laser Black Cullen,509
+155,11,LegendsNeverDie,1220,Legends Never Die,509
+156,11,Lemons,2041,Lemons,509
+157,11,Lions,2042,Lions,509
+158,11,Lumberjacks,2115,Lumberjacks,509
+159,12,Magic,1223,Magic,509
+160,12,Magicians,2043,Magicians,509
+161,12,MapleLeafs,2105,Maple Leafs,27
+162,12,Marlies,2229,Marlies,509
+163,12,Mavericks,2044,Mavericks,509
+164,12,MeanMachine,2164,Mean Machine,509
+165,12,Misfits,2045,Misfits,509
+166,12,Monarchs,2230,Monarchs,509
+167,12,Monstars,2165,Monstars,509
+168,12,Monsters,2046,Monsters,509
+169,12,MontageMoment,1233,Montage Moment,509
+170,12,Mooseheads,2231,Mooseheads,509
+171,12,MostHated,1235,Most Hated,509
+172,12,MuddlyCrew,1236,Muddly Crew,509
+173,12,MuffinMen,1237,Muffin Men,509
+174,12,Mustangs,2047,Mustangs,509
+175,12,MysteryIncorporated,1238,Mystery Incorporated,509
+176,13,NationOfDomination,1239,Nation Of Domination,509
+177,13,Nationals,2166,Nationals,509
+178,13,Neptunes,2048,Neptunes,509
+179,13,NeutralZoneTrap,1241,Neutral Zone Trap,509
+180,13,NeverUnlucky,1243,Never Unlucky,509
+181,13,NewBornStars,2167,New Born Stars,509
+182,13,NightRats,2168,Night Rats,509
+183,13,Ninjas,2136,Ninjas,509
+184,13,NoMercy,1248,No Mercy,509
+185,13,Nocturnal,1249,Nocturnal,509
+186,13,NorthStars,2169,North Stars,509
+187,13,NorwegianOutlaws,2170,Norwegian Outlaws,509
+188,13,Nuggets,2049,Nuggets,509
+189,13,NumberJuan,1254,Number Juan,509
+190,14,Ogres,2138,Ogres,509
+191,14,OilKings,2232,Oil Kings,509
+192,14,Oilers,2106,Oilers,11
+193,14,Oldies,2171,Oldies,509
+194,14,Olympiques,2233,Olympiques,509
+195,14,Otters,2234,Otters,509
+196,14,Outlaws,2050,Outlaws,509
+197,15,Paladins,2140,Paladins,509
+198,15,Panthers,2051,Panthers,12
+199,15,Pats,2235,Pats,509
+200,15,Patriots,2142,Patriots,509
+201,15,Pelicans,2236,Pelicans,509
+202,15,Penguins,2107,Penguins,23
+203,15,Petes,2237,Petes,509
+204,15,Phantoms,2238,Phantoms,509
+205,15,PickYourPoison,1262,Pick Your Poison,509
+206,15,Pioneers,2116,Pioneers,509
+207,15,Pirates,2172,Pirates,509
+208,15,Police,2173,Police,509
+209,15,Predators,2108,Predators,16
+210,15,Prowlers,2146,Prowlers,509
+211,15,PuckNation,1264,Puck Nation,509
+212,15,PurpleCobras,2174,Purple Cobras,509
+213,15,Pylons,2052,Pylons,509
+214,15,Pythons,2148,Pythons,509
+215,17,Racers,2053,Racers,509
+216,17,Raiders,2239,Raiders,509
+217,17,Rangers,2109,Rangers,19
+218,17,Raptors,2175,Raptors,509
+219,17,Ravens,2054,Ravens,509
+220,17,Razorbacks,2150,Razorbacks,509
+221,17,ReadyToExplode,1266,Ready To Explode,509
+222,17,RealityCheck,1267,Reality Check,509
+223,17,Rebels,2055,Rebels,509
+224,17,Recoilers,2176,Recoilers,509
+225,17,RedAllStars,2240,Red All-Stars,509
+226,17,RedProspects,2241,Red Prospects,509
+227,17,RedWings,2110,Red Wings,10
+228,17,Remparts,2242,Remparts,509
+229,17,Renegades,2056,Renegades,509
+230,17,ReservoirDogs,2177,Reservoir Dogs,509
+231,17,Revelation,1268,Revelation,509
+232,17,Riders,2178,Riders,509
+233,17,Riptide,2179,Riptide,509
+234,17,Rockets,2057,Rockets,509
+235,17,Rockies,2058,Rockies,509
+236,17,Rockstars,2059,Rockstars,509
+237,17,Rookies,2180,Rookies,509
+238,17,Roosters,2243,Roosters,509
+239,17,Royals,2244,Royals,509
+241,18,Sabres,2111,Sabres,3
+242,18,Safehaven,1270,Safehaven,509
+243,18,Sagueneens,2246,Sagueneens ,509
+245,18,Scorpions,2060,Scorpions,509
+246,18,ScoutingForGoals,1272,Scouting For Goals,509
+247,18,ScreamingEagles,2247,Screaming Eagles,509
+248,18,SeaDogs,2248,Sea Dogs,509
+249,18,Seals,2061,Seals,509
+250,18,Senators,2112,Senators,20
+251,18,Shadows,2062,Shadows,509
+252,18,ShamefulKnights,2182,Shameful Knights,509
+253,18,ShammersUnited,1273,Shammers United,509
+254,18,Shamrocks,2063,Shamrocks,509
+255,18,Sharks,2113,Sharks,25
+256,18,Shockers,2064,Shockers,509
+257,18,Shockwave,1274,Shockwave,509
+258,18,Silvertips,2249,Silvertips,509
+259,18,Slapshots,2183,Slapshots,509
+260,18,SnipeCity,1275,Snipe City,509
+261,18,Snipers,2065,Snipers,509
+262,18,Sorcerers,2066,Sorcerers,509
+263,18,SoundTigers,2250,Sound Tigers,509
+264,18,Spartans,2067,Spartans,509
+265,18,Spiders,2068,Spiders,509
+266,18,Spitfires,2251,Spitfires,509
+267,18,Stallions,2069,Stallions,509
+268,18,Stars,2114,Stars,9
+269,18,Steelheads,2252,Steelheads,509
+270,18,Sticks,2184,Sticks,509
+271,18,Stingers,2070,Stingers,509
+272,18,Superheroes,2185,Superheroes,509
+273,19,TeamHazard,1282,Team Hazard,509
+275,13,NewHistory,1285,New History,509
+276,15,Professionals,2186,Professionals,509
+277,19,Thrashers,2187,Thrashers,509
+278,19,Thunder,2188,Thunder,509
+279,19,Thunderbirds,2254,Thunderbirds,509
+280,19,TickleTime,1286,Tickle Time,509
+281,19,Titans,2072,Titans,509
+282,19,ToedragQueens,2189,Toedrag Queens,509
+283,19,Topguns,2190,Topguns,509
+284,19,Tornadoes,2073,Tornadoes,509
+285,19,Trappers,2074,Trappers,509
+286,19,TriCityThreat,1287,Tri City Threat,509
+287,19,Trolls,2152,Trolls,509
+288,19,TrueNorth,1288,True North,509
+289,19,Turkeys,2191,Turkeys,509
+290,19,Twist,2192,Twist,509
+291,19,Twisters,2075,Twisters,509
+292,20,Undertakers,2076,Undertakers,509
+293,20,UnfinishedBusiness,1289,Unfinished Business,509
+294,20,United,1290,United,509
+295,20,UnitedKnights,2193,United Knights,509
+296,20,UpsideDownies,2194,Upside Downies,509
+297,21,Vandals,2077,Vandals,509
+298,21,Victorious,1294,Victorious,509
+299,21,Vikings,2078,Vikings,509
+300,21,Vipers,2079,Vipers,509
+301,21,Volcanoes,2080,Volcanoes,509
+302,21,Voltigeurs,2255,Voltigeurs,509
+303,22,Warhogs,2195,Warhogs,509
+304,22,Warriors,2081,Warriors,509
+305,22,Whalers,2256,Whalers,509
+306,22,WheatKings,2257,Wheat Kings,509
+309,22,WildWings,2259,Wild Wings,509
+310,22,Wildcats,2082,Wildcats,509
+311,22,Wings,2083,Wings,509
+312,22,WinterHawks,2084,Winter Hawks,509
+313,22,Wizards,2085,Wizards,509
+314,22,Wolverines,2086,Wolverines,509
+315,22,WoodHands,2197,Wood Hands,509
+316,22,WorldAllStars,2260,World All-Stars,509
+317,22,WorstNightmare,1299,Worst Nightmare,509
+319,24,YellowJackets,2087,Yellow Jackets,509
+320,25,Zebras,2200,Zebras,509
+321,25,Zephyrs,2088,Zephyrs,509
+322,29,None,-1,$None,509
+323,39,99WaystoScore,2261,99 Ways to Score,509
+324,0,AgainstAllOdds,2262,Against All Odds,509
+325,0,Armada,2263,Armada,509
+326,0,Assat,2264,Assat,509
+327,0,Attack,2265,Attack,509
+328,1,BacktoBasics,2266,Back to Basics,509
+329,1,BadKids,2267,Bad Kids,509
+330,1,BannerBaggers,2268,Banner Baggers,509
+331,1,Barracuda,2269,Barracuda,509
+332,1,Basics,2270,Basics,509
+333,1,Battalion,2271,Battalion,509
+334,1,Beast,2272,Beast,509
+335,1,Benchwarmers,2273,Benchwarmers,509
+336,1,BestFriends,2274,Best Friends,509
+337,1,BlueNation,2275,Blue Nation,509
+340,1,Brawlers,2278,Brawlers,509
+342,1,Burritos,2280,Burritos,509
+343,2,CapitalCrazy,2281,Capital Crazy,509
+344,2,Carnivores,2282,Carnivores,509
+345,2,Comrades,2283,Comrades,509
+346,2,CriticalAcclaim,2284,Critical Acclaim,509
+347,2,Crunch,2285,Crunch,509
+348,2,CurlyFries,2286,Curly Fries,509
+349,3,DekeandDestroy,2287,Deke and Destroy,509
+350,3,DestinedforGreatness,2288,Destined for Greatness,509
+351,3,Drakkar,2289,Drakkar,509
+352,3,DreamsandNightmares,2290,Dreams and Nightmares,509
+353,3,Dynamo,2291,Dynamo,509
+354,3,Dynasty,2292,Dynasty,509
+355,4,Eisbaren,2293,Eisbaren,509
+356,4,Energie,2294,Energie,509
+357,4,Everblades,2295,Everblades,509
+358,5,FeartheBeard,2296,Fear the Beard,509
+359,5,FortheWeekend,2297,For the Weekend,509
+360,5,ForceofHabit,2298,Force of Habit,509
+361,5,Fuel,2299,Fuel,509
+362,6,GoldenHams,2300,Golden Hams,509
+363,6,GraveyardShift,2301,Graveyard Shift,509
+364,6,Guppies,2302,Guppies,509
+365,6,GutsandGlory,2303,Guts and Glory,509
+366,7,Haie,2304,Haie,509
+367,7,HatTrickHeroes,2305,Hat Trick Heroes,509
+368,7,Hippos,2306,Hippos,509
+369,7,Hitmen,2307,Hitmen,509
+370,7,HugSquad,2308,Hug Squad,509
+371,8,Ice,2309,Ice,509
+372,8,IceBadgers,2310,Ice Badgers,509
+373,8,IceMen,2311,IceMen,509
+375,8,Infinity,2313,Infinity,509
+376,10,KeepCalmandBergeron,2314,Keep Calm and Bergeron,509
+377,10,KingsofJersey,2315,Kings of Jersey,509
+378,10,KittenMittens,2316,Kitten Mittens,509
+379,10,Kittens,2317,Kittens,509
+380,10,Kometa,2318,Kometa,509
+381,11,Lakers,2319,Lakers,509
+382,11,LeafPride,2320,Leaf Pride,509
+383,11,Lightning,2321,Lightning,26
+384,11,LookingforHatTricks,2322,Looking for Hat Tricks,509
+385,12,MakeThemPay,2323,Make Them Pay,509
+386,12,Mallards,2324,Mallards,509
+388,12,Moose,2326,Moose,509
+389,13,Nailers,2327,Nailers,509
+390,13,NoDekes,2328,No Dekes,509
+391,13,NoImagination,2329,No Imagination,509
+392,13,Noobs,2330,Noobs,509
+393,13,NorthernStars,2331,Northern Stars,509
+394,14,Oceanic,2332,Oceanic,509
+395,14,Ocelari,2333,Ocelari,509
+396,14,Offside,2334,Offside,509
+397,14,OldTimers,2335,Old Timers,509
+398,14,Origins,2336,Origins,509
+399,15,Panther,2337,Panther,509
+400,15,PartyMix,2338,Party Mix,509
+401,15,PekingDucks,2339,Peking Ducks,509
+402,15,PeskySens,2340,Pesky Sens,509
+403,15,Phoenix,2341,Phoenix,509
+404,15,Pigs,2342,Pigs,509
+405,15,Pinguine,2343,Pinguine,509
+406,15,Pirati,2344,Pirati,509
+407,15,PizzaRolls,2345,Pizza Rolls,509
+408,15,PolarBears,2346,Polar Bears,509
+409,15,PondHockey,2347,Pond Hockey,509
+410,15,Primes,2348,Primes,509
+411,15,Prospects,2349,Prospects,509
+412,15,PuckPuckGoose,2350,Puck Puck Goose,509
+413,15,Puckaroonies,2351,Puckaroonies,509
+414,15,PureOwnage,2352,Pure Ownage,509
+415,16,QualityControl,2353,Quality Control,509
+416,16,QuebecTeamWork,2354,Quebec Team Work,509
+417,17,Rampage,2355,Rampage,509
+418,17,ReadytoParty,2356,Ready to Party,509
+419,17,Real6Bros,2357,Real 6 Bros,509
+420,17,RedDragons,2358,Red Dragons,509
+421,17,Redhawks,2359,Redhawks,509
+422,17,RefuseToLose,2360,Refuse To Lose,509
+423,17,Reign,2361,Reign,509
+424,17,Rivermen,2362,Rivermen,509
+425,17,RoastTurkeys,2363,Roast Turkeys,509
+426,17,RockStars,2364,Rock Stars,509
+427,17,Rogle,2365,Rogle,509
+428,17,Rush,2366,Rush,509
+429,17,Rytiri,2367,Rytiri,509
+430,18,SettheTone,2368,Set the Tone,509
+431,18,SeventhRoundProspects,2369,Seventh Round Prospects,509
+432,18,Shelfers,2370,Shelfers,509
+433,18,Slammers,2371,Slammers,509
+434,18,Snow,2372,Snow,509
+436,18,Snowflakes,2374,Snowflakes,509
+437,18,SolarBears,2375,Solar Bears,509
+438,18,Spirit,2376,Spirit,509
+439,18,Squad,2377,Squad,509
+440,18,Stealth,2378,Stealth,509
+441,18,Steel,2379,Steel,509
+442,18,Sting,2380,Sting,509
+443,18,Stingrays,2381,Stingrays,509
+444,18,Storm,2382,Storm,509
+445,18,SwampRabbits,2383,Swamp Rabbits,509
+446,19,Tappara,2384,Tappara,509
+447,19,TeamClutch,2385,Team Clutch,509
+448,19,TeamCycle,2386,Team Cycle,509
+449,19,TeamFrancoSuisse,2387,Team Franco Suisse,509
+450,19,Tigers,2388,Tigers,509
+451,19,Titan,2389,Titan,509
+452,19,TooEasy,2390,Too Easy,509
+453,19,Traktor,2391,Traktor,509
+454,19,TrippySticks,2392,Trippy Sticks,509
+455,19,TryingtoSurvive,2393,Trying to Survive,509
+456,19,TwoofSpades,2394,Two of Spades,509
+457,20,UglyHockey,2395,Ugly Hockey,509
+458,20,UnknownTalents,2396,Unknown Talents,509
+459,20,Unreal,2397,Unreal,509
+460,20,UnstoppableWarriors,2398,Unstoppable Warriors,509
+461,21,Venom,2399,Venom,509
+462,22,Walleye,2400,Walleye,509
+464,22,Wicked,2402,Wicked,509
+465,22,Wild,2403,Wild,14
+466,22,WolfPack,2404,Wolf Pack,509
+467,1,BaconCountry,2405,Bacon Country,509
+468,1,BearCountry,2406,Bear Country,509
+469,1,BoysfromtheBridge,2407,Boys from the Bridge,509
+470,2,CheckSix,2408,Check Six,509
+471,2,Checkmate,2409,Checkmate,509
+472,2,ColdShots,2410,Cold Shots,509
+473,2,ComayStench,2411,Comay Stench,509
+474,7,HighandWide,2412,High and Wide,509
+475,7,HockeyRepublic,2413,Hockey Republic,509
+476,7,Homies,2414,Homies,509
+477,8,Invokers,2415,Invokers,509
+478,9,JamJamJam,2416,Jam Jam Jam,509
+479,10,Khaleds,2417,Khaleds,509
+480,11,LiquidZero,2418,Liquid Zero,509
+482,11,Lops,2420,Lops,509
+483,12,Metro,2421,Metro,509
+484,12,MidIceCrisis,2422,Mid-Ice Crisis,509
+485,12,MightyDucks,2423,Mighty Ducks,509
+486,13,NordicBlizzard,2424,Nordic Blizzard,509
+487,13,NorthEnd,2425,North End,509
+488,15,PartsUnknown,2426,Parts Unknown,509
+489,15,Priests,2427,Priests,509
+490,17,RattledSnakes,2428,Rattled Snakes,509
+491,17,RisingPhantoms,2429,Rising Phantoms,509
+492,18,Sixes,2430,Sixes,509
+493,18,SleepyHollow,2431,Sleepy Hollow,509
+494,18,SoftServes,2432,Soft Serves,509
+495,18,SquirtzHockey,2433,Squirtz Hockey,509
+496,18,SunnySide,2434,Sunny Side,509
+497,18,SynergyHockey,2435,Synergy Hockey,509
+498,19,TeamTryHard,2436,Team Try Hard,509
+499,19,TouchFeelys,2437,Touch Feelys,509
+500,19,Tropics,2438,Tropics,509
+501,20,Undisciplined,2439,Undisciplined,509
+502,22,Wingmens,2440,Wingmens,509
+503,22,Wolves,2441,Wolves,509
+504,5,FridgeRaiders,2512,FridgeRaiders,509
+505,13,NoChance,2442,No Chance,509
+506,13,NextIteration,2443,Next Iteration,509
+507,7,HighnWide,2444,High n Wide,509
+508,3,DemolitionCrew,2445,Demolition Crew,509
+509,17,Relentless,2446,Relentless,509
+511,3,Dangleville,2448,Dangleville,509
+512,12,Mets,2449,Mets,509
+513,12,Metropolitans,2450,Metropolitans,509
+514,12,MenInBlack,2451,Men In Black,509
+515,31,1Direction,2452,1 Direction,509
+516,3,Dekestry,2453,Dekestry,509
+517,1,BluePanda,2454,Blue Panda,509
+518,0,Anacondas,2455,Anacondas,509
+519,1,BladesOfSteel,2456,Blades Of Steel,509
+520,1,Buffalo,2457,Buffalo,509
+521,1,Bruisers,2458,Bruisers,509
+522,1,Bullies,2459,Bullies,509
+523,1,Burgers,2460,Burgers,509
+524,2,Centurions,2461,Centurions,509
+525,2,Chislers,2462,Chislers,509
+526,3,Disconnection,2463,Disconnection,509
+527,3,Draculas,2464,Draculas,509
+529,6,Gremlins,2466,Gremlins,509
+530,7,Hamburgers,2467,Hamburgers,509
+531,7,Hammerheads,2468,Hammerheads,509
+532,7,Hammers,2469,Hammers,509
+533,7,Hound,2470,Hound,509
+534,7,HoundDogs,2471,Hound Dogs,509
+536,11,Legends,2473,Legends,509
+537,11,LostConnection,2474,Lost Connection,509
+538,12,Muggles,2475,Muggles,509
+539,13,NightHawks,2476,Night Hawks,509
+540,15,Pawns,2477,Pawns,509
+541,15,Pharaohs,2478,Pharaohs,509
+542,15,Piggies,2479,Piggies,509
+543,15,Piglits,2480,Piglits,509
+544,15,Pucks,2481,Pucks,509
+545,15,Pugs,2482,Pugs,509
+546,16,Queens,2483,Queens,509
+547,17,Rattlesnakes,2484,Rattlesnakes,509
+548,17,Robbers,2485,Robbers,509
+549,17,Rooks,2486,Rooks,509
+550,17,RoughRiders,2487,Rough Riders,509
+551,18,Salmon,2488,Salmon,509
+552,18,Seagulls,2489,Seagulls,509
+553,18,Seahawks,2490,Seahawks,509
+554,18,Settlers,2491,Settlers,509
+555,18,Sharpshooters,2492,Sharpshooters,509
+556,18,Snakes,2493,Snakes,509
+557,18,Speeders,2494,Speeders,509
+558,18,Squealers,2495,Squealers,509
+559,18,Stampeders,2496,Stampeders,509
+560,18,Steamboats,2497,Steamboats,509
+562,18,Superstars,2499,Superstars,509
+563,19,Thieves,2500,Thieves,509
+564,19,TiCats,2501,Ti-Cats,509
+565,19,Tomahawks,2502,Tomahawks,509
+566,19,Totems,2503,Totems,509
+567,19,Traders,2504,Traders,509
+568,21,Vampires,2505,Vampires,509
+569,21,Voyageur,2506,Voyageur,509
+570,22,Warlocks,2507,Warlocks,509
+571,22,Warthogs,2508,Warthogs,509
+572,24,YingYang,2509,Ying Yang,509
+573,7,Hamburglers,2510,Hamburglers,509
+574,19,TheHockeySnappers,2513,The Hockey Snappers,509
+575,19,TheScorcerers,2514,The Scorcerers,509
+576,18,StreaksWereMade,2515,StreaksWereMade,509
+577,19,TheCreasePolice,2516,The Crease Police,509
+579,19,TheYuckyGang,2518,The Yucky Gang,509
+580,19,TheHerminators,2519,The Herminators,509
+581,19,TheThrashers,2520,The Thrashers,509
+582,19,TheSleeveReapers,2521,The Sleeve Reapers,509
+583,19,TheCoaches,2522,The Coaches,509
+584,19,TheGang,2523,The Gang,509
+585,19,ThePackrats,2524,The Packrats,509
+586,19,TheSaadscribers,2525,The Saadscribers,509
+587,19,TaxTixHD,2526,TaxTix HD,509
+588,19,TheJokestars,2527,The Jokestars,509
+589,19,TheCoolCats,2528,The Cool Cats,509
+590,19,TheDorsals,2529,The Dorsals,509
+591,19,TheHoneyNutCheckers,2530,The Honey Nut Checkers,509
+592,19,TheJaySquad,2531,The Jay Squad,509
+593,19,TheClappertonFanClub,2532,The Clapperton Fan Club,509
+594,11,Lazarus,2533,Lazarus,509
+595,15,Pukatawagan,2534,Pukatawagan,509
+596,13,NoShook,2535,No Shook,509
+597,19,TheWildBlueberries,2536,The Wild Blueberries,509
+598,1,BambiNation,2537,Bambi Nation,509
+599,15,PizzaParty,2538,Pizza Party,509
+600,19,ThePerfectStorm,2539,The Perfect Storm,509
+601,19,TheYotes,2540,The Yotes,509
+602,19,TheChelTips,2541,The Chel Tips,509
+603,19,TheCynners,2542,The Cynners,509
+604,19,TheMinutemen,2543,The Minutemen,509
+605,9,JerzNetwork,2544,Jerz Network,509
+606,19,TheDeJgion,2545,The DeJgion,509
+607,3,DabCentral,2546,Dab Central ,509
+608,10,Kraken,2547,Kraken,31
+609,0,AlmostFamous,2548,Almost Famous,509
+610,0,Arctic,2549,Arctic,509
+611,1,Bastu,2550,Bastu,509
+612,2,CoalMiners,2551,Coal Miners,509
+613,3,DeadlyPhantoms,2552,Deadly Phantoms,509
+614,6,GIFUHockey,2553,GIFU Hockey,509
+615,6,Goons,2554,Goons,509
+616,7,Heimo,2555,Heimo,509
+617,7,Hokurit,2556,Hokurit,509
+618,10,KiipelinKiekko,2557,KiipelinKiekko,509
+619,11,Lutunilkat,2558,Lutunilkat,509
+620,13,NordicNosebleed,2559,Nordic Nosebleed,509
+621,15,Punakala,2560,Punakala,509
+622,17,Reds,2561,Reds,509
+623,17,RootsGaming,2562,Roots Gaming,509
+624,18,SaucerHockey,2563,Saucer Hockey,509
+625,18,Supernatural,2564,Supernatural,509
+626,19,TunnelVision,2565,Tunnel Vision,509
+627,21,VesaPompa,2566,Vesa Pompa,509
+628,1,Belissimo,2567,Belissimo,509
+629,1,BlackJacks,2568,Black Jacks,509
+630,1,Blackbirds,2569,Blackbirds,509
+631,1,Boomers,2570,Boomers,509
+632,5,FireChickens,2571,Fire Chickens,509
+633,6,GoldenSticks,2572,Golden Sticks,509
+634,6,Gumbles,2573,Gumbles,509
+635,8,IsmonValinta,2574,Ismon Valinta,509
+636,12,MustaaKultaa,2575,Mustaa Kultaa,509
+637,13,Nova,2576,Nova,509
+638,17,Renascor,2577,Renascor,509
+639,18,Serpents,2578,Serpents,509
+640,18,SilverSwordGriffins,2579,Silver Sword Griffins,509
+641,18,StingCobras,2580,Sting Cobras,509
+642,19,TechnicalDisaster,2581,Technical Disaster,509
+643,19,TikiTalk,2582,Tiki Talk,509
+644,19,Tohtorit,2583,Tohtorit,509
+645,20,Unwanted,2584,Unwanted,509
+646,25,Zenegeim,2585,Zenegeim,509
+647,10,Kiekko,2586,Kiekko,509

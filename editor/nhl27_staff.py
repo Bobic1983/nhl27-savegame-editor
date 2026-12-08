@@ -1,0 +1,371 @@
+"""Coaches and scouts of the franchise (core frame, native arrays). Mapping 04.12.2026.
+
+Game comparison with user screenshots (port slot BeAGM0, game date 11.02.2027), see
+diagnostics/MITARBEITER-ABGLEICH-2026-12-04.md:
+- Coach people, 80-byte rows: +0 u32 staff id, +4 u8 team, +8/+34 first/last name (26 bytes each),
+  +68 u32 salary, +74 u8 age, +76 u8 years left. Sum of the 8 Quebec/Gatineau salaries = shown 6,372 M$.
+- Coach skills, 44-byte rows with the same ids: +8 six i16 (offense, defense, power play, penalty kill,
+  teaching, influence), +35 overall stage 1-10 (E … A+), +40 role slot. The game shows stored+200 (stored >= 800), below that (stored+30)/0.83.
+- Scouts of the user's organisation, 120-byte rows: +0/+26 names, +96 u32 id, +100 u32 salary,
+  +104 u8 7 = pro scout, +106 u8 age, +109 u8 years left, +113 u8 overall grade. Sum of 18 salaries = shown 2,130 M$.
+The id and salary of a scout come AFTER the names inside the same row.
+Scouts, mapped 05.12.2026 (all 18 cards of the user's scouts, 252/252 values):
+  +52..+74 region knowledge (23 regions, REGIONS order), +78..+91 the 14 evaluation skills (EVAL_SKILLS order),
+  each 1-10 = E … A+; +115 assigned region, +116 its region group (REGION_GROUPS, same pairs in all 18 saves).
+  +75..+77 and +114/+117 are unknown and never written.
+
+Writes: salary, coach skills, scout salary/grade game-confirmed (probes M1-M4, several days, "NHL lebt").
+Region knowledge, evaluation skills and assigned region: NOT game-confirmed yet. Tables are located by their
+native header <I size><Q count> and validated row by row; nothing is guessed when the layout does not match.
+"""
+import struct
+from dataclasses import dataclass
+
+COACH_STRIDE = 80
+SKILL_STRIDE = 44
+SCOUT_STRIDE = 120
+SKILLS = ('offense', 'defense', 'powerplay', 'penalty_kill', 'teaching', 'influence')
+SKILL_LABELS = {'offense': 'Angriff', 'defense': 'Verteidigung', 'powerplay': 'Powerplay',
+                'penalty_kill': 'Penalty Kill', 'teaching': 'Lehre', 'influence': 'Coach-Einfluss'}
+ROLES = {0: 'Chefcoach', 1: 'Associate Coach', 2: 'Assistenzcoach', 3: 'Goalie-Coach'}
+GRADE_LETTERS = {1: 'E', 2: 'D-', 3: 'D', 4: 'C-', 5: 'C', 6: 'B-', 7: 'B', 8: 'A-', 9: 'A', 10: 'A+'}
+# Scout overall stage: natively only 1-6 seen; 7-10 written by the editor, A+ game-confirmed (Busch, NHL lebt, 06.12.2026).
+SCOUT_GRADES = GRADE_LETTERS
+REGIONS = ('NHL Pacific', 'NHL Central', 'NHL Metropolitan', 'NHL Atlantic', 'AHL Pacific', 'AHL Central',
+           'AHL North', 'AHL Atlantic', 'WHL', 'OHL', 'QMJHL', 'USA West', 'USA Central', 'USA East', 'DEL', 'NLA',
+           'Extraliga', 'ICE', 'SHL', 'Liiga', 'Allsvenskan', 'Russland', 'Rest der Welt')
+# Region group stored next to the assigned region (+116); the groups follow the game's region card.
+# "Rest der Welt" is left out: its group was never seen (it may share Russland's 8 or have its own).
+REGION_GROUPS = {0: 0, 1: 0, 2: 0, 3: 0, 4: 1, 5: 1, 6: 1, 7: 1, 8: 2, 9: 3, 10: 4, 11: 5, 12: 5, 13: 5,
+                 14: 6, 15: 6, 16: 6, 17: 6, 18: 7, 19: 7, 20: 7, 21: 8}
+EVAL_SKILLS = ('Feldprofi - Schießen', 'Feldprofi - Puckbeherrschung', 'Feldprofi - Sinne', 'Feldprofi - Skating',
+               'Feldprofi - Körperkraft', 'Feldprofi - Verteidigung', 'Goalie - Reflexe', 'Goalie - Puckkontrolle',
+               'Goalie - Athletik', 'Charakter-Bewertung', 'Team-Stärken', 'Scout-Effizienz', 'Talent-Entdeckung',
+               'X-Factor-Attribut')
+# Order on the game's card (two columns) as indices into EVAL_SKILLS.
+EVAL_CARD_ORDER = (0, 2, 1, 4, 5, 3, 6, 8, 7, 9, 10, 11, 12, 13)
+# Coach overall stage (GES) in the skill row: 1-10 = E … A+, all ten stages occur natively (264 coaches per save).
+# Writing it: NOT game-confirmed (05.12.2026); the game might recompute it from the skills.
+COACH_GRADE_OFFSET = 35
+KNOWLEDGE_OFFSET = 52
+EVAL_OFFSET = 78
+# Grade letters of a coach skill from the shown EP (upper bounds, game screenshots 04.12.2026).
+SKILL_GRADES = ((1000, 'E'), (2000, 'D-'), (3000, 'D'), (4000, 'C-'), (5000, 'C'), (6000, 'B-'),
+                (7000, 'B'), (8000, 'A-'), (9200, 'A'))
+SHOWN_CAP = 10902       # Lawson influence: stored 10,877 is shown as 10,902 / 10,902 EP
+SHOWN_MAX = 10900
+SALARY_MAX = 20_000_000
+SCOUT_SALARY_MAX = 2_000_000
+# Pending keys: (STAFF_BASE - code, 'staff.<field>'); coach code = id, scout code = SCOUT_CODE + id.
+STAFF_BASE = -1_000_000
+SCOUT_CODE = 100_000
+
+
+@dataclass
+class Coach:
+    id: int
+    team: int
+    first: str
+    last: str
+    person: int      # row offset in the core stream
+    skill_row: int
+    salary: int
+    age: int
+    years: int
+    role: int
+    skills: tuple
+    grade: int = 0   # skill row +35, overall stage 1-10 = E … A+ (8/8 Quebec coaches = game card)
+
+    @property
+    def name(self):
+        return f'{self.first} {self.last}'.strip()
+
+
+@dataclass
+class Scout:
+    row: int
+    id: int
+    first: str
+    last: str
+    salary: int
+    age: int
+    years: int
+    pro: bool
+    grade: int
+    knowledge: tuple = ()
+    evaluation: tuple = ()
+    region: int = -1
+    group: int = -1
+
+    @property
+    def region_consistent(self):
+        return REGION_GROUPS.get(self.region) == self.group
+
+    @property
+    def name(self):
+        return f'{self.first} {self.last}'.strip()
+
+
+@dataclass
+class Staff:
+    coaches: dict    # id -> Coach
+    scouts: dict     # id -> Scout
+
+
+def shown_skill(stored):
+    """EP as the game shows it."""
+    return min(stored + 200, SHOWN_CAP) if stored >= 800 else round((stored + 30) / 0.83)
+
+
+def stored_skill(shown):
+    """Inverse of shown_skill (exact for shown >= 1000, within 1 EP below)."""
+    return shown - 200 if shown >= 1000 else round(shown * 0.83) - 30
+
+
+def skill_grade(shown):
+    return next((letter for limit, letter in SKILL_GRADES if shown <= limit), 'A+')
+
+
+def _text(raw):
+    end = raw.find(b'\0')
+    if end < 0:
+        return None
+    if raw[end:].strip(b'\0'):
+        return None
+    try:
+        text = raw[:end].decode('utf-8')
+    except UnicodeDecodeError:
+        return None
+    return text if text and text.isprintable() else None
+
+
+def _tables(stream, stride, limit, step=1):
+    for count in range(step, limit + 1, step):
+        signature = struct.pack('<IQ', count * stride + 8, count)
+        start = 0
+        while (header := stream.find(signature, start)) >= 0:
+            start = header + 1
+            if header + 12 + count * stride <= len(stream):
+                yield header + 12, count
+
+
+def _coach_people(stream, first, count):
+    result = {}
+    for index in range(count):
+        row = first + index * COACH_STRIDE
+        number = struct.unpack_from('<I', stream, row)[0]
+        names = _text(stream[row+8:row+34]), _text(stream[row+34:row+60])
+        salary = struct.unpack_from('<I', stream, row+68)[0]
+        if number in result or number > 0xFFFF or None in names or salary > SALARY_MAX or not 18 <= stream[row+74] <= 99:
+            return None
+        result[number] = row
+    return result
+
+
+def _coach_skills(stream, first, count):
+    result = {}
+    for index in range(count):
+        row = first + index * SKILL_STRIDE
+        number = struct.unpack_from('<I', stream, row)[0]
+        if number in result or stream[row+40] not in ROLES:
+            return None
+        result[number] = row
+    return result
+
+
+def _scouts(stream, first, count):
+    result = {}
+    for index in range(count):
+        row = first + index * SCOUT_STRIDE
+        names = _text(stream[row:row+26]), _text(stream[row+26:row+52])
+        number, salary = struct.unpack_from('<II', stream, row+96)
+        if (None in names or number in result or salary > SCOUT_SALARY_MAX or not 16 <= stream[row+106] <= 99
+                or not 1 <= stream[row+113] <= 12):
+            return None
+        result[number] = Scout(row, number, names[0], names[1], salary, stream[row+106], stream[row+109],
+                               stream[row+104] == 7, stream[row+113],
+                               tuple(stream[row+KNOWLEDGE_OFFSET:row+KNOWLEDGE_OFFSET+len(REGIONS)]),
+                               tuple(stream[row+EVAL_OFFSET:row+EVAL_OFFSET+len(EVAL_SKILLS)]),
+                               stream[row+115], stream[row+116])
+    return result
+
+
+def read_staff(stream):
+    """Coaches and scouts; an empty part when its table is missing or ambiguous.
+    Coach tables hold four rows per team (NHL and AHL), so only multiples of four are searched."""
+    people = [rows for first, count in _tables(stream, COACH_STRIDE, 1024, 4)
+              if (rows := _coach_people(stream, first, count))]
+    skills = [rows for first, count in _tables(stream, SKILL_STRIDE, 1024, 4)
+              if (rows := _coach_skills(stream, first, count))]
+    pairs = [(p, s) for p in people for s in skills if p.keys() == s.keys()]
+    coaches = {}
+    if len(pairs) == 1:
+        persons, skill_rows = pairs[0]
+        for number, row in persons.items():
+            srow = skill_rows[number]
+            if stream[row+4] != stream[srow+4]:
+                coaches = {}
+                break
+            coaches[number] = Coach(number, stream[row+4], _text(stream[row+8:row+34]), _text(stream[row+34:row+60]),
+                                    row, srow, struct.unpack_from('<I', stream, row+68)[0], stream[row+74],
+                                    stream[row+76], stream[srow+40], struct.unpack_from('<6h', stream, srow+8),
+                                    stream[srow+COACH_GRADE_OFFSET])
+    scouts = [rows for first, count in _tables(stream, SCOUT_STRIDE, 64) if (rows := _scouts(stream, first, count))]
+    return Staff(coaches, scouts[0] if len(scouts) == 1 else {})
+
+
+def coach_key(coach_id):
+    return STAFF_BASE - coach_id
+
+
+def scout_key(scout_id):
+    return STAFF_BASE - SCOUT_CODE - scout_id
+
+
+def is_staff_key(offset, key):
+    return offset <= STAFF_BASE and key.startswith('staff.')
+
+
+def parse_staff_key(offset):
+    code = STAFF_BASE - offset
+    return ('scout', code - SCOUT_CODE) if code >= SCOUT_CODE else ('coach', code)
+
+
+# 05.12.2026 (user request): age, contract years and names. NOT game-confirmed yet. The name is written only into
+# the person row; older game records (180-byte rows with both coaches' names) keep the old name.
+PERSON_FIELDS = {'first': 'Vorname', 'last': 'Nachname', 'age': 'Alter', 'years': 'Vertragsjahre'}
+NAME_BYTES = 25          # 26-byte field incl. terminating NUL
+YEARS_MAX = 10
+COACH_FIELDS = {'salary': 'Gehalt ($)', **PERSON_FIELDS, 'grade': 'Gesamtnote (1 = E … 10 = A+)',
+                **{f'skill.{k}': f'{v} (EP, Anzeige)' for k, v in SKILL_LABELS.items()}}
+SCOUT_FIELDS = {'salary': 'Gehalt ($)', **PERSON_FIELDS, 'grade': 'Gesamtnote (1 = E … 10 = A+)',
+                'region': 'Eingesetzte Region',
+                **{f'knowledge.{i}': f'Regionskenntnis {name} (1 = E … 10 = A+)'
+                   for i, name in enumerate(REGIONS)},
+                **{f'eval.{i}': f'{name} (1 = E … 10 = A+)' for i, name in enumerate(EVAL_SKILLS)}}
+
+
+def original_value(staff, kind, number, field):
+    person = (staff.coaches if kind == 'coach' else staff.scouts)[number]
+    if field in PERSON_FIELDS:
+        return getattr(person, field)
+    if kind == 'coach':
+        coach = staff.coaches[number]
+        if field == 'salary':
+            return coach.salary
+        if field == 'grade':
+            return coach.grade
+        return shown_skill(coach.skills[SKILLS.index(field.removeprefix('skill.'))])
+    scout = staff.scouts[number]
+    if field.startswith('knowledge.'):
+        return scout.knowledge[int(field.removeprefix('knowledge.'))]
+    if field.startswith('eval.'):
+        return scout.evaluation[int(field.removeprefix('eval.'))]
+    return {'salary': scout.salary, 'grade': scout.grade, 'region': scout.region}[field]
+
+
+def shown_text(kind, field, value):
+    """Value for the change list, as the game shows it."""
+    if field in PERSON_FIELDS:
+        return str(value)
+    if field == 'salary':
+        return f'{value:,} $'.replace(',', '.')
+    if field.startswith('skill.'):
+        return f'{value:,} EP {skill_grade(value)}'.replace(',', '.')
+    if field == 'region':
+        return REGIONS[value] if 0 <= value < len(REGIONS) else f'Rohwert {value}'
+    if field == 'grade' or field.startswith(('knowledge.', 'eval.')):
+        return f'{GRADE_LETTERS.get(value, "?")} ({value})'
+    return str(value)
+
+
+def check_scout(scout, field, value):
+    """Row-specific check: the region group is only rewritten when the stored pair is a known one."""
+    if field == 'region' and not scout.region_consistent:
+        raise ValueError(f'{scout.name}: gespeicherte Region {scout.region} und Gruppe {scout.group} passen nicht zur '
+                         'bekannten Zuordnung, Region wird nicht geändert.')
+
+
+def encode_name(text):
+    raw = text.encode('utf-8')
+    return raw + b'\0' * (NAME_BYTES + 1 - len(raw))
+
+
+def check_value(kind, field, value):
+    if field in ('first', 'last'):
+        if not isinstance(value, str) or value != value.strip() or not value or not value.isprintable():
+            raise ValueError(f'{PERSON_FIELDS[field]}: bitte einen Namen ohne Leerzeichen am Anfang/Ende eingeben.')
+        if len(value.encode('utf-8')) > NAME_BYTES:
+            raise ValueError(f'{PERSON_FIELDS[field]}: höchstens {NAME_BYTES} Byte (Umlaute zählen doppelt).')
+        return
+    if type(value) is not int:
+        raise ValueError('Bitte eine ganze Zahl eingeben.')
+    if field == 'salary':
+        limit = SALARY_MAX if kind == 'coach' else SCOUT_SALARY_MAX
+        if not 0 < value <= limit:
+            raise ValueError(f'Gehalt: 1 bis {limit:,} $.'.replace(',', '.'))
+    elif field == 'age':
+        low = 18 if kind == 'coach' else 16   # the reader's plausibility limits
+        if not low <= value <= 99:
+            raise ValueError(f'Alter: {low} bis 99.')
+    elif field == 'years':
+        if not 0 <= value <= YEARS_MAX:
+            raise ValueError(f'Vertragsjahre: 0 bis {YEARS_MAX}.')
+    elif field == 'grade':
+        if value not in GRADE_LETTERS:
+            raise ValueError('Gesamtnote: 1 (E) bis 10 (A+).')
+    elif field == 'region':
+        if value not in REGION_GROUPS:
+            raise ValueError('Region: 0 (NHL Pacific) bis 21 (Russland); „Rest der Welt“ ist noch nicht zugeordnet.')
+    elif kind == 'scout' and field in SCOUT_FIELDS:   # knowledge.<i>, eval.<i>
+        if value not in GRADE_LETTERS:
+            raise ValueError('Note: 1 (E) bis 10 (A+).')
+    elif field.removeprefix('skill.') in SKILLS:
+        if not 0 <= value <= SHOWN_MAX:
+            raise ValueError(f'Fähigkeit: 0 bis {SHOWN_MAX} EP.')
+    else:
+        raise ValueError('Unbekanntes Mitarbeiterfeld.')
+
+
+def write_value(stream, staff, kind, number, field, value):
+    """Write one staged value (as shown in the game) into a bytearray copy of the core stream."""
+    if kind == 'coach':
+        coach = staff.coaches[number]
+        if field == 'salary':
+            struct.pack_into('<I', stream, coach.person+68, value)
+        elif field in ('first', 'last'):
+            start = coach.person + (8 if field == 'first' else 34)
+            stream[start:start+NAME_BYTES+1] = encode_name(value)
+        elif field == 'age':
+            stream[coach.person+74] = value
+        elif field == 'years':
+            stream[coach.person+76] = value
+        elif field == 'grade':
+            stream[coach.skill_row+COACH_GRADE_OFFSET] = value
+        else:
+            index = SKILLS.index(field.removeprefix('skill.'))
+            # An unchanged shown value never rewrites the stored one (the inverse is approximate below 1000).
+            struct.pack_into('<h', stream, coach.skill_row+8+2*index, stored_skill(value))
+    else:
+        scout = staff.scouts[number]
+        if field == 'salary':
+            struct.pack_into('<I', stream, scout.row+100, value)
+        elif field in ('first', 'last'):
+            start = scout.row + (0 if field == 'first' else 26)
+            stream[start:start+NAME_BYTES+1] = encode_name(value)
+        elif field == 'age':
+            stream[scout.row+106] = value
+        elif field == 'years':
+            stream[scout.row+109] = value
+        elif field == 'grade':
+            stream[scout.row+113] = value
+        elif field == 'region':
+            check_scout(scout, field, value)
+            stream[scout.row+115] = value
+            stream[scout.row+116] = REGION_GROUPS[value]
+        elif field.startswith('knowledge.'):
+            stream[scout.row+KNOWLEDGE_OFFSET+int(field.removeprefix('knowledge.'))] = value
+        elif field.startswith('eval.'):
+            stream[scout.row+EVAL_OFFSET+int(field.removeprefix('eval.'))] = value
+        else:
+            raise ValueError('Unbekanntes Mitarbeiterfeld.')

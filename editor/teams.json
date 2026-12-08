@@ -1,0 +1,3440 @@
+{
+  "312": {
+    "name": "All-Time Western Conference",
+    "league": 22,
+    "audio": 636,
+    "city_audio": 636,
+    "art": 353,
+    "jersey_art": 353,
+    "jersey_variant": 0
+  },
+  "372": {
+    "name": "Hungary",
+    "league": 26,
+    "audio": 61,
+    "city_audio": 61,
+    "art": 128,
+    "jersey_art": 128,
+    "jersey_variant": 10
+  },
+  "111": {
+    "name": "Owen Sound Attack",
+    "league": 11,
+    "audio": 412,
+    "city_audio": 412,
+    "art": 394,
+    "jersey_art": 394,
+    "jersey_variant": 2
+  },
+  "14": {
+    "name": "Minnesota Wild",
+    "league": 0,
+    "audio": 14,
+    "city_audio": 14,
+    "art": 14,
+    "jersey_art": 14,
+    "jersey_variant": 0
+  },
+  "171": {
+    "name": "IFTroja-Ljungby",
+    "league": 8,
+    "audio": 275,
+    "city_audio": 275,
+    "art": 102,
+    "jersey_art": 102,
+    "jersey_variant": 0
+  },
+  "24": {
+    "name": "St.Louis Blues",
+    "league": 0,
+    "audio": 24,
+    "city_audio": 24,
+    "art": 24,
+    "jersey_art": 24,
+    "jersey_variant": 4
+  },
+  "5": {
+    "name": "Carolina Hurricanes",
+    "league": 0,
+    "audio": 5,
+    "city_audio": 5,
+    "art": 5,
+    "jersey_art": 5,
+    "jersey_variant": 2
+  },
+  "285": {
+    "name": "Colorado Avalanche Alumni",
+    "league": 21,
+    "audio": 7,
+    "city_audio": 7,
+    "art": 7,
+    "jersey_art": 7,
+    "jersey_variant": 1
+  },
+  "112": {
+    "name": "Peterborough Petes",
+    "league": 11,
+    "audio": 413,
+    "city_audio": 413,
+    "art": 395,
+    "jersey_art": 395,
+    "jersey_variant": 0
+  },
+  "29": {
+    "name": "Washington Capitals",
+    "league": 0,
+    "audio": 29,
+    "city_audio": 29,
+    "art": 29,
+    "jersey_art": 29,
+    "jersey_variant": 23
+  },
+  "154": {
+    "name": "Tri-City Americans",
+    "league": 13,
+    "audio": 458,
+    "city_audio": 458,
+    "art": 380,
+    "jersey_art": 380,
+    "jersey_variant": 1
+  },
+  "299": {
+    "name": "Philadelphia Flyers Alumni",
+    "league": 21,
+    "audio": 21,
+    "city_audio": 21,
+    "art": 21,
+    "jersey_art": 21,
+    "jersey_variant": 3
+  },
+  "12": {
+    "name": "Florida Panthers",
+    "league": 0,
+    "audio": 12,
+    "city_audio": 12,
+    "art": 12,
+    "jersey_art": 12,
+    "jersey_variant": 0
+  },
+  "295": {
+    "name": "New Jersey Devils Alumni",
+    "league": 21,
+    "audio": 17,
+    "city_audio": 17,
+    "art": 17,
+    "jersey_art": 17,
+    "jersey_variant": 3
+  },
+  "65": {
+    "name": "Utica Comets",
+    "league": 1,
+    "audio": 166,
+    "city_audio": 166,
+    "art": 164,
+    "jersey_art": 164,
+    "jersey_variant": 0
+  },
+  "258": {
+    "name": "ECRed Bull Salzburg",
+    "league": 9,
+    "audio": 207,
+    "city_audio": 207,
+    "art": 118,
+    "jersey_art": 118,
+    "jersey_variant": 0
+  },
+  "18": {
+    "name": "New York Islanders",
+    "league": 0,
+    "audio": 18,
+    "city_audio": 18,
+    "art": 18,
+    "jersey_art": 18,
+    "jersey_variant": 1
+  },
+  "237": {
+    "name": "SCBern",
+    "league": 9,
+    "audio": 99,
+    "city_audio": 99,
+    "art": 329,
+    "jersey_art": 329,
+    "jersey_variant": 1
+  },
+  "320": {
+    "name": "Czechia",
+    "league": 10,
+    "audio": 37,
+    "city_audio": 37,
+    "art": 37,
+    "jersey_art": 37,
+    "jersey_variant": 1
+  },
+  "287": {
+    "name": "Dallas Stars Alumni",
+    "league": 21,
+    "audio": 9,
+    "city_audio": 9,
+    "art": 9,
+    "jersey_art": 9,
+    "jersey_variant": 1
+  },
+  "167": {
+    "name": "Kalmar HC",
+    "league": 8,
+    "audio": 115,
+    "city_audio": 115,
+    "art": 206,
+    "jersey_art": 206,
+    "jersey_variant": 0
+  },
+  "20": {
+    "name": "Ottawa Senators",
+    "league": 0,
+    "audio": 20,
+    "city_audio": 20,
+    "art": 20,
+    "jersey_art": 20,
+    "jersey_variant": 10
+  },
+  "55": {
+    "name": "Rochester Americans",
+    "league": 1,
+    "audio": 151,
+    "city_audio": 151,
+    "art": 151,
+    "jersey_art": 151,
+    "jersey_variant": 0
+  },
+  "358": {
+    "name": "Slovenia",
+    "league": 25,
+    "audio": 62,
+    "city_audio": 62,
+    "art": 129,
+    "jersey_art": 129,
+    "jersey_variant": 1
+  },
+  "9": {
+    "name": "Dallas Stars",
+    "league": 0,
+    "audio": 9,
+    "city_audio": 9,
+    "art": 9,
+    "jersey_art": 9,
+    "jersey_variant": 1
+  },
+  "294": {
+    "name": "Nashville Predators Alumni",
+    "league": 21,
+    "audio": 16,
+    "city_audio": 16,
+    "art": 16,
+    "jersey_art": 16,
+    "jersey_variant": 1
+  },
+  "21": {
+    "name": "Philadelphia Flyers",
+    "league": 0,
+    "audio": 21,
+    "city_audio": 21,
+    "art": 21,
+    "jersey_art": 21,
+    "jersey_variant": 6
+  },
+  "241": {
+    "name": "Geneve-Servette HC",
+    "league": 6,
+    "audio": 102,
+    "city_audio": 102,
+    "art": 323,
+    "jersey_art": 323,
+    "jersey_variant": 1
+  },
+  "90": {
+    "name": "Tulsa Oilers",
+    "league": 15,
+    "audio": 542,
+    "city_audio": 542,
+    "art": 474,
+    "jersey_art": 474,
+    "jersey_variant": 0
+  },
+  "28": {
+    "name": "Vancouver Canucks",
+    "league": 0,
+    "audio": 28,
+    "city_audio": 28,
+    "art": 28,
+    "jersey_art": 28,
+    "jersey_variant": 2
+  },
+  "297": {
+    "name": "New York Rangers Alumni",
+    "league": 21,
+    "audio": 19,
+    "city_audio": 19,
+    "art": 19,
+    "jersey_art": 19,
+    "jersey_variant": 4
+  },
+  "256": {
+    "name": "Olimpija Ljubljana",
+    "league": 7,
+    "audio": 199,
+    "city_audio": 199,
+    "art": 126,
+    "jersey_art": 126,
+    "jersey_variant": 1
+  },
+  "8": {
+    "name": "Columbus Blue Jackets",
+    "league": 0,
+    "audio": 8,
+    "city_audio": 8,
+    "art": 8,
+    "jersey_art": 8,
+    "jersey_variant": 1
+  },
+  "62": {
+    "name": "Texas Stars",
+    "league": 1,
+    "audio": 95,
+    "city_audio": 95,
+    "art": 159,
+    "jersey_art": 159,
+    "jersey_variant": 0
+  },
+  "7": {
+    "name": "Colorado Avalanche",
+    "league": 0,
+    "audio": 7,
+    "city_audio": 7,
+    "art": 7,
+    "jersey_art": 7,
+    "jersey_variant": 1
+  },
+  "282": {
+    "name": "Calgary Flames Alumni",
+    "league": 21,
+    "audio": 4,
+    "city_audio": 4,
+    "art": 4,
+    "jersey_art": 4,
+    "jersey_variant": 0
+  },
+  "193": {
+    "name": "Tampereen Ilves",
+    "league": 3,
+    "audio": 86,
+    "city_audio": 86,
+    "art": 86,
+    "jersey_art": 86,
+    "jersey_variant": 1
+  },
+  "341": {
+    "name": "Kazakhstan",
+    "league": 24,
+    "audio": 45,
+    "city_audio": 45,
+    "art": 44,
+    "jersey_art": 44,
+    "jersey_variant": 21
+  },
+  "25": {
+    "name": "San Jose Sharks",
+    "league": 0,
+    "audio": 25,
+    "city_audio": 25,
+    "art": 25,
+    "jersey_art": 25,
+    "jersey_variant": 4
+  },
+  "280": {
+    "name": "Boston Bruins Alumni",
+    "league": 21,
+    "audio": 2,
+    "city_audio": 2,
+    "art": 2,
+    "jersey_art": 2,
+    "jersey_variant": 0
+  },
+  "220": {
+    "name": "HCKometa Brno",
+    "league": 9,
+    "audio": 345,
+    "city_audio": 345,
+    "art": 295,
+    "jersey_art": 295,
+    "jersey_variant": 11
+  },
+  "270": {
+    "name": "HCDavos",
+    "league": 20,
+    "audio": 112,
+    "city_audio": 112,
+    "art": 319,
+    "jersey_art": 319,
+    "jersey_variant": 0
+  },
+  "32": {
+    "name": "Atlantic All-Stars",
+    "league": 0,
+    "audio": 58,
+    "city_audio": 58,
+    "art": 345,
+    "jersey_art": 345,
+    "jersey_variant": 11
+  },
+  "206": {
+    "name": "Augsburger Panther",
+    "league": 4,
+    "audio": 181,
+    "city_audio": 181,
+    "art": 181,
+    "jersey_art": 181,
+    "jersey_variant": 0
+  },
+  "208": {
+    "name": "Eisbären Berlin",
+    "league": 4,
+    "audio": 183,
+    "city_audio": 183,
+    "art": 183,
+    "jersey_art": 183,
+    "jersey_variant": 0
+  },
+  "124": {
+    "name": "Drummondville Voltigeurs",
+    "league": 12,
+    "audio": 424,
+    "city_audio": 424,
+    "art": 406,
+    "jersey_art": 406,
+    "jersey_variant": 0
+  },
+  "209": {
+    "name": "Fischtown Pinguins Bremerhaven",
+    "league": 4,
+    "audio": 547,
+    "city_audio": 547,
+    "art": 198,
+    "jersey_art": 198,
+    "jersey_variant": 2
+  },
+  "88": {
+    "name": "Toledo Walleye",
+    "league": 15,
+    "audio": 541,
+    "city_audio": 541,
+    "art": 473,
+    "jersey_art": 473,
+    "jersey_variant": 0
+  },
+  "246": {
+    "name": "ZSCLions",
+    "league": 6,
+    "audio": 107,
+    "city_audio": 107,
+    "art": 331,
+    "jersey_art": 331,
+    "jersey_variant": 1
+  },
+  "16": {
+    "name": "Nashville Predators",
+    "league": 0,
+    "audio": 16,
+    "city_audio": 16,
+    "art": 16,
+    "jersey_art": 16,
+    "jersey_variant": 2
+  },
+  "296": {
+    "name": "New York Islanders Alumni",
+    "league": 21,
+    "audio": 18,
+    "city_audio": 18,
+    "art": 18,
+    "jersey_art": 18,
+    "jersey_variant": 0
+  },
+  "181": {
+    "name": "Linköping HC",
+    "league": 2,
+    "audio": 75,
+    "city_audio": 75,
+    "art": 75,
+    "jersey_art": 75,
+    "jersey_variant": 1
+  },
+  "291": {
+    "name": "Los Angeles Kings Alumni",
+    "league": 21,
+    "audio": 13,
+    "city_audio": 13,
+    "art": 13,
+    "jersey_art": 13,
+    "jersey_variant": 6
+  },
+  "47": {
+    "name": "Hershey Bears",
+    "league": 1,
+    "audio": 137,
+    "city_audio": 137,
+    "art": 138,
+    "jersey_art": 138,
+    "jersey_variant": 0
+  },
+  "288": {
+    "name": "Detroit Red Wings Alumni",
+    "league": 21,
+    "audio": 10,
+    "city_audio": 10,
+    "art": 10,
+    "jersey_art": 10,
+    "jersey_variant": 0
+  },
+  "151": {
+    "name": "Seattle Thunderbirds",
+    "league": 13,
+    "audio": 455,
+    "city_audio": 455,
+    "art": 377,
+    "jersey_art": 377,
+    "jersey_variant": 1
+  },
+  "33": {
+    "name": "Central All-Stars",
+    "league": 0,
+    "audio": 56,
+    "city_audio": 56,
+    "art": 348,
+    "jersey_art": 348,
+    "jersey_variant": 8
+  },
+  "130": {
+    "name": "Rouyn-Noranda Huskies",
+    "league": 12,
+    "audio": 433,
+    "city_audio": 433,
+    "art": 415,
+    "jersey_art": 415,
+    "jersey_variant": 2
+  },
+  "128": {
+    "name": "Quebec Remparts",
+    "league": 12,
+    "audio": 431,
+    "city_audio": 431,
+    "art": 413,
+    "jersey_art": 413,
+    "jersey_variant": 3
+  },
+  "1": {
+    "name": "Winnipeg Jets",
+    "league": 0,
+    "audio": 1,
+    "city_audio": 1,
+    "art": 1,
+    "jersey_art": 1,
+    "jersey_variant": 5
+  },
+  "115": {
+    "name": "Soo Greyhounds",
+    "league": 11,
+    "audio": 417,
+    "city_audio": 417,
+    "art": 399,
+    "jersey_art": 399,
+    "jersey_variant": 0
+  },
+  "0": {
+    "name": "Anaheim Ducks",
+    "league": 0,
+    "audio": 0,
+    "city_audio": 0,
+    "art": 0,
+    "jersey_art": 0,
+    "jersey_variant": 4
+  },
+  "292": {
+    "name": "Minnesota Wild Alumni",
+    "league": 21,
+    "audio": 14,
+    "city_audio": 14,
+    "art": 14,
+    "jersey_art": 14,
+    "jersey_variant": 1
+  },
+  "305": {
+    "name": "Vancouver Canucks Alumni",
+    "league": 21,
+    "audio": 28,
+    "city_audio": 28,
+    "art": 28,
+    "jersey_art": 28,
+    "jersey_variant": 3
+  },
+  "373": {
+    "name": "Japan",
+    "league": 26,
+    "audio": 44,
+    "city_audio": 44,
+    "art": 43,
+    "jersey_art": 43,
+    "jersey_variant": 11
+  },
+  "147": {
+    "name": "Prince George Cougars",
+    "league": 13,
+    "audio": 451,
+    "city_audio": 451,
+    "art": 373,
+    "jersey_art": 373,
+    "jersey_variant": 0
+  },
+  "386": {
+    "name": "PWHL Vancouver",
+    "league": 27,
+    "audio": 236,
+    "city_audio": 236,
+    "art": 236,
+    "jersey_art": 236,
+    "jersey_variant": 1
+  },
+  "189": {
+    "name": "VäxjöLakers",
+    "league": 2,
+    "audio": 67,
+    "city_audio": 67,
+    "art": 97,
+    "jersey_art": 97,
+    "jersey_variant": 1
+  },
+  "351": {
+    "name": "Canada",
+    "league": 25,
+    "audio": 36,
+    "city_audio": 36,
+    "art": 36,
+    "jersey_art": 36,
+    "jersey_variant": 1
+  },
+  "300": {
+    "name": "Pittsburgh Penguins Alumni",
+    "league": 21,
+    "audio": 23,
+    "city_audio": 23,
+    "art": 23,
+    "jersey_art": 23,
+    "jersey_variant": 4
+  },
+  "262": {
+    "name": "FTC TelecomBudapest",
+    "league": 7,
+    "audio": 216,
+    "city_audio": 216,
+    "art": 278,
+    "jersey_art": 278,
+    "jersey_variant": 1
+  },
+  "306": {
+    "name": "Washington Capitals Alumni",
+    "league": 21,
+    "audio": 29,
+    "city_audio": 29,
+    "art": 29,
+    "jersey_art": 29,
+    "jersey_variant": 4
+  },
+  "196": {
+    "name": "Kal Pa Kuopio",
+    "league": 3,
+    "audio": 113,
+    "city_audio": 113,
+    "art": 95,
+    "jersey_art": 95,
+    "jersey_variant": 10
+  },
+  "26": {
+    "name": "Tampa Bay Lightning",
+    "league": 0,
+    "audio": 26,
+    "city_audio": 26,
+    "art": 26,
+    "jersey_art": 26,
+    "jersey_variant": 12
+  },
+  "19": {
+    "name": "New York Rangers",
+    "league": 0,
+    "audio": 19,
+    "city_audio": 19,
+    "art": 19,
+    "jersey_art": 19,
+    "jersey_variant": 1
+  },
+  "64": {
+    "name": "Tucson Roadrunners",
+    "league": 1,
+    "audio": 154,
+    "city_audio": 154,
+    "art": 149,
+    "jersey_art": 149,
+    "jersey_variant": 2
+  },
+  "216": {
+    "name": "Nürnberg Ice Tigers",
+    "league": 4,
+    "audio": 192,
+    "city_audio": 192,
+    "art": 192,
+    "jersey_art": 192,
+    "jersey_variant": 0
+  },
+  "148": {
+    "name": "Red Deer Rebels",
+    "league": 13,
+    "audio": 452,
+    "city_audio": 452,
+    "art": 374,
+    "jersey_art": 374,
+    "jersey_variant": 2
+  },
+  "365": {
+    "name": "USA",
+    "league": 25,
+    "audio": 54,
+    "city_audio": 54,
+    "art": 53,
+    "jersey_art": 53,
+    "jersey_variant": 1
+  },
+  "391": {
+    "name": "USA",
+    "league": 28,
+    "audio": 54,
+    "city_audio": 54,
+    "art": 61,
+    "jersey_art": 61,
+    "jersey_variant": 0
+  },
+  "10": {
+    "name": "Detroit Red Wings",
+    "league": 0,
+    "audio": 10,
+    "city_audio": 10,
+    "art": 10,
+    "jersey_art": 10,
+    "jersey_variant": 0
+  },
+  "17": {
+    "name": "New Jersey Devils",
+    "league": 0,
+    "audio": 17,
+    "city_audio": 17,
+    "art": 17,
+    "jersey_art": 17,
+    "jersey_variant": 4
+  },
+  "243": {
+    "name": "HCLugano",
+    "league": 6,
+    "audio": 104,
+    "city_audio": 104,
+    "art": 326,
+    "jersey_art": 326,
+    "jersey_variant": 0
+  },
+  "286": {
+    "name": "Columbus Blue Jackets Alumni",
+    "league": 21,
+    "audio": 8,
+    "city_audio": 8,
+    "art": 8,
+    "jersey_art": 8,
+    "jersey_variant": 1
+  },
+  "232": {
+    "name": "HCOceláři Třinec",
+    "league": 5,
+    "audio": 337,
+    "city_audio": 337,
+    "art": 287,
+    "jersey_art": 287,
+    "jersey_variant": 0
+  },
+  "302": {
+    "name": "San Jose Sharks Alumni",
+    "league": 21,
+    "audio": 25,
+    "city_audio": 25,
+    "art": 25,
+    "jersey_art": 25,
+    "jersey_variant": 2
+  },
+  "15": {
+    "name": "Montreal Canadiens",
+    "league": 0,
+    "audio": 15,
+    "city_audio": 15,
+    "art": 15,
+    "jersey_art": 15,
+    "jersey_variant": 1
+  },
+  "82": {
+    "name": "Bloomington Bison",
+    "league": 15,
+    "audio": 553,
+    "city_audio": 553,
+    "art": 483,
+    "jersey_art": 483,
+    "jersey_variant": 2
+  },
+  "175": {
+    "name": "Nybro Vikings IF",
+    "league": 8,
+    "audio": 68,
+    "city_audio": 68,
+    "art": 204,
+    "jersey_art": 204,
+    "jersey_variant": 0
+  },
+  "13": {
+    "name": "Los Angeles Kings",
+    "league": 0,
+    "audio": 13,
+    "city_audio": 13,
+    "art": 13,
+    "jersey_art": 13,
+    "jersey_variant": 4
+  },
+  "217": {
+    "name": "Schwenninger Wild Wings",
+    "league": 4,
+    "audio": 197,
+    "city_audio": 197,
+    "art": 197,
+    "jersey_art": 197,
+    "jersey_variant": 0
+  },
+  "190": {
+    "name": "PorinÄssät",
+    "league": 3,
+    "audio": 82,
+    "city_audio": 82,
+    "art": 82,
+    "jersey_art": 82,
+    "jersey_variant": 0
+  },
+  "204": {
+    "name": "Turku TPS",
+    "league": 3,
+    "audio": 94,
+    "city_audio": 94,
+    "art": 94,
+    "jersey_art": 94,
+    "jersey_variant": 1
+  },
+  "158": {
+    "name": "Penticton Vees",
+    "league": 13,
+    "audio": 461,
+    "city_audio": 461,
+    "art": 359,
+    "jersey_art": 359,
+    "jersey_variant": 1
+  },
+  "56": {
+    "name": "Rockford Ice Hogs",
+    "league": 1,
+    "audio": 152,
+    "city_audio": 152,
+    "art": 158,
+    "jersey_art": 158,
+    "jersey_variant": 0
+  },
+  "66": {
+    "name": "Wilkes-Barre/Scranton Penguins",
+    "league": 1,
+    "audio": 157,
+    "city_audio": 157,
+    "art": 156,
+    "jersey_art": 156,
+    "jersey_variant": 0
+  },
+  "355": {
+    "name": "Kazakhstan",
+    "league": 25,
+    "audio": 45,
+    "city_audio": 45,
+    "art": 44,
+    "jersey_art": 44,
+    "jersey_variant": 0
+  },
+  "231": {
+    "name": "HCSparta Praha",
+    "league": 9,
+    "audio": 340,
+    "city_audio": 340,
+    "art": 290,
+    "jersey_art": 290,
+    "jersey_variant": 0
+  },
+  "23": {
+    "name": "Pittsburgh Penguins",
+    "league": 0,
+    "audio": 23,
+    "city_audio": 23,
+    "art": 23,
+    "jersey_art": 23,
+    "jersey_variant": 5
+  },
+  "226": {
+    "name": "BKMladáBoleslav",
+    "league": 5,
+    "audio": 97,
+    "city_audio": 97,
+    "art": 294,
+    "jersey_art": 294,
+    "jersey_variant": 1
+  },
+  "289": {
+    "name": "Edmonton Oilers Alumni",
+    "league": 21,
+    "audio": 11,
+    "city_audio": 11,
+    "art": 11,
+    "jersey_art": 11,
+    "jersey_variant": 1
+  },
+  "249": {
+    "name": "HCBSudtirol Alperia",
+    "league": 7,
+    "audio": 211,
+    "city_audio": 211,
+    "art": 112,
+    "jersey_art": 112,
+    "jersey_variant": 11
+  },
+  "293": {
+    "name": "Montreal Canadiens Alumni",
+    "league": 21,
+    "audio": 15,
+    "city_audio": 15,
+    "art": 15,
+    "jersey_art": 15,
+    "jersey_variant": 3
+  },
+  "123": {
+    "name": "Chicoutimi Saguenéens",
+    "league": 12,
+    "audio": 423,
+    "city_audio": 423,
+    "art": 405,
+    "jersey_art": 405,
+    "jersey_variant": 0
+  },
+  "311": {
+    "name": "All-Time Eastern Conference",
+    "league": 22,
+    "audio": 635,
+    "city_audio": 635,
+    "art": 352,
+    "jersey_art": 352,
+    "jersey_variant": 0
+  },
+  "278": {
+    "name": "Anaheim Ducks Alumni",
+    "league": 21,
+    "audio": 0,
+    "city_audio": 0,
+    "art": 0,
+    "jersey_art": 0,
+    "jersey_variant": 0
+  },
+  "43": {
+    "name": "Colorado Eagles",
+    "league": 1,
+    "audio": 524,
+    "city_audio": 524,
+    "art": 456,
+    "jersey_art": 456,
+    "jersey_variant": 0
+  },
+  "170": {
+    "name": "Södertälje",
+    "league": 8,
+    "audio": 79,
+    "city_audio": 79,
+    "art": 79,
+    "jersey_art": 79,
+    "jersey_variant": 1
+  },
+  "129": {
+    "name": "Rimouski Oceanic",
+    "league": 12,
+    "audio": 432,
+    "city_audio": 432,
+    "art": 414,
+    "jersey_art": 414,
+    "jersey_variant": 2
+  },
+  "314": {
+    "name": "All-Time Grit",
+    "league": 22,
+    "audio": 637,
+    "city_audio": 637,
+    "art": 355,
+    "jersey_art": 355,
+    "jersey_variant": 0
+  },
+  "207": {
+    "name": "Dresden Eislowen",
+    "league": 4,
+    "audio": 178,
+    "city_audio": 178,
+    "art": 179,
+    "jersey_art": 179,
+    "jersey_variant": 0
+  },
+  "182": {
+    "name": "LuleåHockey",
+    "league": 9,
+    "audio": 76,
+    "city_audio": 76,
+    "art": 76,
+    "jersey_art": 76,
+    "jersey_variant": 0
+  },
+  "339": {
+    "name": "Slovenia",
+    "league": 10,
+    "audio": 62,
+    "city_audio": 62,
+    "art": 129,
+    "jersey_art": 129,
+    "jersey_variant": 1
+  },
+  "146": {
+    "name": "Prince Albert Raiders",
+    "league": 13,
+    "audio": 450,
+    "city_audio": 450,
+    "art": 372,
+    "jersey_art": 372,
+    "jersey_variant": 2
+  },
+  "284": {
+    "name": "Chicago Blackhawks Alumni",
+    "league": 21,
+    "audio": 6,
+    "city_audio": 6,
+    "art": 6,
+    "jersey_art": 6,
+    "jersey_variant": 6
+  },
+  "301": {
+    "name": "St.Louis Blues Alumni",
+    "league": 21,
+    "audio": 24,
+    "city_audio": 24,
+    "art": 24,
+    "jersey_art": 24,
+    "jersey_variant": 1
+  },
+  "179": {
+    "name": "Frölunda HC",
+    "league": 2,
+    "audio": 81,
+    "city_audio": 81,
+    "art": 81,
+    "jersey_art": 81,
+    "jersey_variant": 0
+  },
+  "247": {
+    "name": "EVZug",
+    "league": 6,
+    "audio": 108,
+    "city_audio": 108,
+    "art": 321,
+    "jersey_art": 321,
+    "jersey_variant": 10
+  },
+  "192": {
+    "name": "Hämeenlinna HPK",
+    "league": 3,
+    "audio": 85,
+    "city_audio": 85,
+    "art": 85,
+    "jersey_art": 85,
+    "jersey_variant": 1
+  },
+  "4": {
+    "name": "Calgary Flames",
+    "league": 0,
+    "audio": 4,
+    "city_audio": 4,
+    "art": 4,
+    "jersey_art": 4,
+    "jersey_variant": 3
+  },
+  "338": {
+    "name": "Hungary",
+    "league": 10,
+    "audio": 61,
+    "city_audio": 61,
+    "art": 128,
+    "jersey_art": 128,
+    "jersey_variant": 0
+  },
+  "3": {
+    "name": "Buffalo Sabres",
+    "league": 0,
+    "audio": 3,
+    "city_audio": 3,
+    "art": 3,
+    "jersey_art": 3,
+    "jersey_variant": 10
+  },
+  "99": {
+    "name": "Erie Otters",
+    "league": 11,
+    "audio": 403,
+    "city_audio": 403,
+    "art": 385,
+    "jersey_art": 385,
+    "jersey_variant": 2
+  },
+  "34": {
+    "name": "Metropolitan All-Stars",
+    "league": 0,
+    "audio": 57,
+    "city_audio": 57,
+    "art": 346,
+    "jersey_art": 346,
+    "jersey_variant": 9
+  },
+  "96": {
+    "name": "Tahoe Knight Monsters",
+    "league": 15,
+    "audio": 554,
+    "city_audio": 554,
+    "art": 484,
+    "jersey_art": 484,
+    "jersey_variant": 0
+  },
+  "40": {
+    "name": "Charlotte Checkers",
+    "league": 1,
+    "audio": 161,
+    "city_audio": 161,
+    "art": 162,
+    "jersey_art": 162,
+    "jersey_variant": 1
+  },
+  "150": {
+    "name": "Saskatoon Blades",
+    "league": 13,
+    "audio": 454,
+    "city_audio": 454,
+    "art": 376,
+    "jersey_art": 376,
+    "jersey_variant": 1
+  },
+  "63": {
+    "name": "Toronto Marlies",
+    "league": 1,
+    "audio": 156,
+    "city_audio": 156,
+    "art": 155,
+    "jersey_art": 155,
+    "jersey_variant": 0
+  },
+  "60": {
+    "name": "Calgary Wranglers",
+    "league": 1,
+    "audio": 159,
+    "city_audio": 159,
+    "art": 161,
+    "jersey_art": 161,
+    "jersey_variant": 1
+  },
+  "359": {
+    "name": "Finland",
+    "league": 25,
+    "audio": 39,
+    "city_audio": 39,
+    "art": 39,
+    "jersey_art": 39,
+    "jersey_variant": 0
+  },
+  "142": {
+    "name": "Lethbridge Hurricanes",
+    "league": 13,
+    "audio": 446,
+    "city_audio": 446,
+    "art": 368,
+    "jersey_art": 368,
+    "jersey_variant": 2
+  },
+  "184": {
+    "name": "Örebro Hockey",
+    "league": 2,
+    "audio": 64,
+    "city_audio": 64,
+    "art": 68,
+    "jersey_art": 68,
+    "jersey_variant": 1
+  },
+  "353": {
+    "name": "Czechia",
+    "league": 25,
+    "audio": 37,
+    "city_audio": 37,
+    "art": 37,
+    "jersey_art": 37,
+    "jersey_variant": 0
+  },
+  "11": {
+    "name": "Edmonton Oilers",
+    "league": 0,
+    "audio": 11,
+    "city_audio": 11,
+    "art": 11,
+    "jersey_art": 11,
+    "jersey_variant": 4
+  },
+  "144": {
+    "name": "Moose Jaw Warriors",
+    "league": 13,
+    "audio": 448,
+    "city_audio": 448,
+    "art": 370,
+    "jersey_art": 370,
+    "jersey_variant": 2
+  },
+  "77": {
+    "name": "Iowa Heartlanders",
+    "league": 15,
+    "audio": 550,
+    "city_audio": 550,
+    "art": 480,
+    "jersey_art": 480,
+    "jersey_variant": 0
+  },
+  "27": {
+    "name": "Toronto Maple Leafs",
+    "league": 0,
+    "audio": 27,
+    "city_audio": 27,
+    "art": 27,
+    "jersey_art": 27,
+    "jersey_variant": 6
+  },
+  "110": {
+    "name": "Ottawa67's",
+    "league": 11,
+    "audio": 411,
+    "city_audio": 411,
+    "art": 393,
+    "jersey_art": 393,
+    "jersey_variant": 1
+  },
+  "72": {
+    "name": "Florida Everblades",
+    "league": 15,
+    "audio": 527,
+    "city_audio": 527,
+    "art": 459,
+    "jersey_art": 459,
+    "jersey_variant": 1
+  },
+  "230": {
+    "name": "HCŠkoda Plzeň",
+    "league": 5,
+    "audio": 348,
+    "city_audio": 348,
+    "art": 283,
+    "jersey_art": 283,
+    "jersey_variant": 0
+  },
+  "381": {
+    "name": "Minnesota Frost",
+    "league": 27,
+    "audio": 231,
+    "city_audio": 231,
+    "art": 231,
+    "jersey_art": 231,
+    "jersey_variant": 0
+  },
+  "155": {
+    "name": "Vancouver Giants",
+    "league": 13,
+    "audio": 459,
+    "city_audio": 459,
+    "art": 381,
+    "jersey_art": 381,
+    "jersey_variant": 1
+  },
+  "166": {
+    "name": "BIKKarlskoga",
+    "league": 8,
+    "audio": 120,
+    "city_audio": 120,
+    "art": 77,
+    "jersey_art": 77,
+    "jersey_variant": 1
+  },
+  "319": {
+    "name": "Canada",
+    "league": 10,
+    "audio": 36,
+    "city_audio": 36,
+    "art": 36,
+    "jersey_art": 36,
+    "jersey_variant": 3
+  },
+  "327": {
+    "name": "Japan",
+    "league": 10,
+    "audio": 44,
+    "city_audio": 44,
+    "art": 43,
+    "jersey_art": 43,
+    "jersey_variant": 1
+  },
+  "242": {
+    "name": "Lausanne HC",
+    "league": 6,
+    "audio": 117,
+    "city_audio": 117,
+    "art": 332,
+    "jersey_art": 332,
+    "jersey_variant": 1
+  },
+  "364": {
+    "name": "Slovakia",
+    "league": 25,
+    "audio": 50,
+    "city_audio": 50,
+    "art": 49,
+    "jersey_art": 49,
+    "jersey_variant": 1
+  },
+  "375": {
+    "name": "Switzerland",
+    "league": 26,
+    "audio": 52,
+    "city_audio": 52,
+    "art": 51,
+    "jersey_art": 51,
+    "jersey_variant": 10
+  },
+  "234": {
+    "name": "EHCKloten",
+    "league": 6,
+    "audio": 103,
+    "city_audio": 103,
+    "art": 327,
+    "jersey_art": 327,
+    "jersey_variant": 0
+  },
+  "227": {
+    "name": "Mountfield HK",
+    "league": 9,
+    "audio": 336,
+    "city_audio": 336,
+    "art": 286,
+    "jersey_art": 286,
+    "jersey_variant": 11
+  },
+  "73": {
+    "name": "Fort Wayne Komets",
+    "league": 15,
+    "audio": 528,
+    "city_audio": 528,
+    "art": 460,
+    "jersey_art": 460,
+    "jersey_variant": 0
+  },
+  "163": {
+    "name": "Almtuna IS",
+    "league": 8,
+    "audio": 119,
+    "city_audio": 119,
+    "art": 62,
+    "jersey_art": 62,
+    "jersey_variant": 0
+  },
+  "199": {
+    "name": "Rauman Lukko",
+    "league": 9,
+    "audio": 90,
+    "city_audio": 90,
+    "art": 90,
+    "jersey_art": 90,
+    "jersey_variant": 11
+  },
+  "281": {
+    "name": "Buffalo Sabres Alumni",
+    "league": 21,
+    "audio": 3,
+    "city_audio": 3,
+    "art": 3,
+    "jersey_art": 3,
+    "jersey_variant": 0
+  },
+  "45": {
+    "name": "Hartford Wolf Pack",
+    "league": 1,
+    "audio": 164,
+    "city_audio": 164,
+    "art": 137,
+    "jersey_art": 137,
+    "jersey_variant": 0
+  },
+  "229": {
+    "name": "HCDynamo Pardubice",
+    "league": 5,
+    "audio": 346,
+    "city_audio": 346,
+    "art": 285,
+    "jersey_art": 285,
+    "jersey_variant": 0
+  },
+  "31": {
+    "name": "Seattle Kraken",
+    "league": 0,
+    "audio": 31,
+    "city_audio": 31,
+    "art": 33,
+    "jersey_art": 33,
+    "jersey_variant": 23
+  },
+  "22": {
+    "name": "Utah Hockey Club",
+    "league": 0,
+    "audio": 32,
+    "city_audio": 32,
+    "art": 30,
+    "jersey_art": 30,
+    "jersey_variant": 11
+  },
+  "118": {
+    "name": "Newfoundland Regiment",
+    "league": 12,
+    "audio": 462,
+    "city_audio": 462,
+    "art": 422,
+    "jersey_art": 422,
+    "jersey_variant": 0
+  },
+  "103": {
+    "name": "Kingston Frontenacs",
+    "league": 11,
+    "audio": 405,
+    "city_audio": 405,
+    "art": 387,
+    "jersey_art": 387,
+    "jersey_variant": 2
+  },
+  "131": {
+    "name": "Saint John Sea Dogs",
+    "league": 12,
+    "audio": 434,
+    "city_audio": 434,
+    "art": 416,
+    "jersey_art": 416,
+    "jersey_variant": 1
+  },
+  "39": {
+    "name": "Bridgeport Islanders",
+    "league": 1,
+    "audio": 132,
+    "city_audio": 132,
+    "art": 132,
+    "jersey_art": 132,
+    "jersey_variant": 1
+  },
+  "101": {
+    "name": "Guelph Storm",
+    "league": 11,
+    "audio": 404,
+    "city_audio": 404,
+    "art": 386,
+    "jersey_art": 386,
+    "jersey_variant": 1
+  },
+  "310": {
+    "name": "Quebec Nordiques Alumni",
+    "league": 21,
+    "audio": 633,
+    "city_audio": 633,
+    "art": 351,
+    "jersey_art": 7,
+    "jersey_variant": 4
+  },
+  "377": {
+    "name": "China",
+    "league": 26,
+    "audio": 169,
+    "city_audio": 169,
+    "art": 109,
+    "jersey_art": 109,
+    "jersey_variant": 11
+  },
+  "94": {
+    "name": "Worcester Railers HC",
+    "league": 15,
+    "audio": 548,
+    "city_audio": 548,
+    "art": 478,
+    "jersey_art": 478,
+    "jersey_variant": 1
+  },
+  "30": {
+    "name": "Vegas Golden Knights",
+    "league": 0,
+    "audio": 30,
+    "city_audio": 30,
+    "art": 32,
+    "jersey_art": 32,
+    "jersey_variant": 0
+  },
+  "116": {
+    "name": "Sudbury Wolves",
+    "league": 11,
+    "audio": 418,
+    "city_audio": 418,
+    "art": 400,
+    "jersey_art": 400,
+    "jersey_variant": 2
+  },
+  "126": {
+    "name": "Halifax Mooseheads",
+    "league": 12,
+    "audio": 426,
+    "city_audio": 426,
+    "art": 408,
+    "jersey_art": 408,
+    "jersey_variant": 2
+  },
+  "267": {
+    "name": "Belfast Giants",
+    "league": 9,
+    "audio": 223,
+    "city_audio": 223,
+    "art": 335,
+    "jersey_art": 335,
+    "jersey_variant": 11
+  },
+  "214": {
+    "name": "Adler Mannheim",
+    "league": 4,
+    "audio": 180,
+    "city_audio": 180,
+    "art": 180,
+    "jersey_art": 180,
+    "jersey_variant": 1
+  },
+  "283": {
+    "name": "Carolina Hurricanes Alumni",
+    "league": 21,
+    "audio": 5,
+    "city_audio": 5,
+    "art": 5,
+    "jersey_art": 5,
+    "jersey_variant": 1
+  },
+  "371": {
+    "name": "Germany",
+    "league": 26,
+    "audio": 41,
+    "city_audio": 41,
+    "art": 41,
+    "jersey_art": 41,
+    "jersey_variant": 11
+  },
+  "6": {
+    "name": "Chicago Blackhawks",
+    "league": 0,
+    "audio": 6,
+    "city_audio": 6,
+    "art": 6,
+    "jersey_art": 6,
+    "jersey_variant": 22
+  },
+  "49": {
+    "name": "Laval Rocket",
+    "league": 1,
+    "audio": 167,
+    "city_audio": 167,
+    "art": 165,
+    "jersey_art": 165,
+    "jersey_variant": 1
+  },
+  "245": {
+    "name": "SCLTigers",
+    "league": 6,
+    "audio": 106,
+    "city_audio": 106,
+    "art": 330,
+    "jersey_art": 330,
+    "jersey_variant": 1
+  },
+  "105": {
+    "name": "London Knights",
+    "league": 11,
+    "audio": 407,
+    "city_audio": 407,
+    "art": 389,
+    "jersey_art": 389,
+    "jersey_variant": 2
+  },
+  "108": {
+    "name": "North Bay Battalion",
+    "league": 11,
+    "audio": 402,
+    "city_audio": 402,
+    "art": 384,
+    "jersey_art": 384,
+    "jersey_variant": 0
+  },
+  "271": {
+    "name": "Team Canada",
+    "league": 20,
+    "audio": 36,
+    "city_audio": 36,
+    "art": 318,
+    "jersey_art": 318,
+    "jersey_variant": 1
+  },
+  "385": {
+    "name": "Toronto Sceptres",
+    "league": 27,
+    "audio": 235,
+    "city_audio": 235,
+    "art": 235,
+    "jersey_art": 235,
+    "jersey_variant": 1
+  },
+  "160": {
+    "name": "Top Prospects Red",
+    "league": 14,
+    "audio": 109,
+    "city_audio": 109,
+    "art": 342,
+    "jersey_art": 342,
+    "jersey_variant": 1
+  },
+  "149": {
+    "name": "Regina Pats",
+    "league": 13,
+    "audio": 453,
+    "city_audio": 453,
+    "art": 375,
+    "jersey_art": 375,
+    "jersey_variant": 0
+  },
+  "174": {
+    "name": "Vimmerby Hockey",
+    "league": 8,
+    "audio": 274,
+    "city_audio": 274,
+    "art": 207,
+    "jersey_art": 207,
+    "jersey_variant": 1
+  },
+  "340": {
+    "name": "Korea",
+    "league": 10,
+    "audio": 63,
+    "city_audio": 63,
+    "art": 110,
+    "jersey_art": 110,
+    "jersey_variant": 0
+  },
+  "159": {
+    "name": "Top Prospects White",
+    "league": 14,
+    "audio": 110,
+    "city_audio": 110,
+    "art": 341,
+    "jersey_art": 341,
+    "jersey_variant": 1
+  },
+  "120": {
+    "name": "Blainville-Boisbriand Armada",
+    "league": 12,
+    "audio": 429,
+    "city_audio": 429,
+    "art": 411,
+    "jersey_art": 411,
+    "jersey_variant": 2
+  },
+  "330": {
+    "name": "Norway",
+    "league": 10,
+    "audio": 47,
+    "city_audio": 47,
+    "art": 46,
+    "jersey_art": 46,
+    "jersey_variant": 1
+  },
+  "304": {
+    "name": "Toronto Maple Leafs Alumni",
+    "league": 21,
+    "audio": 27,
+    "city_audio": 27,
+    "art": 27,
+    "jersey_art": 27,
+    "jersey_variant": 9
+  },
+  "180": {
+    "name": "Leksands IF",
+    "league": 2,
+    "audio": 65,
+    "city_audio": 65,
+    "art": 67,
+    "jersey_art": 67,
+    "jersey_variant": 1
+  },
+  "275": {
+    "name": "HCFribourg-Gotteron",
+    "league": 20,
+    "audio": 101,
+    "city_audio": 101,
+    "art": 322,
+    "jersey_art": 314,
+    "jersey_variant": 1
+  },
+  "255": {
+    "name": "EC-KAC",
+    "league": 9,
+    "audio": 205,
+    "city_audio": 205,
+    "art": 116,
+    "jersey_art": 116,
+    "jersey_variant": 0
+  },
+  "75": {
+    "name": "Idaho Steelheads",
+    "league": 15,
+    "audio": 530,
+    "city_audio": 530,
+    "art": 462,
+    "jersey_art": 462,
+    "jersey_variant": 0
+  },
+  "346": {
+    "name": "Latvia",
+    "league": 24,
+    "audio": 46,
+    "city_audio": 46,
+    "art": 45,
+    "jersey_art": 45,
+    "jersey_variant": 21
+  },
+  "50": {
+    "name": "Lehigh Valley Phantoms",
+    "league": 1,
+    "audio": 160,
+    "city_audio": 160,
+    "art": 148,
+    "jersey_art": 148,
+    "jersey_variant": 1
+  },
+  "87": {
+    "name": "South Carolina Stingrays",
+    "league": 15,
+    "audio": 540,
+    "city_audio": 540,
+    "art": 472,
+    "jersey_art": 472,
+    "jersey_variant": 0
+  },
+  "350": {
+    "name": "USA",
+    "league": 24,
+    "audio": 54,
+    "city_audio": 54,
+    "art": 53,
+    "jersey_art": 53,
+    "jersey_variant": 20
+  },
+  "35": {
+    "name": "Pacific All-Stars",
+    "league": 0,
+    "audio": 55,
+    "city_audio": 55,
+    "art": 347,
+    "jersey_art": 347,
+    "jersey_variant": 6
+  },
+  "254": {
+    "name": "HCTWKInnsbruck\"die Haie\"",
+    "league": 7,
+    "audio": 204,
+    "city_audio": 204,
+    "art": 115,
+    "jersey_art": 115,
+    "jersey_variant": 1
+  },
+  "265": {
+    "name": "Storhamar Hamar",
+    "league": 9,
+    "audio": 258,
+    "city_audio": 258,
+    "art": 312,
+    "jersey_art": 312,
+    "jersey_variant": 11
+  },
+  "141": {
+    "name": "Kelowna Rockets",
+    "league": 13,
+    "audio": 444,
+    "city_audio": 444,
+    "art": 366,
+    "jersey_art": 366,
+    "jersey_variant": 1
+  },
+  "236": {
+    "name": "HCAmbri-Piotta",
+    "league": 6,
+    "audio": 98,
+    "city_audio": 98,
+    "art": 324,
+    "jersey_art": 324,
+    "jersey_variant": 1
+  },
+  "165": {
+    "name": "Modo",
+    "league": 8,
+    "audio": 78,
+    "city_audio": 78,
+    "art": 78,
+    "jersey_art": 78,
+    "jersey_variant": 0
+  },
+  "186": {
+    "name": "Rögle BK",
+    "league": 2,
+    "audio": 69,
+    "city_audio": 69,
+    "art": 69,
+    "jersey_art": 69,
+    "jersey_variant": 1
+  },
+  "76": {
+    "name": "Indy Fuel",
+    "league": 15,
+    "audio": 531,
+    "city_audio": 531,
+    "art": 463,
+    "jersey_art": 463,
+    "jersey_variant": 2
+  },
+  "2": {
+    "name": "Boston Bruins",
+    "league": 0,
+    "audio": 2,
+    "city_audio": 2,
+    "art": 2,
+    "jersey_art": 2,
+    "jersey_variant": 5
+  },
+  "343": {
+    "name": "Czechia",
+    "league": 24,
+    "audio": 37,
+    "city_audio": 37,
+    "art": 37,
+    "jersey_art": 37,
+    "jersey_variant": 20
+  },
+  "71": {
+    "name": "Cincinnati Cyclones",
+    "league": 15,
+    "audio": 523,
+    "city_audio": 523,
+    "art": 455,
+    "jersey_art": 455,
+    "jersey_variant": 2
+  },
+  "290": {
+    "name": "Florida Panthers Alumni",
+    "league": 21,
+    "audio": 12,
+    "city_audio": 12,
+    "art": 12,
+    "jersey_art": 12,
+    "jersey_variant": 5
+  },
+  "378": {
+    "name": "Denmark",
+    "league": 26,
+    "audio": 38,
+    "city_audio": 38,
+    "art": 108,
+    "jersey_art": 108,
+    "jersey_variant": 11
+  },
+  "134": {
+    "name": "Val-d'Or Foreurs",
+    "league": 12,
+    "audio": 436,
+    "city_audio": 436,
+    "art": 418,
+    "jersey_art": 418,
+    "jersey_variant": 1
+  },
+  "323": {
+    "name": "France",
+    "league": 10,
+    "audio": 40,
+    "city_audio": 40,
+    "art": 40,
+    "jersey_art": 40,
+    "jersey_variant": 0
+  },
+  "84": {
+    "name": "Orlando Solar Bears",
+    "league": 15,
+    "audio": 536,
+    "city_audio": 536,
+    "art": 468,
+    "jersey_art": 468,
+    "jersey_variant": 1
+  },
+  "210": {
+    "name": "ERCIngolstadt",
+    "league": 9,
+    "audio": 184,
+    "city_audio": 184,
+    "art": 184,
+    "jersey_art": 184,
+    "jersey_variant": 1
+  },
+  "382": {
+    "name": "Montreal Victoire",
+    "league": 27,
+    "audio": 232,
+    "city_audio": 232,
+    "art": 232,
+    "jersey_art": 232,
+    "jersey_variant": 0
+  },
+  "352": {
+    "name": "Austria",
+    "league": 25,
+    "audio": 34,
+    "city_audio": 34,
+    "art": 34,
+    "jersey_art": 34,
+    "jersey_variant": 0
+  },
+  "136": {
+    "name": "Brandon Wheat Kings",
+    "league": 13,
+    "audio": 438,
+    "city_audio": 438,
+    "art": 360,
+    "jersey_art": 360,
+    "jersey_variant": 0
+  },
+  "264": {
+    "name": "Grenoble Brûleursde Loups",
+    "league": 9,
+    "audio": 262,
+    "city_audio": 262,
+    "art": 336,
+    "jersey_art": 336,
+    "jersey_variant": 11
+  },
+  "145": {
+    "name": "Portland Winterhawks",
+    "league": 13,
+    "audio": 449,
+    "city_audio": 449,
+    "art": 371,
+    "jersey_art": 371,
+    "jersey_variant": 1
+  },
+  "235": {
+    "name": "HCAjoie",
+    "league": 6,
+    "audio": 116,
+    "city_audio": 116,
+    "art": 340,
+    "jersey_art": 340,
+    "jersey_variant": 0
+  },
+  "139": {
+    "name": "Everett Silvertips",
+    "league": 13,
+    "audio": 442,
+    "city_audio": 442,
+    "art": 364,
+    "jersey_art": 364,
+    "jersey_variant": 0
+  },
+  "51": {
+    "name": "Manitoba Moose",
+    "league": 1,
+    "audio": 136,
+    "city_audio": 136,
+    "art": 143,
+    "jersey_art": 143,
+    "jersey_variant": 1
+  },
+  "298": {
+    "name": "Ottawa Senators Alumni",
+    "league": 21,
+    "audio": 20,
+    "city_audio": 20,
+    "art": 20,
+    "jersey_art": 20,
+    "jersey_variant": 4
+  },
+  "119": {
+    "name": "Baie-Comeau Drakkar",
+    "league": 12,
+    "audio": 421,
+    "city_audio": 421,
+    "art": 403,
+    "jersey_art": 403,
+    "jersey_variant": 1
+  },
+  "307": {
+    "name": "Winnipeg Jets Alumni",
+    "league": 21,
+    "audio": 1,
+    "city_audio": 1,
+    "art": 1,
+    "jersey_art": 1,
+    "jersey_variant": 4
+  },
+  "156": {
+    "name": "Victoria Royals",
+    "league": 13,
+    "audio": 165,
+    "city_audio": 165,
+    "art": 420,
+    "jersey_art": 420,
+    "jersey_variant": 0
+  },
+  "106": {
+    "name": "Brampton Steelheads",
+    "league": 11,
+    "audio": 408,
+    "city_audio": 408,
+    "art": 390,
+    "jersey_art": 390,
+    "jersey_variant": 1
+  },
+  "223": {
+    "name": "Rytíři Kladno",
+    "league": 5,
+    "audio": 1058,
+    "city_audio": 1058,
+    "art": 282,
+    "jersey_art": 282,
+    "jersey_variant": 0
+  },
+  "212": {
+    "name": "Kölner Haie",
+    "league": 4,
+    "audio": 190,
+    "city_audio": 190,
+    "art": 190,
+    "jersey_art": 190,
+    "jersey_variant": 1
+  },
+  "37": {
+    "name": "Bakersfield Condors",
+    "league": 1,
+    "audio": 163,
+    "city_audio": 163,
+    "art": 163,
+    "jersey_art": 163,
+    "jersey_variant": 1
+  },
+  "252": {
+    "name": "Hydro Fehérvár AV19",
+    "league": 7,
+    "audio": 200,
+    "city_audio": 200,
+    "art": 119,
+    "jersey_art": 119,
+    "jersey_variant": 1
+  },
+  "191": {
+    "name": "Helsingin IFK",
+    "league": 3,
+    "audio": 84,
+    "city_audio": 84,
+    "art": 84,
+    "jersey_art": 84,
+    "jersey_variant": 1
+  },
+  "345": {
+    "name": "Germany",
+    "league": 24,
+    "audio": 41,
+    "city_audio": 41,
+    "art": 41,
+    "jersey_art": 41,
+    "jersey_variant": 20
+  },
+  "114": {
+    "name": "Sarnia Sting",
+    "league": 11,
+    "audio": 416,
+    "city_audio": 416,
+    "art": 398,
+    "jersey_art": 398,
+    "jersey_variant": 2
+  },
+  "266": {
+    "name": "GKSTychy",
+    "league": 9,
+    "audio": 244,
+    "city_audio": 244,
+    "art": 313,
+    "jersey_art": 313,
+    "jersey_variant": 11
+  },
+  "79": {
+    "name": "Kalamazoo Wings",
+    "league": 15,
+    "audio": 532,
+    "city_audio": 532,
+    "art": 464,
+    "jersey_art": 464,
+    "jersey_variant": 2
+  },
+  "347": {
+    "name": "Slovakia",
+    "league": 24,
+    "audio": 50,
+    "city_audio": 50,
+    "art": 49,
+    "jersey_art": 49,
+    "jersey_variant": 20
+  },
+  "274": {
+    "name": "Oulun Kärpät",
+    "league": 20,
+    "audio": 89,
+    "city_audio": 89,
+    "art": 89,
+    "jersey_art": 317,
+    "jersey_variant": 0
+  },
+  "250": {
+    "name": "Black Wings Linz",
+    "league": 7,
+    "audio": 201,
+    "city_audio": 201,
+    "art": 117,
+    "jersey_art": 117,
+    "jersey_variant": 0
+  },
+  "85": {
+    "name": "Rapid City Rush",
+    "league": 15,
+    "audio": 538,
+    "city_audio": 538,
+    "art": 470,
+    "jersey_art": 470,
+    "jersey_variant": 0
+  },
+  "69": {
+    "name": "Allen Americans",
+    "league": 15,
+    "audio": 520,
+    "city_audio": 520,
+    "art": 452,
+    "jersey_art": 452,
+    "jersey_variant": 1
+  },
+  "228": {
+    "name": "HCOlomouc",
+    "league": 5,
+    "audio": 333,
+    "city_audio": 333,
+    "art": 296,
+    "jersey_art": 296,
+    "jersey_variant": 1
+  },
+  "387": {
+    "name": "PWHL Seattle",
+    "league": 27,
+    "audio": 237,
+    "city_audio": 237,
+    "art": 237,
+    "jersey_art": 237,
+    "jersey_variant": 1
+  },
+  "334": {
+    "name": "Sweden",
+    "league": 10,
+    "audio": 51,
+    "city_audio": 51,
+    "art": 50,
+    "jersey_art": 50,
+    "jersey_variant": 1
+  },
+  "93": {
+    "name": "Wichita Thunder",
+    "league": 15,
+    "audio": 545,
+    "city_audio": 545,
+    "art": 477,
+    "jersey_art": 477,
+    "jersey_variant": 1
+  },
+  "348": {
+    "name": "Sweden",
+    "league": 24,
+    "audio": 51,
+    "city_audio": 51,
+    "art": 50,
+    "jersey_art": 50,
+    "jersey_variant": 20
+  },
+  "104": {
+    "name": "Kitchener Rangers",
+    "league": 11,
+    "audio": 406,
+    "city_audio": 406,
+    "art": 388,
+    "jersey_art": 388,
+    "jersey_variant": 1
+  },
+  "117": {
+    "name": "Windsor Spitfires",
+    "league": 11,
+    "audio": 419,
+    "city_audio": 419,
+    "art": 401,
+    "jersey_art": 401,
+    "jersey_variant": 1
+  },
+  "211": {
+    "name": "Iserlohn Roosters",
+    "league": 4,
+    "audio": 189,
+    "city_audio": 189,
+    "art": 189,
+    "jersey_art": 189,
+    "jersey_variant": 2
+  },
+  "86": {
+    "name": "Reading Royals",
+    "league": 15,
+    "audio": 539,
+    "city_audio": 539,
+    "art": 471,
+    "jersey_art": 471,
+    "jersey_variant": 1
+  },
+  "132": {
+    "name": "Shawinigan Cataractes",
+    "league": 12,
+    "audio": 435,
+    "city_audio": 435,
+    "art": 417,
+    "jersey_art": 417,
+    "jersey_variant": 1
+  },
+  "366": {
+    "name": "Switzerland",
+    "league": 25,
+    "audio": 52,
+    "city_audio": 52,
+    "art": 51,
+    "jersey_art": 51,
+    "jersey_variant": 1
+  },
+  "164": {
+    "name": "IFBjörklöven",
+    "league": 8,
+    "audio": 122,
+    "city_audio": 122,
+    "art": 63,
+    "jersey_art": 63,
+    "jersey_variant": 0
+  },
+  "81": {
+    "name": "Maine Mariners",
+    "league": 15,
+    "audio": 1224,
+    "city_audio": 1224,
+    "art": 451,
+    "jersey_art": 451,
+    "jersey_variant": 0
+  },
+  "187": {
+    "name": "SkellefteåAIK",
+    "league": 2,
+    "audio": 77,
+    "city_audio": 77,
+    "art": 74,
+    "jersey_art": 74,
+    "jersey_variant": 1
+  },
+  "70": {
+    "name": "Atlanta Gladiators",
+    "league": 15,
+    "audio": 521,
+    "city_audio": 521,
+    "art": 453,
+    "jersey_art": 453,
+    "jersey_variant": 2
+  },
+  "326": {
+    "name": "Italy",
+    "league": 10,
+    "audio": 43,
+    "city_audio": 43,
+    "art": 42,
+    "jersey_art": 42,
+    "jersey_variant": 1
+  },
+  "219": {
+    "name": "Grizzlys Wolfsburg",
+    "league": 4,
+    "audio": 194,
+    "city_audio": 194,
+    "art": 194,
+    "jersey_art": 194,
+    "jersey_variant": 0
+  },
+  "140": {
+    "name": "Kamloops Blazers",
+    "league": 13,
+    "audio": 443,
+    "city_audio": 443,
+    "art": 365,
+    "jersey_art": 365,
+    "jersey_variant": 1
+  },
+  "58": {
+    "name": "San Jose Barracuda",
+    "league": 1,
+    "audio": 158,
+    "city_audio": 158,
+    "art": 157,
+    "jersey_art": 157,
+    "jersey_variant": 2
+  },
+  "122": {
+    "name": "Charlottetown Islanders",
+    "league": 12,
+    "audio": 430,
+    "city_audio": 430,
+    "art": 412,
+    "jersey_art": 412,
+    "jersey_variant": 0
+  },
+  "135": {
+    "name": "Victoriaville Tigres",
+    "league": 12,
+    "audio": 437,
+    "city_audio": 437,
+    "art": 419,
+    "jersey_art": 419,
+    "jersey_variant": 0
+  },
+  "213": {
+    "name": "Löwen Frankfurt",
+    "league": 4,
+    "audio": 179,
+    "city_audio": 179,
+    "art": 200,
+    "jersey_art": 200,
+    "jersey_variant": 1
+  },
+  "225": {
+    "name": "HCVERVALitvinov",
+    "league": 5,
+    "audio": 344,
+    "city_audio": 344,
+    "art": 284,
+    "jersey_art": 284,
+    "jersey_variant": 1
+  },
+  "313": {
+    "name": "All-Time All-Stars",
+    "league": 22,
+    "audio": 634,
+    "city_audio": 634,
+    "art": 354,
+    "jersey_art": 354,
+    "jersey_variant": 1
+  },
+  "303": {
+    "name": "Tampa Bay Lightning Alumni",
+    "league": 21,
+    "audio": 26,
+    "city_audio": 26,
+    "art": 26,
+    "jersey_art": 26,
+    "jersey_variant": 0
+  },
+  "67": {
+    "name": "Coachella Valley Firebirds",
+    "league": 1,
+    "audio": 146,
+    "city_audio": 146,
+    "art": 167,
+    "jersey_art": 167,
+    "jersey_variant": 0
+  },
+  "125": {
+    "name": "Gatineau Olympiques",
+    "league": 12,
+    "audio": 425,
+    "city_audio": 425,
+    "art": 407,
+    "jersey_art": 407,
+    "jersey_variant": 1
+  },
+  "78": {
+    "name": "Jacksonville Ice Men",
+    "league": 15,
+    "audio": 549,
+    "city_audio": 549,
+    "art": 458,
+    "jersey_art": 458,
+    "jersey_variant": 2
+  },
+  "215": {
+    "name": "EHCRed Bull München",
+    "league": 4,
+    "audio": 196,
+    "city_audio": 196,
+    "art": 196,
+    "jersey_art": 196,
+    "jersey_variant": 0
+  },
+  "41": {
+    "name": "Chicago Wolves",
+    "league": 1,
+    "audio": 133,
+    "city_audio": 133,
+    "art": 133,
+    "jersey_art": 133,
+    "jersey_variant": 0
+  },
+  "376": {
+    "name": "USA",
+    "league": 26,
+    "audio": 54,
+    "city_audio": 54,
+    "art": 53,
+    "jersey_art": 53,
+    "jersey_variant": 11
+  },
+  "100": {
+    "name": "Flint Firebirds",
+    "league": 11,
+    "audio": 414,
+    "city_audio": 414,
+    "art": 396,
+    "jersey_art": 396,
+    "jersey_variant": 0
+  },
+  "336": {
+    "name": "Ukraine",
+    "league": 10,
+    "audio": 53,
+    "city_audio": 53,
+    "art": 52,
+    "jersey_art": 52,
+    "jersey_variant": 1
+  },
+  "317": {
+    "name": "Austria",
+    "league": 10,
+    "audio": 34,
+    "city_audio": 34,
+    "art": 34,
+    "jersey_art": 34,
+    "jersey_variant": 0
+  },
+  "97": {
+    "name": "Greensboro Gargoyles",
+    "league": 15,
+    "audio": 555,
+    "city_audio": 555,
+    "art": 485,
+    "jersey_art": 485,
+    "jersey_variant": 1
+  },
+  "329": {
+    "name": "Latvia",
+    "league": 10,
+    "audio": 46,
+    "city_audio": 46,
+    "art": 45,
+    "jersey_art": 45,
+    "jersey_variant": 0
+  },
+  "240": {
+    "name": "HCFribourg-Gotteron",
+    "league": 6,
+    "audio": 101,
+    "city_audio": 101,
+    "art": 322,
+    "jersey_art": 322,
+    "jersey_variant": 1
+  },
+  "361": {
+    "name": "Norway",
+    "league": 25,
+    "audio": 47,
+    "city_audio": 47,
+    "art": 46,
+    "jersey_art": 46,
+    "jersey_variant": 1
+  },
+  "185": {
+    "name": "Brynäs IF",
+    "league": 2,
+    "audio": 70,
+    "city_audio": 70,
+    "art": 70,
+    "jersey_art": 70,
+    "jersey_variant": 1
+  },
+  "331": {
+    "name": "Poland",
+    "league": 10,
+    "audio": 48,
+    "city_audio": 48,
+    "art": 47,
+    "jersey_art": 47,
+    "jersey_variant": 0
+  },
+  "239": {
+    "name": "HCDavos",
+    "league": 6,
+    "audio": 112,
+    "city_audio": 112,
+    "art": 325,
+    "jersey_art": 325,
+    "jersey_variant": 1
+  },
+  "367": {
+    "name": "Canada",
+    "league": 26,
+    "audio": 36,
+    "city_audio": 36,
+    "art": 36,
+    "jersey_art": 36,
+    "jersey_variant": 10
+  },
+  "74": {
+    "name": "Greenville Swamp Rabbits",
+    "league": 15,
+    "audio": 529,
+    "city_audio": 529,
+    "art": 461,
+    "jersey_art": 461,
+    "jersey_variant": 1
+  },
+  "152": {
+    "name": "Spokane Chiefs",
+    "league": 13,
+    "audio": 456,
+    "city_audio": 456,
+    "art": 378,
+    "jersey_art": 378,
+    "jersey_variant": 0
+  },
+  "44": {
+    "name": "Grand Rapids Griffins",
+    "league": 1,
+    "audio": 134,
+    "city_audio": 134,
+    "art": 135,
+    "jersey_art": 135,
+    "jersey_variant": 2
+  },
+  "257": {
+    "name": "HCPustertal Wölfe",
+    "league": 7,
+    "audio": 198,
+    "city_audio": 198,
+    "art": 125,
+    "jersey_art": 125,
+    "jersey_variant": 0
+  },
+  "68": {
+    "name": "Adirondack Thunder",
+    "league": 15,
+    "audio": 518,
+    "city_audio": 518,
+    "art": 450,
+    "jersey_art": 450,
+    "jersey_variant": 2
+  },
+  "203": {
+    "name": "Tappara Tampere",
+    "league": 3,
+    "audio": 93,
+    "city_audio": 93,
+    "art": 93,
+    "jersey_art": 93,
+    "jersey_variant": 1
+  },
+  "52": {
+    "name": "Milwaukee Admirals",
+    "league": 1,
+    "audio": 144,
+    "city_audio": 144,
+    "art": 144,
+    "jersey_art": 144,
+    "jersey_variant": 0
+  },
+  "176": {
+    "name": "Djurgården Hockey",
+    "league": 2,
+    "audio": 71,
+    "city_audio": 71,
+    "art": 71,
+    "jersey_art": 71,
+    "jersey_variant": 2
+  },
+  "107": {
+    "name": "Niagara Ice Dogs",
+    "league": 11,
+    "audio": 409,
+    "city_audio": 409,
+    "art": 391,
+    "jersey_art": 391,
+    "jersey_variant": 0
+  },
+  "370": {
+    "name": "Finland",
+    "league": 26,
+    "audio": 39,
+    "city_audio": 39,
+    "art": 39,
+    "jersey_art": 39,
+    "jersey_variant": 11
+  },
+  "121": {
+    "name": "Cape Breton Eagles",
+    "league": 12,
+    "audio": 422,
+    "city_audio": 422,
+    "art": 404,
+    "jersey_art": 404,
+    "jersey_variant": 1
+  },
+  "36": {
+    "name": "Abbotsford Canucks",
+    "league": 1,
+    "audio": 130,
+    "city_audio": 130,
+    "art": 146,
+    "jersey_art": 146,
+    "jersey_variant": 1
+  },
+  "157": {
+    "name": "Wenatchee Wild",
+    "league": 13,
+    "audio": 445,
+    "city_audio": 445,
+    "art": 367,
+    "jersey_art": 367,
+    "jersey_variant": 1
+  },
+  "178": {
+    "name": "Färjestad BK",
+    "league": 2,
+    "audio": 72,
+    "city_audio": 72,
+    "art": 72,
+    "jersey_art": 72,
+    "jersey_variant": 0
+  },
+  "233": {
+    "name": "HCVítkovice Ridera",
+    "league": 5,
+    "audio": 341,
+    "city_audio": 341,
+    "art": 291,
+    "jersey_art": 291,
+    "jersey_variant": 1
+  },
+  "102": {
+    "name": "Brantford Bulldogs",
+    "league": 11,
+    "audio": 135,
+    "city_audio": 135,
+    "art": 136,
+    "jersey_art": 136,
+    "jersey_variant": 0
+  },
+  "383": {
+    "name": "New York Sirens",
+    "league": 27,
+    "audio": 233,
+    "city_audio": 233,
+    "art": 233,
+    "jersey_art": 233,
+    "jersey_variant": 0
+  },
+  "251": {
+    "name": "Pioneers Vorarlberg",
+    "league": 7,
+    "audio": 206,
+    "city_audio": 206,
+    "art": 202,
+    "jersey_art": 202,
+    "jersey_variant": 1
+  },
+  "92": {
+    "name": "Wheeling Nailers",
+    "league": 15,
+    "audio": 544,
+    "city_audio": 544,
+    "art": 476,
+    "jersey_art": 476,
+    "jersey_variant": 0
+  },
+  "325": {
+    "name": "Great Britain",
+    "league": 10,
+    "audio": 42,
+    "city_audio": 42,
+    "art": 38,
+    "jersey_art": 38,
+    "jersey_variant": 1
+  },
+  "324": {
+    "name": "Germany",
+    "league": 10,
+    "audio": 41,
+    "city_audio": 41,
+    "art": 41,
+    "jersey_art": 41,
+    "jersey_variant": 1
+  },
+  "48": {
+    "name": "Iowa Wild",
+    "league": 1,
+    "audio": 139,
+    "city_audio": 139,
+    "art": 139,
+    "jersey_art": 139,
+    "jersey_variant": 0
+  },
+  "374": {
+    "name": "Sweden",
+    "league": 26,
+    "audio": 51,
+    "city_audio": 51,
+    "art": 50,
+    "jersey_art": 50,
+    "jersey_variant": 11
+  },
+  "109": {
+    "name": "Oshawa Generals",
+    "league": 11,
+    "audio": 410,
+    "city_audio": 410,
+    "art": 392,
+    "jersey_art": 392,
+    "jersey_variant": 2
+  },
+  "59": {
+    "name": "Springfield Thunderbirds",
+    "league": 1,
+    "audio": 149,
+    "city_audio": 149,
+    "art": 153,
+    "jersey_art": 153,
+    "jersey_variant": 0
+  },
+  "205": {
+    "name": "Kiekko-Espoo",
+    "league": 3,
+    "audio": 83,
+    "city_audio": 83,
+    "art": 83,
+    "jersey_art": 83,
+    "jersey_variant": 1
+  },
+  "261": {
+    "name": "Migross Supermercati Asiago Hockey",
+    "league": 7,
+    "audio": 215,
+    "city_audio": 215,
+    "art": 203,
+    "jersey_art": 203,
+    "jersey_variant": 1
+  },
+  "356": {
+    "name": "Germany",
+    "league": 25,
+    "audio": 41,
+    "city_audio": 41,
+    "art": 41,
+    "jersey_art": 41,
+    "jersey_variant": 0
+  },
+  "172": {
+    "name": "Östersunds IK",
+    "league": 8,
+    "audio": 74,
+    "city_audio": 74,
+    "art": 201,
+    "jersey_art": 201,
+    "jersey_variant": 1
+  },
+  "202": {
+    "name": "Vaasan Sport",
+    "league": 3,
+    "audio": 114,
+    "city_audio": 114,
+    "art": 98,
+    "jersey_art": 98,
+    "jersey_variant": 1
+  },
+  "177": {
+    "name": "HV71",
+    "league": 2,
+    "audio": 73,
+    "city_audio": 73,
+    "art": 73,
+    "jersey_art": 73,
+    "jersey_variant": 1
+  },
+  "143": {
+    "name": "Medicine Hat Tigers",
+    "league": 13,
+    "audio": 447,
+    "city_audio": 447,
+    "art": 369,
+    "jersey_art": 369,
+    "jersey_variant": 0
+  },
+  "194": {
+    "name": "Mikkelin Jukurit",
+    "league": 3,
+    "audio": 546,
+    "city_audio": 546,
+    "art": 100,
+    "jersey_art": 100,
+    "jersey_variant": 1
+  },
+  "259": {
+    "name": "SPUSUVienna Capitals",
+    "league": 7,
+    "audio": 208,
+    "city_audio": 208,
+    "art": 120,
+    "jersey_art": 120,
+    "jersey_variant": 1
+  },
+  "379": {
+    "name": "Norway",
+    "league": 26,
+    "audio": 47,
+    "city_audio": 47,
+    "art": 46,
+    "jersey_art": 46,
+    "jersey_variant": 0
+  },
+  "337": {
+    "name": "USA",
+    "league": 10,
+    "audio": 54,
+    "city_audio": 54,
+    "art": 53,
+    "jersey_art": 53,
+    "jersey_variant": 1
+  },
+  "89": {
+    "name": "Trois-Rivieres Lions",
+    "league": 15,
+    "audio": 551,
+    "city_audio": 551,
+    "art": 481,
+    "jersey_art": 481,
+    "jersey_variant": 0
+  },
+  "357": {
+    "name": "Hungary",
+    "league": 25,
+    "audio": 61,
+    "city_audio": 61,
+    "art": 128,
+    "jersey_art": 128,
+    "jersey_variant": 0
+  },
+  "253": {
+    "name": "Moser Medical Graz99ers",
+    "league": 7,
+    "audio": 203,
+    "city_audio": 203,
+    "art": 114,
+    "jersey_art": 114,
+    "jersey_variant": 0
+  },
+  "80": {
+    "name": "Kansas City Mavericks",
+    "league": 15,
+    "audio": 534,
+    "city_audio": 534,
+    "art": 466,
+    "jersey_art": 466,
+    "jersey_variant": 2
+  },
+  "57": {
+    "name": "San Diego Gulls",
+    "league": 1,
+    "audio": 145,
+    "city_audio": 145,
+    "art": 145,
+    "jersey_art": 145,
+    "jersey_variant": 2
+  },
+  "133": {
+    "name": "Sherbrooke Phoenix",
+    "league": 12,
+    "audio": 460,
+    "city_audio": 460,
+    "art": 421,
+    "jersey_art": 421,
+    "jersey_variant": 1
+  },
+  "98": {
+    "name": "Barrie Colts",
+    "league": 11,
+    "audio": 400,
+    "city_audio": 400,
+    "art": 382,
+    "jersey_art": 382,
+    "jersey_variant": 1
+  },
+  "369": {
+    "name": "Austria",
+    "league": 26,
+    "audio": 34,
+    "city_audio": 34,
+    "art": 34,
+    "jersey_art": 34,
+    "jersey_variant": 11
+  },
+  "342": {
+    "name": "Canada",
+    "league": 24,
+    "audio": 36,
+    "city_audio": 36,
+    "art": 36,
+    "jersey_art": 36,
+    "jersey_variant": 20
+  },
+  "328": {
+    "name": "Kazakhstan",
+    "league": 10,
+    "audio": 45,
+    "city_audio": 45,
+    "art": 44,
+    "jersey_art": 44,
+    "jersey_variant": 1
+  },
+  "113": {
+    "name": "Saginaw Spirit",
+    "league": 11,
+    "audio": 415,
+    "city_audio": 415,
+    "art": 397,
+    "jersey_art": 397,
+    "jersey_variant": 0
+  },
+  "279": {
+    "name": "Vegas Golden Knights Alumni",
+    "league": 21,
+    "audio": 30,
+    "city_audio": 30,
+    "art": 32,
+    "jersey_art": 32,
+    "jersey_variant": 1
+  },
+  "273": {
+    "name": "Straubing Tigers",
+    "league": 20,
+    "audio": 193,
+    "city_audio": 193,
+    "art": 193,
+    "jersey_art": 316,
+    "jersey_variant": 1
+  },
+  "153": {
+    "name": "Swift Current Broncos",
+    "league": 13,
+    "audio": 457,
+    "city_audio": 457,
+    "art": 379,
+    "jersey_art": 379,
+    "jersey_variant": 0
+  },
+  "91": {
+    "name": "Utah Grizzlies",
+    "league": 15,
+    "audio": 543,
+    "city_audio": 543,
+    "art": 475,
+    "jersey_art": 475,
+    "jersey_variant": 2
+  },
+  "244": {
+    "name": "Rapperswil-Jona Lakers",
+    "league": 6,
+    "audio": 105,
+    "city_audio": 105,
+    "art": 328,
+    "jersey_art": 328,
+    "jersey_variant": 0
+  },
+  "127": {
+    "name": "Moncton Wildcats",
+    "league": 12,
+    "audio": 428,
+    "city_audio": 428,
+    "art": 410,
+    "jersey_art": 410,
+    "jersey_variant": 0
+  },
+  "169": {
+    "name": "Mora IK",
+    "league": 8,
+    "audio": 111,
+    "city_audio": 111,
+    "art": 111,
+    "jersey_art": 111,
+    "jersey_variant": 1
+  },
+  "238": {
+    "name": "EHCBiel-Bienne",
+    "league": 6,
+    "audio": 100,
+    "city_audio": 100,
+    "art": 320,
+    "jersey_art": 320,
+    "jersey_variant": 0
+  },
+  "61": {
+    "name": "Syracuse Crunch",
+    "league": 1,
+    "audio": 155,
+    "city_audio": 155,
+    "art": 154,
+    "jersey_art": 154,
+    "jersey_variant": 1
+  },
+  "138": {
+    "name": "Edmonton Oil Kings",
+    "league": 13,
+    "audio": 441,
+    "city_audio": 441,
+    "art": 363,
+    "jersey_art": 363,
+    "jersey_variant": 0
+  },
+  "368": {
+    "name": "Czechia",
+    "league": 26,
+    "audio": 37,
+    "city_audio": 37,
+    "art": 37,
+    "jersey_art": 37,
+    "jersey_variant": 10
+  },
+  "222": {
+    "name": "HCEnergie Karlovy Vary",
+    "league": 5,
+    "audio": 331,
+    "city_audio": 331,
+    "art": 281,
+    "jersey_art": 281,
+    "jersey_variant": 1
+  },
+  "260": {
+    "name": "ECi DMWärmepumpen VSV",
+    "league": 7,
+    "audio": 209,
+    "city_audio": 209,
+    "art": 121,
+    "jersey_art": 121,
+    "jersey_variant": 0
+  },
+  "388": {
+    "name": "Canada",
+    "league": 28,
+    "audio": 36,
+    "city_audio": 36,
+    "art": 54,
+    "jersey_art": 54,
+    "jersey_variant": 0
+  },
+  "272": {
+    "name": "HCDynamo Pardubice",
+    "league": 20,
+    "audio": 346,
+    "city_audio": 346,
+    "art": 315,
+    "jersey_art": 315,
+    "jersey_variant": 0
+  },
+  "42": {
+    "name": "Cleveland Monsters",
+    "league": 1,
+    "audio": 140,
+    "city_audio": 140,
+    "art": 134,
+    "jersey_art": 134,
+    "jersey_variant": 2
+  },
+  "384": {
+    "name": "Ottawa Charge",
+    "league": 27,
+    "audio": 234,
+    "city_audio": 234,
+    "art": 234,
+    "jersey_art": 234,
+    "jersey_variant": 0
+  },
+  "195": {
+    "name": "JYPJyväskylä",
+    "league": 3,
+    "audio": 88,
+    "city_audio": 88,
+    "art": 88,
+    "jersey_art": 88,
+    "jersey_variant": 0
+  },
+  "53": {
+    "name": "Ontario Reign",
+    "league": 1,
+    "audio": 142,
+    "city_audio": 142,
+    "art": 142,
+    "jersey_art": 142,
+    "jersey_variant": 0
+  },
+  "390": {
+    "name": "Sweden",
+    "league": 28,
+    "audio": 51,
+    "city_audio": 51,
+    "art": 60,
+    "jersey_art": 60,
+    "jersey_variant": 0
+  },
+  "322": {
+    "name": "Finland",
+    "league": 10,
+    "audio": 39,
+    "city_audio": 39,
+    "art": 39,
+    "jersey_art": 39,
+    "jersey_variant": 0
+  },
+  "38": {
+    "name": "Belleville Senators",
+    "league": 1,
+    "audio": 401,
+    "city_audio": 401,
+    "art": 131,
+    "jersey_art": 131,
+    "jersey_variant": 1
+  },
+  "360": {
+    "name": "Latvia",
+    "league": 25,
+    "audio": 46,
+    "city_audio": 46,
+    "art": 45,
+    "jersey_art": 45,
+    "jersey_variant": 1
+  },
+  "309": {
+    "name": "Minnesota North Stars Alumni",
+    "league": 21,
+    "audio": 632,
+    "city_audio": 632,
+    "art": 350,
+    "jersey_art": 9,
+    "jersey_variant": 4
+  },
+  "46": {
+    "name": "Henderson Silver Knights",
+    "league": 1,
+    "audio": 168,
+    "city_audio": 168,
+    "art": 166,
+    "jersey_art": 166,
+    "jersey_variant": 0
+  },
+  "183": {
+    "name": "MalmöRedhawks",
+    "league": 2,
+    "audio": 513,
+    "city_audio": 513,
+    "art": 127,
+    "jersey_art": 127,
+    "jersey_variant": 0
+  },
+  "54": {
+    "name": "Providence Bruins",
+    "league": 1,
+    "audio": 150,
+    "city_audio": 150,
+    "art": 150,
+    "jersey_art": 150,
+    "jersey_variant": 0
+  },
+  "197": {
+    "name": "Oulun Kärpät",
+    "league": 3,
+    "audio": 89,
+    "city_audio": 89,
+    "art": 89,
+    "jersey_art": 89,
+    "jersey_variant": 1
+  },
+  "168": {
+    "name": "IKOskarshamn",
+    "league": 8,
+    "audio": 123,
+    "city_audio": 123,
+    "art": 64,
+    "jersey_art": 64,
+    "jersey_variant": 0
+  },
+  "308": {
+    "name": "Hartford Whalers Alumni",
+    "league": 21,
+    "audio": 631,
+    "city_audio": 631,
+    "art": 349,
+    "jersey_art": 5,
+    "jersey_variant": 3
+  },
+  "95": {
+    "name": "Savannah Ghost Pirates",
+    "league": 15,
+    "audio": 552,
+    "city_audio": 552,
+    "art": 482,
+    "jersey_art": 482,
+    "jersey_variant": 2
+  },
+  "263": {
+    "name": "Odense Bulldogs",
+    "league": 9,
+    "audio": 251,
+    "city_audio": 251,
+    "art": 277,
+    "jersey_art": 277,
+    "jersey_variant": 10
+  },
+  "173": {
+    "name": "VIKVästerås HK",
+    "league": 8,
+    "audio": 126,
+    "city_audio": 126,
+    "art": 105,
+    "jersey_art": 105,
+    "jersey_variant": 1
+  },
+  "162": {
+    "name": "AIK",
+    "league": 8,
+    "audio": 66,
+    "city_audio": 66,
+    "art": 96,
+    "jersey_art": 96,
+    "jersey_variant": 1
+  },
+  "333": {
+    "name": "Slovakia",
+    "league": 10,
+    "audio": 50,
+    "city_audio": 50,
+    "art": 49,
+    "jersey_art": 49,
+    "jersey_variant": 1
+  },
+  "83": {
+    "name": "Norfolk Admirals",
+    "league": 15,
+    "audio": 535,
+    "city_audio": 535,
+    "art": 467,
+    "jersey_art": 467,
+    "jersey_variant": 1
+  },
+  "188": {
+    "name": "TimråIK",
+    "league": 2,
+    "audio": 80,
+    "city_audio": 80,
+    "art": 80,
+    "jersey_art": 80,
+    "jersey_variant": 0
+  },
+  "137": {
+    "name": "Calgary Hitmen",
+    "league": 13,
+    "audio": 439,
+    "city_audio": 439,
+    "art": 361,
+    "jersey_art": 361,
+    "jersey_variant": 0
+  },
+  "221": {
+    "name": "Banes MotorČeskéBudějovice",
+    "league": 5,
+    "audio": 213,
+    "city_audio": 213,
+    "art": 297,
+    "jersey_art": 297,
+    "jersey_variant": 0
+  },
+  "380": {
+    "name": "Boston Fleet",
+    "league": 27,
+    "audio": 230,
+    "city_audio": 230,
+    "art": 230,
+    "jersey_art": 230,
+    "jersey_variant": 1
+  },
+  "218": {
+    "name": "Straubing Tigers",
+    "league": 4,
+    "audio": 193,
+    "city_audio": 193,
+    "art": 193,
+    "jersey_art": 193,
+    "jersey_variant": 1
+  },
+  "200": {
+    "name": "Lahden Pelicans",
+    "league": 3,
+    "audio": 91,
+    "city_audio": 91,
+    "art": 91,
+    "jersey_art": 91,
+    "jersey_variant": 1
+  },
+  "224": {
+    "name": "BílíTygři Liberec",
+    "league": 5,
+    "audio": 330,
+    "city_audio": 330,
+    "art": 280,
+    "jersey_art": 280,
+    "jersey_variant": 1
+  },
+  "389": {
+    "name": "Finland",
+    "league": 28,
+    "audio": 39,
+    "city_audio": 39,
+    "art": 57,
+    "jersey_art": 57,
+    "jersey_variant": 0
+  },
+  "201": {
+    "name": "Lappeenranta Sai Pa",
+    "league": 3,
+    "audio": 92,
+    "city_audio": 92,
+    "art": 92,
+    "jersey_art": 92,
+    "jersey_variant": 0
+  },
+  "354": {
+    "name": "Denmark",
+    "league": 25,
+    "audio": 38,
+    "city_audio": 38,
+    "art": 108,
+    "jersey_art": 108,
+    "jersey_variant": 0
+  },
+  "198": {
+    "name": "Koo Koo Kouvola",
+    "league": 3,
+    "audio": 514,
+    "city_audio": 514,
+    "art": 99,
+    "jersey_art": 99,
+    "jersey_variant": 0
+  },
+  "321": {
+    "name": "Denmark",
+    "league": 10,
+    "audio": 38,
+    "city_audio": 38,
+    "art": 108,
+    "jersey_art": 108,
+    "jersey_variant": 1
+  },
+  "363": {
+    "name": "Sweden",
+    "league": 25,
+    "audio": 51,
+    "city_audio": 51,
+    "art": 50,
+    "jersey_art": 50,
+    "jersey_variant": 0
+  },
+  "344": {
+    "name": "Finland",
+    "league": 24,
+    "audio": 39,
+    "city_audio": 39,
+    "art": 39,
+    "jersey_art": 39,
+    "jersey_variant": 20
+  },
+  "362": {
+    "name": "France",
+    "league": 25,
+    "audio": 40,
+    "city_audio": 40,
+    "art": 40,
+    "jersey_art": 40,
+    "jersey_variant": 1
+  },
+  "349": {
+    "name": "Switzerland",
+    "league": 24,
+    "audio": 52,
+    "city_audio": 52,
+    "art": 51,
+    "jersey_art": 51,
+    "jersey_variant": 21
+  },
+  "335": {
+    "name": "Switzerland",
+    "league": 10,
+    "audio": 52,
+    "city_audio": 52,
+    "art": 51,
+    "jersey_art": 51,
+    "jersey_variant": 1
+  }
+}
