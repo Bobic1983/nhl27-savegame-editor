@@ -7,11 +7,11 @@ It has one runtime dependency (Pillow). The Windows download on the Releases pag
 |---|---|---|---|
 | Python (CPython, embeddable, trimmed) | 3.12.10 | `runtime/python/` | [PSF License](https://docs.python.org/3/license.html), license text included as `runtime/python/LICENSE.txt` |
 | Tcl/Tk (part of the Python runtime) | 8.6 | `runtime/python/tcl/` | Tcl/Tk license, included as `runtime/python/tcl/tk8.6/license.terms` |
-| Pillow | 13.0.0 | `tools/portrait-python/PIL/` | [MIT-CMU (HPND)](https://github.com/python-pillow/Pillow/blob/main/LICENSE) |
+| Pillow | 13.0.0 | `tools/portrait-python/PIL/` | [MIT-CMU (HPND)](https://github.com/python-pillow/Pillow/blob/main/LICENSE), license text (including the libraries bundled in Pillow's binaries) included as `tools/portrait-python/PIL-LICENSE.txt` |
 
 > [!NOTE]
 > Release ZIPs up to and including 1.1.2 do not contain Pillow's license text. It applies all the same and is
-> linked above. Adding the file to the download is an open task, see [PROJECT_STATUS.md](PROJECT_STATUS.md#open-tasks).
+> linked above. Releases after 1.1.2 include it as `tools/portrait-python/PIL-LICENSE.txt`.
 
 ## Algorithms and formats
 

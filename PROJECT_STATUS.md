@@ -21,7 +21,7 @@ released only after local checks; game confirmation follows by playing.
 ## Current Version
 
 **1.1.2** (2026-12-08), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.2) with
-Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled). Unreleased: documentation only.
+Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled). Unreleased: documentation and release packaging only.
 
 ## Technical Architecture
 
@@ -105,7 +105,7 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 - Ages use the PC date; the game date in the save is not mapped.
 - Export can stop when a save has no free space and its INDEX carries span metadata of unknown meaning.
 - The game must be restarted between loading different saves, otherwise it carries over data from the previous one.
-- Release ZIPs up to 1.1.2 do not include Pillow's license text (see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)).
+- Release ZIPs up to 1.1.2 do not include Pillow's license text; the release script adds it from the next release on (see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)).
 
 ## Open Tasks
 
@@ -113,7 +113,6 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 - Season-end statistics.
 - Remaining deviations of the calculated overall rating for some older records.
 - Name for nationality code 80.
-- Include Pillow's license text in the next release ZIP.
 - Salary cap: the league's cap value is not stored in the save; open how to influence it.
 
 ## Paused Tasks
@@ -161,5 +160,4 @@ None beyond the open tasks above. New features are decided by the maintainer.
 ## Next Steps
 
 1. Game test of a strategy change for a standard NHL team.
-2. Next release: include Pillow's license text in the ZIP.
-3. Continue with the open tasks in the order chosen by the maintainer.
+2. Continue with the open tasks in the order chosen by the maintainer.

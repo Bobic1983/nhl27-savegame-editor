@@ -7,12 +7,13 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
-Documentation only, no code changes.
+No changes to the editor itself: documentation and release packaging only.
 
 ### Added
 - `PROJECT_STATUS.md`, `CHANGELOG.md`, `docs/TECHNICAL.md`, `AGENTS.md` and `THIRD_PARTY_NOTICES.md`.
 
 ### Changed
+- Release ZIP: Pillow's license text is now included as `tools/portrait-python/PIL-LICENSE.txt`.
 - README: system requirements, contents of the output folder, how to restore a save, known limitations,
   support, clearer statement of independence from EA SPORTS, links to the new documents.
 
