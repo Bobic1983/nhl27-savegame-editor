@@ -17,6 +17,7 @@ import nhl27_staff as staff_mod
 from nhl27_rosters import live_rows
 import nhl27_strategy as strategy_mod  # after nhl27_rosters (tools/ on sys.path)
 import nhl27_draft as draft_mod
+import nhl27_leaguerules as rules_mod
 
 FORMAT = 'NHL27-Editor vorgemerkte Änderungen'
 VERSION = 1
@@ -58,6 +59,12 @@ def collect(doc):
     """JSON-ready description of everything staged in doc.pending."""
     units = {}
     for (offset, key), value in sorted(doc.pending.items()):
+        if rules_mod.is_league_key(offset, key):
+            rule = rules_mod.parse_league_key(key)
+            unit = units.setdefault(('league',), dict(kind='league', name='Liga (NHL)', before={}, values={}))
+            unit['before'][rule.name] = doc.league_rules.value(rule)
+            unit['values'][rule.name] = value
+            continue
         if draft_mod.is_draft_key(offset, key):
             pick = doc.draft.picks[draft_mod.parse_draft_key(offset)]
             units[('draft', pick.row)] = dict(
@@ -139,7 +146,7 @@ def write(doc, path):
 
 
 def _valid(raw):
-    if not (isinstance(raw, dict) and raw.get('kind') in ('player', 'team', 'stat', 'staff', 'strategy', 'draft')
+    if not (isinstance(raw, dict) and raw.get('kind') in ('player', 'team', 'stat', 'staff', 'strategy', 'draft', 'league')
             and isinstance(raw.get('name'), str)
             and isinstance(raw.get('before'), dict) and isinstance(raw.get('values'), dict)
             and raw['values'] and raw['before'].keys() == raw['values'].keys()
@@ -148,6 +155,9 @@ def _valid(raw):
         return False
     if raw['kind'] in ('team', 'strategy'):
         return type(raw.get('team_id')) is int
+    if raw['kind'] == 'league':
+        return raw['values'].keys() <= rules_mod.WRITABLE.keys() and all(
+            type(v) is int for d in (raw['before'], raw['values']) for v in d.values())
     if raw['kind'] == 'draft':
         pick = raw.get('pick')
         return (isinstance(pick, dict) and pick.keys() == {'year', 'round', 'orig'}
@@ -203,6 +213,8 @@ def _find_stat_line(doc, raw, offset):
     if len(found) != 1 or stats.player_offset(doc, found[0]) != offset:
         raise ValueError('Statistikzeile in diesem Save nicht eindeutig vorhanden.')
     line, = found
+    if stats.locked_reason(line):
+        raise ValueError(stats.locked_reason(line))
     # Goalie games, wins, losses and OT losses stay locked, also through a file.
     editable = ({'shutouts', 'shots_against', 'goals_against', 'toi', 'assists'} if line.goalie
                 else set(stats.SKATER_EDIT))
@@ -255,7 +267,15 @@ def _find_pick(doc, raw):
     return rows[0]
 
 
+def _find_league(doc):
+    if doc.league_rules is None:
+        raise ValueError('In diesem Save wurden die Ligaregeln (leaguestates) nicht eindeutig gefunden.')
+    return 'league'
+
+
 def _current(doc, unit, key):
+    if unit.kind == 'league':
+        return doc.league_rules.value(rules_mod.WRITABLE[key])
     if unit.kind == 'draft':
         return doc.draft.picks[unit.target].overall
     if unit.kind == 'strategy':
@@ -296,6 +316,8 @@ def read(doc, path):
                 unit.target = _find_strategy_team(doc, raw)
             elif unit.kind == 'draft':
                 unit.target = _find_pick(doc, raw)
+            elif unit.kind == 'league':
+                unit.target = _find_league(doc)
             elif unit.kind == 'staff':
                 unit.target = _find_staff(doc, raw)
             else:
@@ -321,7 +343,15 @@ def read(doc, path):
 
 
 def _stage_unit(doc, unit):
-    if unit.kind == 'draft':
+    if unit.kind == 'league':
+        saved = dict(doc.pending)
+        try:
+            for name, value in unit.values.items():
+                doc.stage_league_rule(rules_mod.WRITABLE[name], value)
+        except ValueError:
+            doc._set_pending(saved)
+            raise
+    elif unit.kind == 'draft':
         doc.stage_draft_values({unit.target: unit.values['pickoverall']})
     elif unit.kind == 'strategy':
         doc.stage_strategy(unit.target, unit.values)
@@ -394,6 +424,6 @@ def free_space(doc):
 
 def summary(plan):
     names = {'player': 'Spieler', 'team': 'Teams', 'stat': 'Statistikzeilen', 'staff': 'Mitarbeiter',
-             'strategy': 'Teamstrategien', 'draft': 'Draft-Picks'}
+             'strategy': 'Teamstrategien', 'draft': 'Draft-Picks', 'league': 'Ligaregeln'}
     count = Counter(unit.kind for unit in plan.units+plan.conflicts)
     return ', '.join(f'{number} {names[kind]}' for kind, number in count.items()) or 'nichts'

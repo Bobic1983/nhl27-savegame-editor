@@ -7,12 +7,25 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
-No changes to the editor itself: documentation and release packaging only.
+## [1.1.3] – 2026-12-18
 
 ### Added
+- League page, new tab **Salary rules** (NHL): salary floor, maximum player salary, minimum salary per player,
+  rookie maximum salary, salary cap on/off. All confirmed in the game. The floor, minimum and rookie maximum are
+  best set after the season changeover (5 June); the maximum player salary takes effect from the next changeover
+  and grows with the cap. The cap amount itself is not editable.
+- Salary rules can be saved in pending-change files and applied again.
+- Player stats: **playoff lines** of the franchise are shown (skaters and goalies). Goalie playoff lines are display only.
+- Nationalities: 25 more country codes named (checked against the flag in the game). Codes 120–126 crash the game and
+  are never offered.
+- Saves with **10 inner streams** are accepted (seen in a longer-running franchise); frame roles are detected by content.
+- When an overall rating is edited, the editor also writes the second copy the game shows in its player screens
+  (as the game's own in-game editor does), and the skater's attributes in the player growth table. Not yet confirmed
+  in the game, see Known issues in [PROJECT_STATUS.md](PROJECT_STATUS.md#known-issues).
 - `PROJECT_STATUS.md`, `CHANGELOG.md`, `docs/TECHNICAL.md`, `AGENTS.md` and `THIRD_PARTY_NOTICES.md`.
 
 ### Changed
+- Start texts such as "No file opened yet" are now translated in the English interface.
 - Release ZIP: Pillow's license text is now included as `tools/portrait-python/PIL-LICENSE.txt`.
 - README: system requirements, contents of the output folder, how to restore a save, known limitations,
   support, clearer statement of independence from EA SPORTS, links to the new documents.
@@ -66,7 +79,8 @@ First public version (German interface).
 - Safe export: new output folder, copy of the original pair, independent re-decoding and checksum checks,
   `verification.json` report.
 
-[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.3...HEAD
+[1.1.3]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.0.0...v1.1.0

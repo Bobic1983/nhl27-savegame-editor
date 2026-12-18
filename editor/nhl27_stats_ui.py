@@ -241,7 +241,7 @@ class PlayerStatsTabs:
 
     def update_line_buttons(self):
         line = self.selected_line()
-        editable = line is not None and not self.app.busy
+        editable = line is not None and not self.app.busy and not T.locked_reason(line)
         self.edit_button.configure(state='normal' if editable else 'disabled')
         staged = line is not None and (line.goalie, line.index) in T.staged_lines(self.app.document)
         self.reset_line_button.configure(state='normal' if staged else 'disabled')
@@ -268,7 +268,12 @@ class PlayerStatsTabs:
 
     def edit_line(self):
         app, line = self.app, self.selected_line()
-        if app.busy or line is None or not app.stage():
+        if app.busy or line is None:
+            return
+        if T.locked_reason(line):
+            app.status.set(T.locked_reason(line))
+            return
+        if not app.stage():
             return
         StatLineDialog(self, line)
 
@@ -284,10 +289,10 @@ class PlayerStatsTabs:
                             T.GOALIE_COLUMNS if goalie else T.SKATER_COLUMNS)
         game_id = struct.unpack_from('<i', doc.stream, self.offset+0x74)[0]
         rows = []
-        if kind == 'season':
-            for line in self.stats.lines(self.offset):
-                if line.game_type == 0:
-                    rows.append((T.season_label(line.year), line.league, line.team, T.derive(line.values, line.goalie)))
+        wanted = 0 if kind == 'season' else T.PLAYOFFS
+        for line in self.stats.lines(self.offset):
+            if line.game_type == wanted:
+                rows.append((T.season_label(line.year), line.league, line.team, T.derive(line.values, line.goalie)))
         rows.sort(key=lambda r: r[0], reverse=True)
         rows += T.stock_career(game_id, kind, goalie)
         for season, league, team, v in rows:
@@ -301,9 +306,6 @@ class PlayerStatsTabs:
             tree.insert('', 'end', tags=('total',), values=('NHL-Gesamtwerte', '', '',
                                                              *(T.format_value(k, total.get(k)) for k in keys)))
         notes = []
-        if kind == 'playoff':
-            notes.append('Playoffs der Franchise erscheinen erst, wenn im Spielstand Playoffs gespielt sind '
-                         '(Kennung im Save noch nicht gesehen); angezeigt wird die mitgelieferte Vorgeschichte.')
         if not T._stock_rows():
             notes.append('Spieldatenbank (diagnostics/nhl27-datenbank/nhl_game.db) fehlt: nur Franchise-Saisons.')
         notes.append('Vorgeschichte aus der Spieldatenbank, laufende Saisons aus dem Spielstand. Gesamtwerte nur NHL.')

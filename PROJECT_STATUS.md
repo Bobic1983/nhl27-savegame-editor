@@ -20,8 +20,8 @@ released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.1.2** (2026-12-08), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.2) with
-Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled). Unreleased: documentation and release packaging only.
+**1.1.3** (2026-12-18), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.3) with
+Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled, Pillow's license text included).
 
 ## Technical Architecture
 
@@ -54,7 +54,7 @@ docs/TECHNICAL.md        technical documentation
 | Game | NHL 27, Franchise Mode only |
 | Platform | PC version: tested regularly. PS5: same format, used in earlier tests; needs a way to copy saves |
 | Container | slot folder with `DATA` + `INDEX`, outer LZ4 frame with nested LZ4 streams |
-| Layouts | 8 and 11 inner streams (both known layouts). Others are refused |
+| Layouts | 8, 10 and 11 inner streams (all known layouts). Others are refused |
 | Franchise types | with a created team; with a standard NHL team since 1.1.2 |
 | Slot | an edited save must go back into the slot it came from |
 | Other versions/modes | NHL 25 code exists as legacy foundation, not offered in the interface. Roster files and other modes: not supported |
@@ -64,7 +64,7 @@ docs/TECHNICAL.md        technical documentation
 Players (bio, body data, ratings, potential, contract, portrait, injuries, season stats, career display),
 roster moves NHL ↔ farm team, facilities and budget, coaches and scouts, team strategies with named tactics,
 created-team identity (name, city, nickname, commentator name, crest), salary limit (league or one team) with
-payroll totals, rookie fix, injury list, draft order after the lottery, saving/reapplying pending changes,
+payroll totals, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix, injury list, draft order after the lottery, saving/reapplying pending changes,
 English/German interface. Which of these are confirmed in the game: [docs/TECHNICAL.md §7](docs/TECHNICAL.md#7-editable-data).
 
 ## Module Status
@@ -75,18 +75,21 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 | Player fields and ratings (`nhl27_fields`, `nhl27_forms`, `nhl27_ratings`) | stable, game-confirmed |
 | Rosters (`nhl27_rosters`) | game-confirmed (load, simulate, draft) |
 | Payroll / salary limit (`nhl27_payroll`, `nhl27_league_ui`) | maximum-salary mode game-confirmed; percentage mode removed |
+| Salary rules (`nhl27_leaguerules`, `nhl27_rules_ui`) | game-confirmed; cap amount not editable |
+| Growth table (`nhl27_growth`) | written with attribute edits; not game-confirmed |
 | Facilities (`nhl27_arena`) | game-confirmed; team-store level locked |
 | Staff (`nhl27_staff*`) | game-confirmed |
 | Strategies (`nhl27_strategy*`) | game-confirmed for a created team; standard team pending |
 | Draft order (`nhl27_draft*`) | display in game confirmed; full draft pending |
 | Rookies (`nhl27_rookies*`) | load and portraits confirmed |
-| Stats (`nhl27_stats*`) | injuries/healing confirmed; season stat edits not confirmed |
+| Stats (`nhl27_stats*`) | injuries/healing confirmed; season stat edits not confirmed; playoff lines display only |
 | Pending-change files (`nhl27_pending`) | locally tested |
 | Language (`nhl27_i18n`, `nhl27_lang_en`) | released 1.1.0; some layout and number-format gaps |
 | NHL 25 modules | legacy, not maintained, not in the interface |
 
 ## Recent Changes
 
+- 1.1.3 – NHL salary rules, playoff stats, more nationalities, 10-stream saves, Pillow license in the download.
 - 1.1.2 – franchises with a standard NHL team open; strategies follow the controlled team.
 - 1.1.1 – strategies for the user's own franchise team; translation fixes.
 - 1.1.0 – English interface.
@@ -105,7 +108,9 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 - Ages use the PC date; the game date in the save is not mapped.
 - Export can stop when a save has no free space and its INDEX carries span metadata of unknown meaning.
 - The game must be restarted between loading different saves, otherwise it carries over data from the previous one.
-- Release ZIPs up to 1.1.2 do not include Pillow's license text; the release script adds it from the next release on (see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)).
+- Edited attributes fall back at the season changeover (5 June): the game develops players from a source the editor does
+  not write yet. Values hold until then (also after trades). Writing the shown overall and the growth table did not change this.
+- Release ZIPs up to 1.1.2 do not include Pillow's license text (included from 1.1.3, see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)).
 
 ## Open Tasks
 
@@ -113,7 +118,8 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 - Season-end statistics.
 - Remaining deviations of the calculated overall rating for some older records.
 - Name for nationality code 80.
-- Salary cap: the league's cap value is not stored in the save; open how to influence it.
+- Salary cap amount: stored in the save, but changing it crashes the game on the changeover day; not editable.
+- Attributes: find the source the game develops players from at the changeover.
 
 ## Paused Tasks
 
@@ -136,11 +142,9 @@ None beyond the open tasks above. New features are decided by the maintainer.
 
 ## Build & Test Status
 
-- Release ZIP built from the maintainer's workspace (repository content + trimmed Python runtime + Pillow).
-  v1.1.2 ZIP: 27.5 MB, SHA-256 `e72cb2a3a76b30760f59bf263de438dfe39f7a7adceb338abbc6c954dedaf140`,
-  checked 2026-12-09: no game files inside.
-- Automated tests (private, need real saves): last full run 2026-12-08, 177 tests, one error caused by a moved
-  fixture, passing after it was restored. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
+- Release ZIP built from the maintainer's workspace (repository content + trimmed Python runtime + Pillow and its
+  license). The SHA-256 of each ZIP is listed in its release notes; each ZIP is checked for game files before upload.
+- Automated tests (private, need real saves): last full run 2026-12-18, 194 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
 - No CI in this repository.
 
 ## Development Decisions

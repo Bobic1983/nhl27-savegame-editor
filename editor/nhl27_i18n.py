@@ -229,6 +229,9 @@ def _install():
             return last[1]
         return _choices.get(value, value)
     tk.StringVar.set, tk.StringVar.get = var_set, var_get
+    # StringVar(value=...) goes through Variable.initialize (= the unpatched Variable.set): start texts such as
+    # "Noch keine Datei geöffnet" stayed German (user screenshot 15.12.2026).
+    tk.StringVar.initialize = var_set
 
     combo_get, combo_set = ttk.Combobox.get, ttk.Combobox.set
 

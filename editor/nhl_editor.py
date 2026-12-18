@@ -857,7 +857,7 @@ class EditorApp(ExistingEditor):
         self.review.delete(*self.review.get_children())
         changes = self.document.changes() if self.document else []
         for c in changes:
-            if c.get('kind') in ('team','stat','draft'):
+            if c.get('kind') in ('team','stat','draft','league'):
                 self.review.insert('','end',values=(c['player'],c['label'],str(c['before']),str(c['after'])))
                 continue
             if c.get('kind') in ('coach','scout'):
@@ -874,7 +874,7 @@ class EditorApp(ExistingEditor):
                     return field.choices.get(value, f'Rohwert {value}')
                 return f'{value:,}'.replace(',', '.') if field.kind == 'salary' else str(value)
             self.review.insert('', 'end', values=(c['player'], c['label'], display(c['before']), display(c['after'])))
-        players={c['record_offset'] for c in changes if c.get('kind') not in ('team','strategy','draft')}
+        players={c['record_offset'] for c in changes if c.get('kind') not in ('team','strategy','draft','league')}
         teams={c['team_id'] for c in changes if c.get('kind') in ('team','strategy')}
         self.change_count.set(f'{len(changes)} Felder · {len(players)} Spieler · {len(teams)} Teams')
 

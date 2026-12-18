@@ -23,7 +23,7 @@ A Franchise Mode slot (for example `BeAGM1`) holds two files that always belong 
 | `DATA` | Container. The franchise record is a small header, an **outer LZ4 frame** (from byte 17) and a 4-byte trailer. |
 
 Inside the decoded outer frame are further LZ4 frames, the **inner streams**. The editor supports the two
-known layouts with **8 or 11 inner streams**; any other layout is refused. Relevant content:
+known layouts with **8, 10 or 11 inner streams**; any other layout is refused. Relevant content:
 
 | Content | Where |
 |---|---|
@@ -60,11 +60,13 @@ Exports keep the game's native block split (every block except the last is 64 Ki
 | `nhl27_arena.py` | Facilities and budget; `LOCKED_LEVELS` holds the locked team-store level |
 | `nhl27_payroll.py` | Team payroll totals (stored twice per team) kept in sync with salary changes; league-wide and per-team salary limit |
 | `nhl27_league_ui.py` | League page: salary limit with preview |
+| `nhl27_leaguerules.py`, `nhl27_rules_ui.py` | NHL salary rules (table `leaguestates`): floor, maximum, minimum, rookie maximum, cap on/off |
+| `nhl27_growth.py` | Player growth rows in the core frame, written with attribute edits |
 | `nhl27_staff.py`, `nhl27_staff_ui.py` | Coaches and scouts (salary, skills, scout grade) |
 | `nhl27_strategy.py`, `nhl27_strategy_ui.py` | Team strategies (table `leagueteamstrategies`), named tactics, controlled-team detection |
 | `nhl27_draft.py`, `nhl27_draft_ui.py` | Draft order after the lottery (table `leaguedraftpick`) |
 | `nhl27_rookies.py`, `nhl27_rookie_ui.py`, `nhl27_rookie_portraits.json` | "Make rookies believable": portraits, nations, birthplaces for generated draft prospects |
-| `nhl27_stats.py`, `nhl27_stats_ui.py` | Season stats (editable), career stats (display), injuries and healing |
+| `nhl27_stats.py`, `nhl27_stats_ui.py` | Season stats (editable), playoff stats and career stats (display), injuries and healing |
 | `nhl27_pending.py` | Saves staged changes to a file and applies them again (matched by ids and names, never by offset) |
 | `nhl27_schema.py` | Reads table and column names from the game's metadata file (read-only) |
 | `nhl27_i18n.py`, `nhl27_lang_en.py` | Display language German/English |
@@ -143,12 +145,12 @@ If writing fails half-way, the files created so far are removed again.
 
 | Area | Fields | Confirmed in the game |
 |---|---|---|
-| Player bio | first/last name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand | birthplace, height/weight/hand confirmed |
-| Player ratings | all attributes, potential, potential accuracy, base values | yes (values kept after trades, coach lines up by attributes) |
+| Player bio | first/last name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand | birthplace, height/weight/hand confirmed; nationality codes checked against the flag in the game |
+| Player ratings | all attributes, potential, potential accuracy, base values, shown overall, growth row | yes until the season changeover (values kept after trades, coach lines up by attributes); at the changeover (5 June) they fall back |
 | Contract | salary, years, status | salary yes; league-wide max salary yes |
 | Portrait | portrait id and enabled flag | yes |
 | Injuries | heal (the game's own healing) | yes |
-| Season stats | skater and goalie season lines (goalie games, wins, losses, OTL locked) | **no** |
+| Season stats | skater and goalie season lines (goalie games, wins, losses, OTL locked); playoff lines display only | **no** |
 | Career stats | display only | – |
 | Rosters | NHL team ↔ farm team, player rights | yes (load, simulate, draft) |
 | Facilities | budget, condition, levels (not team store) | yes |
@@ -158,6 +160,7 @@ If writing fails half-way, the files created so far are removed again.
 | Draft order | pick order of a round after the lottery | order shown in the game; full draft not yet tested |
 | Rookies | portrait, nation, birthplace of generated prospects | load and portraits confirmed |
 | Salary limit | all players or one team, with payroll totals | yes |
+| Salary rules | NHL floor, maximum player salary, minimum salary, rookie maximum, cap on/off | yes |
 
 "Confirmed in the game" means the maintainer loaded an edited save in NHL 27 and checked the result there.
 Local checks (decoding, checksums, re-import) are not counted as game confirmation.
@@ -166,12 +169,12 @@ Local checks (decoding, checksums, re-import) are not counted as game confirmati
 
 ### Automated
 
-- About 30 `unittest` modules (≈177 tests) live in the maintainer's private workspace, not in this repository,
+- About 30 `unittest` modules (194 tests) live in the maintainer's private workspace, not in this repository,
   because most of them need real save files that are not published.
-- They cover: frame layouts (8/11 streams), LZ4 repacking and export space, CRC repair, roster moves, payroll,
+- They cover: frame layouts (8/10/11 streams), salary rules, growth table, LZ4 repacking and export space, CRC repair, roster moves, payroll,
   staff, strategies, draft, rookies, stats, pending-change files, overall calculation, filters, crests, portraits,
   startup layout, the English interface (byte-identical saves in both languages) and franchises with a standard team.
-- Last full run (2026-12-08): 177 tests; the one error was a moved test fixture and passed after it was restored.
+- Last full run (2026-12-18, before release 1.1.3): 194 tests, all passed.
 
 ### Manual
 

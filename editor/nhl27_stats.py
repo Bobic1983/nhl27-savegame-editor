@@ -14,7 +14,9 @@ from functools import lru_cache
 
 STATS_FRAME = 0
 SKATER_SIZE, GOALIE_SIZE = 52, 48
-GAME_TYPES = {0: 'Saison', 9: 'Vorbereitung'}
+# 4 = playoffs (14.12.2026: BeAGM0 after playoff game 1, six players column by column against in-game screens).
+GAME_TYPES = {0: 'Saison', 4: 'Playoffs', 9: 'Vorbereitung'}
+PLAYOFFS = 4
 LEAGUES = {0: 'NHL', 1: 'AHL'}
 # 46401 = 16.01.2027 in the save (in-game injury report); i.e. Excel serial - 2.
 DAY_ZERO = date(2027, 1, 16) - timedelta(days=46401)
@@ -75,6 +77,21 @@ def _goalie(e):
     # (2/3/4/255): +14 is always 0 and only +39 carries the games (27.11.2026) -> +39 is the games column.
     return dict(toi=struct.unpack_from('<I', e, 8)[0], assists=_u16(e, 12), gp=e[39], gp_detail=_u16(e, 14),
                 goals_against=_u16(e, 18), otl=_u16(e, 30), shots_against=_u16(e, 36), losses=e[42], shutouts=e[43])
+
+
+def _goalie_playoff(e):
+    # Playoff goalie lines are laid out differently (14.12.2026, 9 goalies against in-game screens after playoff
+    # game 2): GGS +34, GT +41 u8, OTN +18, N +43, SO +44; minutes and games as in the season. Assists not located
+    # (all 0 on the screens) -> shown as unknown. Wins = SP - N - OTN holds 9/9. Display only, editing locked.
+    return dict(toi=struct.unpack_from('<I', e, 8)[0], assists=None, gp=e[39], gp_detail=_u16(e, 14),
+                goals_against=e[41], otl=_u16(e, 18), shots_against=_u16(e, 34), losses=e[43], shutouts=e[44])
+
+
+def locked_reason(line):
+    """Why a stat line cannot be edited, or None."""
+    if line.goalie and line.game_type == PLAYOFFS:
+        return 'Torhüter-Playoffzeilen: nur Anzeige (Zuordnung belegt, Bearbeiten noch nicht im Spiel geprüft).'
+    return None
 
 
 # ---------------------------------------------------------------- editing (27.11.2026, user request)
@@ -235,6 +252,8 @@ def pending_values(doc, line):
 
 def stage_line(doc, line, inputs):
     """Stage dialog inputs for one stat line in doc.pending (keys 'stat.<G|S><index>.<field>')."""
+    if locked_reason(line):
+        raise ValueError(locked_reason(line))
     offset = player_offset(doc, line)
     changed = stored_from_inputs(line, inputs)
     values = {**line.values, **changed}
@@ -290,6 +309,8 @@ def apply_stat_changes(doc, streams):
     frame = streams.setdefault(STATS_FRAME, bytearray(doc.inner[STATS_FRAME].decoded))
     for (goalie, index), changed in staged.items():
         line = find_line(doc, goalie, index)
+        if locked_reason(line):
+            raise ValueError(locked_reason(line))
         raw = bytes(frame[line.at:line.at+line.size])
         values = {**line.values, **changed}
         check_line(line, raw, values)
@@ -320,21 +341,29 @@ def derive(values, goalie):
 
 
 def parse_stat_lines(decoded):
-    """Frame 0: 4-byte prefix, then a goalie section and a skater section. Each section: 8 bytes, u32 count,
-    4 bytes, then count entries (48 resp. 52 bytes). A team part follows (not mapped). Raises on a broken layout."""
+    """Frame 0: 4-byte prefix, then four sections: goalie playoffs, goalie season, skater playoffs, skater season.
+    Each section: u32 count, 4 bytes, then count entries (48 resp. 52 bytes). Before the playoffs both playoff
+    sections are empty (8 zero bytes). A team part follows (not mapped). Raises on a broken layout.
+    index numbers the lines of one kind (goalies / skaters) across both of its sections."""
     lines, at = [], 4
     for goalie, size in ((True, GOALIE_SIZE), (False, SKATER_SIZE)):
-        count = struct.unpack_from('<I', decoded, at+8)[0]
-        at += 16
-        if at + count*size > len(decoded):
-            raise ValueError('Statistikbereich unbekannt aufgebaut.')
-        for index in range(count):
-            e = decoded[at:at+size]
-            pid, team, year = struct.unpack_from('<HHH', e)
-            if not 1900 < year < 2200:
+        index = 0
+        for playoffs in (True, False):
+            if at + 8 > len(decoded):
                 raise ValueError('Statistikbereich unbekannt aufgebaut.')
-            lines.append(StatLine(pid, team, year, e[6], e[7], goalie, (_goalie if goalie else _skater)(e), index, at))
-            at += size
+            count = struct.unpack_from('<I', decoded, at)[0]
+            at += 8
+            if at + count*size > len(decoded):
+                raise ValueError('Statistikbereich unbekannt aufgebaut.')
+            for _ in range(count):
+                e = decoded[at:at+size]
+                pid, team, year = struct.unpack_from('<HHH', e)
+                if not 1900 < year < 2200 or (e[6] == PLAYOFFS) != playoffs:
+                    raise ValueError('Statistikbereich unbekannt aufgebaut.')
+                decode = (_goalie_playoff if playoffs else _goalie) if goalie else _skater
+                lines.append(StatLine(pid, team, year, e[6], e[7], goalie, decode(e), index, at))
+                index += 1
+                at += size
     return lines
 
 

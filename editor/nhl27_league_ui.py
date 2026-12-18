@@ -5,6 +5,7 @@ from tkinter import ttk, messagebox
 from nhl27_rookie_ui import RookiePage
 from nhl27_stats_ui import LeagueInjuryPage
 from nhl27_draft_ui import DraftPage
+from nhl27_rules_ui import RulesPage
 from nhl27_payroll import (salary_cap, preview_payroll, stored_totals, scope_teams,
                            LEAGUE_MINIMUM, MAX_SALARY, SALARY_STEP)
 
@@ -31,6 +32,8 @@ class LeaguePage:
         self.tabs.pack(fill='both', expand=True)
         body = ttk.Frame(self.tabs, padding=(0, 6, 0, 0))
         self.tabs.add(body, text='Spielergehälter')
+        self.rules_page = RulesPage(app, self.tabs)
+        self.tabs.add(self.rules_page.frame, text='Gehaltsregeln')
         self.rookie_page = RookiePage(app, self.tabs)
         self.tabs.add(self.rookie_page.frame, text='Rookies')
         self.injury_page = LeagueInjuryPage(app, self.tabs)
@@ -106,6 +109,7 @@ class LeaguePage:
         return self.app.team_page.available() and bool(stored_totals(self.app.document))
 
     def load(self):
+        self.rules_page.load()
         self.rookie_page.load()
         self.injury_page.load()
         self.draft_page.load()
@@ -129,6 +133,7 @@ class LeaguePage:
         self.summary.set(self.HINT)
 
     def set_busy(self, busy):
+        self.rules_page.set_busy(busy)
         self.rookie_page.set_busy(busy)
         self.draft_page.set_busy(busy)
         state = 'disabled' if busy else 'normal'

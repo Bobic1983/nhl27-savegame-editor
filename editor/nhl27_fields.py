@@ -162,3 +162,9 @@ BIRTH_MONTH_OFFSET = 0x133
 
 # All positions use levels 1..10; 10 is Franchise, 9 is Elite.
 # The save's inverted enum is 0..9: display_level = 10 - stored_enum.
+
+# Shown overall ("Gesamt" in the game's player screens): a second copy of the overall at +0x212. Equal to +0x1C3 in
+# 4963 of 4967 players (BeAGM0 17.12.2026); the in-game editor writes it (Reischeld 85 -> 99) and leaves +0x1C3/base.
+# The four exceptions were edited by older editor versions that changed only +0x1C3. Mirrored on export when the
+# overall is edited. NOT game-confirmed (probe O1). See diagnostics/INGAME-EDITOR-DIFF-2026-12-17.md.
+SHOWN_OVERALL_OFFSET = 0x212

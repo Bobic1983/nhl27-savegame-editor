@@ -11,7 +11,7 @@ It has one runtime dependency (Pillow). The Windows download on the Releases pag
 
 > [!NOTE]
 > Release ZIPs up to and including 1.1.2 do not contain Pillow's license text. It applies all the same and is
-> linked above. Releases after 1.1.2 include it as `tools/portrait-python/PIL-LICENSE.txt`.
+> linked above. From 1.1.3 on the download includes it as `tools/portrait-python/PIL-LICENSE.txt`.
 
 ## Algorithms and formats
 

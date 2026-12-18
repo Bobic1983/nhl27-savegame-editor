@@ -3,7 +3,7 @@
 A Windows editor for **NHL 27 Franchise Mode** save files. Change players, rosters, contracts,
 created teams and a few league-wide settings, then load the edited save in the game.
 
-**Current version:** [1.1.2](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
+**Current version:** [1.1.3](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
 [Technical documentation](docs/TECHNICAL.md)
 
 > [!WARNING]
@@ -37,7 +37,7 @@ the top switches it (takes effect after a restart).
 |---|---|
 | Players | name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand, all ratings, potential, contract and salary, portrait, injuries, season stats |
 | Teams | move players between NHL team and farm team, budget and arena facilities, staff (coaches and scouts), team strategies, name, city, nickname, commentator name and crest of **created** teams |
-| League | salary limit for all players or one team, rookie fix (faces, nations, birthplaces), injury list, draft order |
+| League | salary limit for all players or one team, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix (faces, nations, birthplaces), injury list, draft order |
 
 Changes are collected first and only written when you press **Save**. You can also save the list of pending
 changes to a file and apply it again to another copy of the same save.

@@ -11,17 +11,19 @@ import zipfile
 from nhl_lz4 import decode_frame, decode_block, find_frames, patch_frame_decoded_same_size, Lz4Error, xxh32
 from nhl_lz4_exact import patch_frame_balanced_size, encode_block_dense, remember_dense, _DENSE_CACHE
 from probe_nhl25_field_1ca import validate_terminal_rules
-from nhl27_fields import FIELD_MAP, FIELDS, BIRTH_DAY_OFFSET, BIRTH_MONTH_OFFSET, POSITIONS, POSITION_GROUP, SKATER_BASE_OFFSETS, PRECISION_NAMES, potential_choices
+from nhl27_fields import FIELD_MAP, FIELDS, BIRTH_DAY_OFFSET, BIRTH_MONTH_OFFSET, POSITIONS, POSITION_GROUP, SKATER_BASE_OFFSETS, SHOWN_OVERALL_OFFSET, PRECISION_NAMES, potential_choices
 from nhl27_ratings import GOALIE_FIELDS, calculate as calculate_overall
 from nhl27_teams import TEAMS,LEAGUES,save_team_names,team_filter_label
 from nhl27_team_records import read_team_records,encode_text,name_header,set_bits,AUDIO_BIT,AUDIO_WIDTH,CITY_AUDIO_BIT,CITY_AUDIO_WIDTH,STRIDE,ART_BIT,RENDER_ART_BIT,ART_WIDTH,game_logo_ids
 from pathlib import Path as _Path
 LOGO_FOLDER=_Path(__file__).resolve().parents[1]/'teamlogos/png'
 import nhl27_staff as staff_mod
+import nhl27_growth as growth_mod
 from nhl27_arena import read_arenas, read_facilities, FACILITY_FIELDS, level_limits, LOCKED_LEVELS
 from nhl27_rosters import MOVEMENT_FIELDS, plan_moves, apply_plan, system as roster_system, live_rows
 import nhl27_strategy as strategy_mod  # after nhl27_rosters, which puts tools/ (nhl_db_schema) on sys.path
 import nhl27_draft as draft_mod
+import nhl27_leaguerules as rules_mod
 from nhl_db_schema import check_header_crcs, check_data_crcs, update_data_crcs
 from nhl27_payroll import plan_payroll, apply_payroll, candidate_pending
 from nhl27_stats import (parse_stat_key, find_line, season_label, career_shifts, apply_stat_changes,
@@ -339,7 +341,7 @@ class NHL27Document:
         if self.outer.end != len(logical)-4 or struct.unpack('<I', logical[-4:])[0] != len(self.outer.decoded):
             raise ValueError('Ungültige Framegrenzen oder dekodierte Länge.')
         self.inner = find_frames(self.outer.decoded)
-        if len(self.inner) not in (8, 11):
+        if len(self.inner) not in (8, 10, 11):
             raise ValueError('NHL-27-Profil erwartet acht oder elf gültige innere Frames.')
         self.frame_roles = frame_roles(self.inner)
         self.player_frame = self.frame_roles['players']
@@ -506,9 +508,50 @@ class NHL27Document:
         if not isinstance(frame,bytearray):frame=streams[self.draft.frame]=bytearray(frame)
         for row,value in values.items():draft_mod.write_overall(frame,self.draft,row,value)
 
+    @property
+    def league_rules(self):
+        # NHL salary rules (DB08 table IGRW), read on first use; see nhl27_leaguerules.
+        if not hasattr(self,'_league_rules'):self._league_rules=rules_mod.read_rules(self.inner)
+        return self._league_rules
+
+    def league_value(self,rule):
+        return self.pending.get(rules_mod.rule_key(rule),self.league_rules.value(rule))
+
+    def league_effective(self):
+        return {r.type:self.league_value(r) for r in rules_mod.WRITABLE.values()}
+
+    def stage_league_rule(self,rule,value):
+        """Salary floor (probe G1, game-confirmed) or salary cap on/off (mapping only, see nhl27_leaguerules)."""
+        rules=self.league_rules
+        if rules is None:raise ValueError('In diesem Save wurden die Ligaregeln (leaguestates) nicht eindeutig gefunden.')
+        if rule not in rules_mod.WRITABLE.values():raise ValueError('Diese Ligaregel ist nicht änderbar.')
+        rules_mod.check_value(rules,rule,value,self.league_effective())
+        pending=dict(self.pending);key=rules_mod.rule_key(rule)
+        if value==rules.value(rule):pending.pop(key,None)
+        else:pending[key]=value
+        self._set_pending(pending)
+
+    def reset_league_rules(self):
+        self._set_pending({k:v for k,v in self.pending.items() if not rules_mod.is_league_key(*k)})
+
+    def apply_league_changes(self,streams):
+        for (offset,key),value in self.pending.items():
+            if not rules_mod.is_league_key(offset,key):continue
+            rule=rules_mod.parse_league_key(key)
+            rules_mod.check_value(self.league_rules,rule,value,self.league_effective())
+            frame=streams.setdefault(self.league_rules.frame,bytearray(self.inner[self.league_rules.frame].decoded))
+            if not isinstance(frame,bytearray):frame=streams[self.league_rules.frame]=bytearray(frame)
+            rules_mod.write_value(frame,self.league_rules,rule,value)
+
     def changes(self):
         result=[]
         for (offset,key),value in sorted(self.effective_pending().items()):
+            if rules_mod.is_league_key(offset,key):
+                rule=rules_mod.parse_league_key(key)
+                result.append(dict(kind='league',player='Liga (NHL)',record_offset=hex(self.league_rules.rows[rule.type]),
+                    field=rule.name,label=rule.label,before=rules_mod.shown_text(rule,self.league_rules.value(rule)),
+                    after=rules_mod.shown_text(rule,value)))
+                continue
             if draft_mod.is_draft_key(offset,key):
                 pick=self.draft.picks[draft_mod.parse_draft_key(offset)]
                 owner='' if pick.owner==pick.orig else f' (gehört {self.team_name(pick.owner)})'
@@ -585,6 +628,26 @@ class NHL27Document:
             if after!=before:
                 result.append(dict(offset=offset,key=key,base_offset=base,before=before,after=after))
         return result
+
+    def shown_overall_mirrors(self):
+        """Copy each edited overall into the shown-overall byte +0x212, as the in-game editor does (17.12.2026)."""
+        result=[]
+        for (offset,key),value in sorted(self.effective_pending().items()):
+            if offset<0 or key!='active_overall':
+                continue
+            before=self.stream[offset+SHOWN_OVERALL_OFFSET]
+            if before!=value:
+                result.append(dict(offset=offset,before=before,after=value))
+        return result
+
+    def growth_shifts(self):
+        """Growth-row changes (core frame) for edited skater attributes; see nhl27_growth. Rows are found on first use."""
+        pending=self.effective_pending()
+        if self.core_frame is None or not any(offset>=0 and key in growth_mod.ATTRIBUTE_KEYS for offset,key in pending):
+            return []
+        if getattr(self,'_growth_rows',None) is None:
+            self._growth_rows=growth_mod.find_rows(self.inner[self.core_frame].decoded,self.stream,self.players)
+        return growth_mod.shifts(self,self._growth_rows)
 
     def roster_plan(self):
         snapshot=tuple(sorted(self.pending.items()))
@@ -914,9 +977,16 @@ class NHL27Document:
             expected[offset+field.offset:offset+field.offset+field.size] = field.encode(value)
         for shift in self.base_shifts():
             expected[shift['offset']+shift['base_offset']] = shift['after']
+        for mirror in self.shown_overall_mirrors():
+            expected[mirror['offset']+SHOWN_OVERALL_OFFSET] = mirror['after']
         expected_streams={self.player_frame:expected}
         self.apply_team_changes(expected_streams)
         self.apply_staff_changes(expected_streams)
+        growth=self.growth_shifts()
+        if growth:
+            core=expected_streams.setdefault(self.core_frame,bytearray(self.inner[self.core_frame].decoded))
+            for shift in growth:
+                core[shift['core_offset']]=shift['after']
         if any(key=='roster_team' for offset,key in self.pending):
             apply_plan(self,expected_streams,self.roster_plan())
         payroll=self.payroll_plan()
@@ -925,6 +995,7 @@ class NHL27Document:
         apply_stat_changes(self,expected_streams)
         self.apply_strategy_changes(expected_streams)
         self.apply_draft_changes(expected_streams)
+        self.apply_league_changes(expected_streams)
         # 28.11.2026: Jede geänderte Datenbank braucht neue Tabellendaten-CRCs (sonst „Speichern fehlgeschlagen“).
         for index,wanted in expected_streams.items():
             if wanted!=self.inner[index].decoded and bytes(wanted[:4])==b'DB\0\x08':
@@ -1081,6 +1152,10 @@ class NHL27Document:
                   'attribute_bases': [dict(player=self.players[s['offset']].full_name,field=s['key'],
                                            base_offset=hex(s['base_offset']),before=s['before'],after=s['after'])
                                       for s in self.base_shifts()],
+                  'shown_overall': [dict(player=self.players[m['offset']].full_name,offset=hex(SHOWN_OVERALL_OFFSET),
+                                         before=m['before'],after=m['after']) for m in self.shown_overall_mirrors()],
+                  'growth_rows': [dict(player=self.players[g['offset']].full_name,field=g['key'],core_offset=hex(g['core_offset']),
+                                       before=g['before'],after=g['after']) for g in self.growth_shifts()],
                   'career_totals': [dict(player=self.players[o].full_name,field=hex(at),before=b,after=a)
                                     for o,at,b,a in career],
                   'source_data_sha256': digest(self.data), 'source_index_sha256': digest(self.index),

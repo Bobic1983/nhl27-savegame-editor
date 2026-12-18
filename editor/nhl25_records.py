@@ -38,8 +38,19 @@ CROSS_PLAYER_NATIONALITY_VALUES = {
 # User-supplied countries matched to the named players' saved bytes.
 USER_CONFIRMED_NATIONALITY_VALUES = {
     71: "Estland", 72: "Kasachstan", 77: "Ukraine", 79: "Belgien",
+    80: "Bosnien",  # user 13.12.2026: Darius Sloan (only player with 80) shows Bosnia in-game
     81: "Kroatien", 86: "Ungarn", 89: "Niederlande", 91: "Polen",
     94: "Serbien", 108: "Israel", 109: "Japan",
+    # Probe N1 (13.12.2026, user screenshots of the in-game flag, one unknown code per Quebec player):
+    73: "Kirgisistan", 88: "Montenegro", 90: "Nordirland", 92: "Rumaenien", 93: "Schottland",
+    99: "Bahamas", 100: "Brasilien", 101: "Brunei", 102: "Myanmar", 103: "China", 104: "Kolumbien",
+    105: "DR Kongo", 106: "Fidschi", 107: "Indien", 110: "Liberia", 111: "Neuseeland",
+    # Probe N2a (13.12.2026, screenshots); N2 with 112-126 together crashed, split probes follow.
+    112: "Nigeria", 113: "Nordkorea", 114: "Philippinen", 115: "Puerto Rico", 116: "Singapur",
+    117: "Suedafrika", 118: "Suedkorea", 119: "Tansania",
+    # Probes N2b/N2d: the list ends at 119. Showing a player with 120 or 121 anywhere crashes the game,
+    # so 120-126 must never be written (the editor only offers the named codes above).
+    # Probe N3: sampled codes 1-13 and 15-65 show the USA flag in-game (no crash); not separate countries.
 }
 # User reports no assigned country for this observed value; not a country.
 NATIONALITY_SPECIAL_VALUES = {127: "Kein Land zugeordnet"}
