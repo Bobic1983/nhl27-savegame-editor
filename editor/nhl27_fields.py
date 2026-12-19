@@ -156,6 +156,22 @@ _GROUP1_BASE = {0x1BE: 0x1E9, 0x1BF: 0x1EA, 0x1C0: 0x1EB, 0x1C1: 0x1EC,
 SKATER_BASE_OFFSETS = {key: (_GROUP1_BASE[f.offset] if f.offset in _GROUP1_BASE else f.offset + 0x4F)
                        for key, f in FIELD_MAP.items()
                        if key.startswith('active_') and (f.offset in _GROUP1_BASE or 0x21A <= f.offset <= 0x22B)}
+# Second development limit ("G2", klod 19.12.2026, eboot 0x3a1b4e0): at season end the game clamps
+# active - bonus to [min(G1,G2), max(G1,G2)] before the growth curve, so moving only G1 lets the edit fall back.
+# Group 1: G2 = G1 - 0x21 (+0x1C8..+0x1D0); group 2: G2 = active + 0x12 (+0x22C..+0x23D, eboot 0x3b3c110; bonus
+# active + 0x3C is left alone). Both game-confirmed by patch ED6 (Reischeld all 60 kept over season end). Overall left
+# out (ED5/ED6 did not move it). See diagnostics/ZWEITE-GRENZE-G2-2026-12-19.md.
+SKATER_LIMIT2_OFFSETS = {key: (base - 0x21 if base in _GROUP1_BASE.values() else FIELD_MAP[key].offset + 0x12)
+                         for key, base in SKATER_BASE_OFFSETS.items() if key != 'active_overall'}
+# Goalies (klod, patch ED7c game-confirmed 19.12.2026: Upton all 69 kept over season end). Keyed by the ACTIVE offset,
+# because goalies reuse the skater keys on other bytes (nhl27_ratings.GOALIE_FIELDS). Group 1 as skaters plus +0x1C6;
+# group 2: +0x21A..+0x21E -> G1 +0x250.., +0x21F has no limits, +0x220..+0x227 -> G1 +0x255..; G2 = G1 - 0x27.
+# The skater rule G1 = active + 0x4F must never be used for goalies (+0x269/+0x26A hold 0xFF there).
+# Overall: G1 only (like skaters). Goalie poise is active +0x1C5 like skaters (+0x1CE is its G2; in all 479 goalies of the
+# BeAGM1 fixture +0x1C5 = +0x1CE = +0x1EF). Editors before 19.12.2026 wrote poise only to +0x1CE (= only the limit).
+GOALIE_LIMITS = {**{a: (g1, None if a == 0x1C3 else g1 - 0x21) for a, g1 in {**_GROUP1_BASE, 0x1C6: 0x1F0}.items()},
+                 **{0x21A + i: (0x250 + i, 0x229 + i) for i in range(5)},
+                 **{0x220 + i: (0x255 + i, 0x22E + i) for i in range(8)}}
 FORM_FIELDS = [f for f in FIELDS if f.group not in ('Porträt','Intern','Verletzung','Moral') and f.key not in ('birth_day', 'birth_month')]
 BIRTH_DAY_OFFSET = 0x132
 BIRTH_MONTH_OFFSET = 0x133

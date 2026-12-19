@@ -66,7 +66,24 @@ class NHL27Forms:
                 widget.configure(width=20 if key=='potential' else 10 if 'position' in key else 22)
                 widget.pack(anchor='w')
         self.inputs['position'].bind('<<ComboboxSelected>>',app.position_changed)
-        self.sections=[ttk.LabelFrame(self.attribute_root,padding=(8,5)) for _ in range(6)]
+        self.action_buttons=[]
+        # User 18.12.2026: -/+ per attribute (step 1) and per block (whole group at once).
+        ttk.Style(app.root).configure('Step.TButton',padding=(3,1),font=('Bahnschrift',11,'bold'))
+        def step(parent,keys,delta):
+            button=ttk.Button(parent,text='−' if delta<0 else '+',width=2,style='Step.TButton',takefocus=False,
+                              command=lambda:app.step_attributes(keys() if callable(keys) else keys,delta))
+            self.action_buttons.append(button)
+            return button
+        self.sections=[];self.section_titles=[];self.section_keys=[[] for _ in range(6)]
+        for index in range(6):
+            section=ttk.LabelFrame(self.attribute_root,padding=(8,5))
+            header=ttk.Frame(self.attribute_root)  # created after the frame: a label widget must lie above it
+            title=ttk.Label(header);title.pack(side='left',padx=(0,8))
+            keys=lambda index=index:list(self.section_keys[index])
+            step(header,keys,1).pack(side='right');step(header,keys,-1).pack(side='right',padx=(0,2))
+            section.configure(labelwidget=header)
+            self.sections.append(section);self.section_titles.append(title)
+        self.steppers={}
         validator=(app.root.register(lambda text:text=='' or text.isascii() and text.isdecimal() and len(text)<=2),'%P')
         for field in FORM_FIELDS:
             if field.group!='Attribute':continue
@@ -74,6 +91,7 @@ class NHL27Forms:
             widget=self.widget(field.key,self.attribute_root)
             widget.configure(width=3,justify='center',validate='key',validatecommand=validator)
             self.attributes[field.key]=(label,widget)
+            self.steppers[field.key]=(step(self.attribute_root,[field.key],-1),step(self.attribute_root,[field.key],1))
         legend=ttk.Frame(self.attribute_root)
         legend.grid(row=3,column=0,columnspan=3,sticky='ew',pady=(4,4))
         style=ttk.Style(app.root)
@@ -89,7 +107,6 @@ class NHL27Forms:
         self.bulk_value=tk.StringVar(value='85')
         self.random_min=tk.StringVar(value='36');self.random_max=tk.StringVar(value='99')
         self.target_overall=tk.StringVar(value='81');self.skating_gap=tk.StringVar(value='8')
-        self.action_buttons=[]
         def action(row,title,mode):
             button=ttk.Button(actions,text=title,command=lambda:app.bulk_attributes(mode))
             button.grid(row=row,column=0,sticky='ew',pady=3,padx=(0,10))
@@ -110,6 +127,8 @@ class NHL27Forms:
         ttk.Label(actions,text='Attribute: 36–99 · Ziel-GES: 0–99 nach NHL25-Modell.\n'
                   'Skating-Spanne = höchster minus niedrigster Wert innerhalb der Skating-Gruppe.',
                   wraplength=620).grid(row=3,column=0,columnspan=2,sticky='w',pady=4)
+        ttk.Label(actions,text='− / + neben einem Attribut ändert es um 1, neben dem Blocknamen den ganzen Block (Grenzen 0–99).',
+                  wraplength=620).grid(row=4,column=0,columnspan=2,sticky='w',pady=(0,4))
         # Contract controls remain in the existing contract tab.
         for key in ('salary','term','contract_type'):self.inputs[key]=self.legacy_inputs[key]
         for wrapper in self.pages:
@@ -183,16 +202,22 @@ class NHL27Forms:
         app.birthday_grid=self.birthday_grid if enabled else self.legacy_birthday_grid
 
     def layout_attributes(self,goalie):
-        for label,widget in self.attributes.values():label.grid_remove();widget.grid_remove()
+        for key,(label,widget) in self.attributes.items():
+            label.grid_remove();widget.grid_remove()
+            for button in self.steppers[key]:button.grid_remove()
         for section in self.sections:section.grid_remove()
         groups=GOALIE_GROUPS if goalie else SKATER_GROUPS
         for index,(title,fields) in enumerate(groups):
             section=self.sections[index]
-            section.configure(text=title)
+            self.section_titles[index].configure(text=title)
+            self.section_keys[index]=[key for key,_ in fields]
             section.grid(row=1+index//3,column=index%3,sticky='new',padx=(0,8),pady=(0,10))
             section.columnconfigure(0,weight=1)
             for row,(key,title) in enumerate(fields):
                 label,widget=self.attributes[key]
+                minus,plus=self.steppers[key]
                 label.configure(text=title)
                 label.grid(in_=section,row=row,column=0,sticky='w',pady=4,padx=0)
-                widget.grid(in_=section,row=row,column=1,sticky='e',pady=4,padx=(8,0))
+                minus.grid(in_=section,row=row,column=1,sticky='e',pady=4,padx=(6,2))
+                widget.grid(in_=section,row=row,column=2,sticky='e',pady=4)
+                plus.grid(in_=section,row=row,column=3,sticky='e',pady=4,padx=(2,0))

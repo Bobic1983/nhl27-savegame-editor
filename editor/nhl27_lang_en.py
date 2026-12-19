@@ -285,6 +285,8 @@ EN.update({
     'Def. Bewusstsein': 'Def. awareness',
     'Schuss blocken': 'Shot blocking',
     'Schläger-Checking': 'Stick checking',
+    '− / + neben einem Attribut ändert es um 1, neben dem Blocknamen den ganzen Block (Grenzen 0–99).':
+        '− / + next to an attribute changes it by 1, next to the block name the whole block (limits 0–99).',
     'Skating': 'Skating',
     'Tempo': 'Speed',
     'Physis': 'Physical',

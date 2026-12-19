@@ -7,7 +7,11 @@ all 33 NHL teams of the native saves (diagnostics/GEHALTSSUMMEN-2026-11-07.md):
   total(team) = salary of every contracted player (status +0x14D == 0) whose
                 Pro-Team +0x1AF is the team and who plays for it (+0x11A),
               + for those with a one-way contract (+0x16C == 0) assigned
-                elsewhere: max(0, salary - 1,225,000).
+                elsewhere: max(0, salary - (league minimum + 375,000)).
+
+The league minimum is the save's own NHL rule (IGRW type 27): 850,000 in the native saves
+(allowance 1,225,000); 18.12.2026 a user save with minimum 900,000 fits all 33 teams only with
+1,275,000 (with the fixed 1,225,000 just 10 of 33 matched and staging was refused).
 
 fPnG equals this formula in every native save checked. The core value can
 carry an extra native amount (e.g. +875,000 per team in BeAGM0 saves, meaning
@@ -29,7 +33,8 @@ from nhl27_team_records import set_bits
 
 SALARY_STEP = 5000            # +0xA0 stores salary / 5000 as uint16
 LEAGUE_MINIMUM = 850_000      # lowest salary in the native saves (169 players exactly)
-BURIED_ALLOWANCE = 1_225_000  # minimum + 375,000; fits every native NHL total
+BURIED_OVER_MINIMUM = 375_000
+BURIED_ALLOWANCE = LEAGUE_MINIMUM+BURIED_OVER_MINIMUM  # 1,225,000; fallback when the save's rules are unreadable
 MAX_PERCENT = 50
 MAX_SALARY = 0xFFFF*SALARY_STEP  # largest value the uint16 salary field can hold
 FACTOR_SEARCH_ULPS = 64       # float32 neighbours of fPnG/formula tried as season factor
@@ -57,12 +62,23 @@ class SalaryChange:
     replaces_pending: int | None
 
 
-def contribution(team, owner, status, salary, contract_type):
+def buried_allowance(doc):
+    """Save's NHL minimum salary + 375,000 (saved value; a staged minimum change only takes effect in the game)."""
+    cached = getattr(doc, '_buried_allowance', None)
+    if cached is None:
+        import nhl27_leaguerules
+        rules = nhl27_leaguerules.read_rules(doc.inner)
+        minimum = rules.values[nhl27_leaguerules.MINIMUM.type] if rules else LEAGUE_MINIMUM
+        cached = doc._buried_allowance = minimum+BURIED_OVER_MINIMUM
+    return cached
+
+
+def contribution(team, owner, status, salary, contract_type, allowance=BURIED_ALLOWANCE):
     if status != 0 or owner < 0:
         return None
     if team == owner:
         return owner, salary
-    return owner, (max(0, salary-BURIED_ALLOWANCE) if contract_type == 0 else 0)
+    return owner, (max(0, salary-allowance) if contract_type == 0 else 0)
 
 
 def original_state(doc, offset):
@@ -82,9 +98,9 @@ def effective_state(doc, offset):
 
 
 def totals(doc, state, offsets=None):
-    result = {}
+    result, allowance = {}, buried_allowance(doc)
     for offset in (doc.players if offsets is None else offsets):
-        found = contribution(*state(doc, offset))
+        found = contribution(*state(doc, offset), allowance)
         if found:
             result[found[0]] = result.get(found[0], 0)+found[1]
     return result
@@ -206,8 +222,10 @@ def plan_payroll(doc, pending=None):
             raise ValueError(f'{doc.team_name(team)}: keine eindeutige gespeicherte NHL-Gehaltssumme.')
         index, old, at, core = stored[team]
         if team not in verified:
+            # Only the number gets German thousands dots (18.12.2026: replacing every comma broke the sentence
+            # and with it the English translation).
             raise ValueError(f'{doc.team_name(team)}: gespeicherte Kadersumme {old:,} passt nicht zur belegten '
-                             f'Berechnung. Änderung abgebrochen, nichts vorgemerkt.'.replace(',', '.'))
+                             .replace(',', '.')+'Berechnung. Änderung abgebrochen, nichts vorgemerkt.')
         delta = after.get(team, 0)-before.get(team, 0)
         if payroll_check(doc)[2] is not None:
             # In season: totals stay untouched. 13.11.2026 BeAGM7: writing them (fPnG with season factor, core

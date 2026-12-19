@@ -7,6 +7,19 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+### Fixed
+- **Edited attributes no longer fall back at the season changeover.** The game keeps two development limits per
+  attribute and clamps the rating between them at the end of the season. The editor moved only the first one; it now
+  moves both by the same difference, for skaters (both attribute groups) and goalies (own layout). Confirmed in the
+  game: a skater set to 99 and a goalie set to 69 keep their ratings over the changeover and after reloading.
+- Goalie **Poise** is written to the goalie's active rating. Before, the editor only changed one of its limits,
+  so the edit had no effect in the game.
+- Team payroll check: the allowance for players assigned elsewhere now follows the save's own minimum salary
+  instead of a fixed amount (a save with a raised minimum salary was rejected before).
+
+### Added
+- Attributes page: **− / +** next to every attribute (step 1) and next to every block name (whole block), limits 0–99.
+
 ## [1.1.3] – 2026-12-18
 
 ### Added

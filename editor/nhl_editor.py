@@ -926,6 +926,24 @@ class EditorApp(ExistingEditor):
                         else f'{len(changes)} Attribute angepasst. ')+'Änderungen vormerken und exportieren.')
         return True
 
+    def step_attributes(self,keys,delta):
+        """-/+ buttons (user 18.12.2026): shift the given attributes by delta, clamped to the field range 0–99.
+        Empty or invalid entries stay untouched; only the form changes, staging works as before."""
+        if not self.is_nhl27 or self.busy or self.current is None:return 0
+        changed=0
+        self.updating_ratings=True
+        try:
+            for key in keys:
+                field=NHL27_FIELD_MAP[key]
+                if not self.document.field_enabled(self.current,key):continue
+                text=self.variables[key].get().strip()
+                if not text.isascii() or not text.isdecimal():continue
+                value=min(field.maximum,max(field.minimum,int(text)+delta))
+                if value!=int(text):self.variables[key].set(str(value));changed+=1
+        finally:self.updating_ratings=False
+        self.recalculate_overall();self.forms.update_relevance()
+        return changed
+
     def reset_player(self):
         if not self.is_nhl27:
             return super().reset_player()

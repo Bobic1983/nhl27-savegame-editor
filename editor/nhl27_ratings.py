@@ -34,7 +34,7 @@ GOALIE_FIELDS = {
     'active_agility':('Beweglichkeit',0x1BF), 'active_faceoffs':('Pokecheck',0x220),
     'active_endurance':('Ausdauer',0x1C1), 'active_balance':('Alleingänge',0x21B),
     'active_offensive_awareness':('Abprallkontrolle',0x223), 'active_puck_control':('Erholung',0x224),
-    'active_poise':('Abgeklärtheit',0x1CE), 'active_passing':('Passen',0x1C4),
+    'active_poise':('Abgeklärtheit',0x1C5), 'active_passing':('Passen',0x1C4),
     'active_fighting_skill':('Winkel',0x221), 'active_hand_eye':('Puckspiel-Häufigkeit',0x222),
     'active_aggressiveness':('Aggressivität',0x1BE), 'active_defensive_awareness':('Belastbarkeit',0x1C0),
     'active_slap_shot_power':('Sicht',0x227), 'active_overall':('Gesamtstärke',0x1C3),

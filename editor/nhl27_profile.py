@@ -11,7 +11,7 @@ import zipfile
 from nhl_lz4 import decode_frame, decode_block, find_frames, patch_frame_decoded_same_size, Lz4Error, xxh32
 from nhl_lz4_exact import patch_frame_balanced_size, encode_block_dense, remember_dense, _DENSE_CACHE
 from probe_nhl25_field_1ca import validate_terminal_rules
-from nhl27_fields import FIELD_MAP, FIELDS, BIRTH_DAY_OFFSET, BIRTH_MONTH_OFFSET, POSITIONS, POSITION_GROUP, SKATER_BASE_OFFSETS, SHOWN_OVERALL_OFFSET, PRECISION_NAMES, potential_choices
+from nhl27_fields import FIELD_MAP, FIELDS, BIRTH_DAY_OFFSET, BIRTH_MONTH_OFFSET, POSITIONS, POSITION_GROUP, SKATER_BASE_OFFSETS, SKATER_LIMIT2_OFFSETS, GOALIE_LIMITS, SHOWN_OVERALL_OFFSET, PRECISION_NAMES, potential_choices
 from nhl27_ratings import GOALIE_FIELDS, calculate as calculate_overall
 from nhl27_teams import TEAMS,LEAGUES,save_team_names,team_filter_label
 from nhl27_team_records import read_team_records,encode_text,name_header,set_bits,AUDIO_BIT,AUDIO_WIDTH,CITY_AUDIO_BIT,CITY_AUDIO_WIDTH,STRIDE,ART_BIT,RENDER_ART_BIT,ART_WIDTH,game_logo_ids
@@ -602,11 +602,20 @@ class NHL27Document:
         return result
 
     def base_shifts(self):
-        """Base values moved by the same delta as each edited active skater attribute, so the game's own
-        bonus stays and a recalculation (trade, …) keeps the edit. Goalies: base layout unknown, untouched."""
+        """Both development limits (G1 = base value, G2) moved by the same delta as each edited active attribute,
+        so the game's own bonus stays and neither a recalculation (trade, …) nor the season end (clamp to
+        [min(G1,G2), max(G1,G2)]) undoes the edit. Skaters by key, goalies by active offset (GOALIE_LIMITS)."""
         result=[]
         for (offset,key),value in sorted(self.effective_pending().items()):
-            if offset<0 or key not in SKATER_BASE_OFFSETS or self.stream[offset+0x1AC]==4:
+            if offset<0 or not key.startswith('active_'):
+                continue
+            if self.stream[offset+0x1AC]==4:
+                limits=GOALIE_LIMITS.get(self.field_for(offset,key).offset)
+            elif key in SKATER_BASE_OFFSETS:
+                limits=(SKATER_BASE_OFFSETS[key],SKATER_LIMIT2_OFFSETS.get(key))
+            else:
+                limits=None
+            if not limits:
                 continue
             delta=value-self.original(offset,key)
             if key=='active_overall':
@@ -619,7 +628,7 @@ class NHL27Document:
                     delta=after_f-before_f
             if not delta:
                 continue
-            base=SKATER_BASE_OFFSETS[key];before=self.stream[offset+base]
+            base,limit=limits;before=self.stream[offset+base]
             after=max(0,min(99,before+delta))
             if key=='active_overall' and delta>0:
                 # Never lift the overall base above the new shown overall (stale stored overall above the
@@ -627,6 +636,12 @@ class NHL27Document:
                 after=max(before,min(after,value))
             if after!=before:
                 result.append(dict(offset=offset,key=key,base_offset=base,before=before,after=after))
+            if limit is not None:
+                # Second limit G2 moves by the same delta (19.12.2026), else the season end clamps the edit back.
+                before2=self.stream[offset+limit]
+                after2=max(0,min(99,before2+delta))
+                if after2!=before2:
+                    result.append(dict(offset=offset,key=key,base_offset=limit,before=before2,after=after2))
         return result
 
     def shown_overall_mirrors(self):
