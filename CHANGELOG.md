@@ -7,6 +7,8 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+## [1.1.4] – 2026-12-19
+
 ### Fixed
 - **Edited attributes no longer fall back at the season changeover.** The game keeps two development limits per
   attribute and clamps the rating between them at the end of the season. The editor moved only the first one; it now
@@ -92,7 +94,8 @@ First public version (German interface).
 - Safe export: new output folder, copy of the original pair, independent re-decoding and checksum checks,
   `verification.json` report.
 
-[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.4...HEAD
+[1.1.4]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.0...v1.1.1

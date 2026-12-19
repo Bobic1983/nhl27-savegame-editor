@@ -20,7 +20,7 @@ released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.1.3** (2026-12-18), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.3) with
+**1.1.4** (2026-12-19), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.4) with
 Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled, Pillow's license text included).
 
 ## Technical Architecture
@@ -72,7 +72,7 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 | Module | Status |
 |---|---|
 | Core load/export (`nhl27_profile`, `nhl_lz4*`, `tools/nhl_db_schema`) | stable, game-confirmed |
-| Player fields and ratings (`nhl27_fields`, `nhl27_forms`, `nhl27_ratings`) | stable, game-confirmed |
+| Player fields and ratings (`nhl27_fields`, `nhl27_forms`, `nhl27_ratings`) | stable, game-confirmed; both development limits moved with edits (1.1.4) |
 | Rosters (`nhl27_rosters`) | game-confirmed (load, simulate, draft) |
 | Payroll / salary limit (`nhl27_payroll`, `nhl27_league_ui`) | maximum-salary mode game-confirmed; percentage mode removed |
 | Salary rules (`nhl27_leaguerules`, `nhl27_rules_ui`) | game-confirmed; cap amount not editable |
@@ -89,6 +89,7 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 
 ## Recent Changes
 
+- 1.1.4 – edited attributes keep their values over the season changeover (skaters and goalies), goalie Poise fixed, −/+ buttons.
 - 1.1.3 – NHL salary rules, playoff stats, more nationalities, 10-stream saves, Pillow license in the download.
 - 1.1.2 – franchises with a standard NHL team open; strategies follow the controlled team.
 - 1.1.1 – strategies for the user's own franchise team; translation fixes.
@@ -108,8 +109,6 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 - Ages use the PC date; the game date in the save is not mapped.
 - Export can stop when a save has no free space and its INDEX carries span metadata of unknown meaning.
 - The game must be restarted between loading different saves, otherwise it carries over data from the previous one.
-- Edited attributes fall back at the season changeover (5 June): the game develops players from a source the editor does
-  not write yet. Values hold until then (also after trades). Writing the shown overall and the growth table did not change this.
 - Release ZIPs up to 1.1.2 do not include Pillow's license text (included from 1.1.3, see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)).
 
 ## Open Tasks
@@ -119,7 +118,6 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 - Remaining deviations of the calculated overall rating for some older records.
 - Name for nationality code 80.
 - Salary cap amount: stored in the save, but changing it crashes the game on the changeover day; not editable.
-- Attributes: find the source the game develops players from at the changeover.
 
 ## Paused Tasks
 
