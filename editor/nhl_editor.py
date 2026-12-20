@@ -1,6 +1,7 @@
 """Existing NHL25 editor plus NHL27 player/portrait view."""
 from pathlib import Path
 import json
+import re
 import queue
 import random
 import sys
@@ -197,6 +198,7 @@ class EditorApp(ExistingEditor):
         self.space_label.pack(side='left')
         self.team_page=TeamPage(self,root)
         self.league_page=LeaguePage(self,root)
+        self.restore_layout()
         self.set_busy(False)
         for key in ('player_type','position'):
             self.variables[key].trace_add('write',lambda *_:self.forms.update_relevance() if not self.updating_ratings else None)
@@ -321,6 +323,76 @@ class EditorApp(ExistingEditor):
                 if key != 'portrait_folder' and parent.is_dir() and parent != Path(parent.anchor):
                     return parent
         return None
+
+    # Window size/position and divider positions (user 20.12.2026): stored in settings.json on close, restored on start.
+    def layout_panes(self):
+        return {'players': self.player_body, 'teams': self.team_page.panes}
+
+    def restore_layout(self):
+        self._normal_geometry = None
+        self._panes_seen = set()
+        layout = self.read_settings().get('layout')
+        layout = layout if isinstance(layout, dict) else {}
+        geometry = layout.get('geometry')
+        match = re.fullmatch(r'(\d+)x(\d+)\+(-?\d+)\+(-?\d+)', geometry) if isinstance(geometry, str) else None
+        if match:
+            width, height, x, y = map(int, match.groups())
+            left, top, screen_w, screen_h = self.desktop_area()
+            width, height = min(width, screen_w), min(height, screen_h)
+            # Keep the title bar reachable if a monitor was removed since the last start.
+            x = min(max(x, left), left + max(0, screen_w - 200))
+            y = min(max(y, top), top + max(0, screen_h - 100))
+            self._normal_geometry = f'{width}x{height}+{x}+{y}'
+            self.root.geometry(self._normal_geometry)
+        if layout.get('zoomed') is True:
+            self.root.after(50, lambda: self.root.state('zoomed'))
+        self.root.bind('<Configure>', self.track_geometry, add='+')
+        sashes = layout.get('sashes') if isinstance(layout.get('sashes'), dict) else {}
+        for key, panes in self.layout_panes().items():
+            def mapped(_event, key=key, panes=panes):
+                if key in self._panes_seen:
+                    return
+                self._panes_seen.add(key)
+                position = sashes.get(key)
+                if isinstance(position, int) and position > 0:
+                    # After the window got its final size; a position beyond the width is clamped by Tk.
+                    self.root.after(120, lambda: panes.sashpos(0, position))
+            panes.bind('<Map>', mapped, add='+')
+
+    def desktop_area(self):
+        """Whole desktop over all monitors (x, y, width, height), so a window on a second monitor stays there."""
+        if sys.platform == 'win32':
+            try:
+                import ctypes
+                metric = ctypes.windll.user32.GetSystemMetrics
+                area = metric(76), metric(77), metric(78), metric(79)  # SM_X/Y/CX/CYVIRTUALSCREEN
+                if area[2] > 0 and area[3] > 0:
+                    return area
+            except (AttributeError, OSError):
+                pass
+        return 0, 0, self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+
+    def track_geometry(self, event):
+        if event.widget is self.root and self.root.state() == 'normal':
+            self._normal_geometry = self.root.geometry()
+
+    def save_layout(self):
+        data = self.read_settings()
+        old = data.get('layout') if isinstance(data.get('layout'), dict) else {}
+        sashes = dict(old.get('sashes') or {})
+        for key, panes in self.layout_panes().items():
+            if key in self._panes_seen:  # never shown this session -> keep the stored position
+                try:
+                    sashes[key] = int(panes.sashpos(0))
+                except tk.TclError:
+                    pass
+        layout = {'zoomed': self.root.state() == 'zoomed', 'sashes': sashes,
+                  'geometry': self._normal_geometry or old.get('geometry') or self.root.geometry()}
+        data['layout'] = layout
+        try:
+            self.SETTINGS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
+        except OSError:
+            pass  # Convenience only.
 
     def remember_setting(self, key, folder):
         data = self.read_settings()
@@ -1031,6 +1103,7 @@ class EditorApp(ExistingEditor):
             dirty = dirty or (self.birthday_baseline is not None and self.birthday.get() != self.birthday_baseline)
             if dirty and not self.stage():
                 return
+        self.save_layout()
         return super().close()
 
 

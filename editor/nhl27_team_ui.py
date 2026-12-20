@@ -18,7 +18,7 @@ class TeamPage:
     def __init__(self,app,parent):
         self.app=app;self.current=None;self.baseline=None;self.updating=False
         self.frame=ttk.Frame(parent,padding=(18,0,18,8))
-        panes=ttk.Panedwindow(self.frame,orient='horizontal');panes.pack(fill='both',expand=True)
+        panes=ttk.Panedwindow(self.frame,orient='horizontal');panes.pack(fill='both',expand=True);self.panes=panes
         left=ttk.Frame(panes,padding=(0,0,12,0));right=ttk.Frame(panes)
         panes.add(left,weight=1);panes.add(right,weight=4)
         ttk.Label(left,text='MANNSCHAFTEN',font=('Bahnschrift',11,'bold')).pack(anchor='w')

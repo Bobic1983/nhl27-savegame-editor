@@ -7,6 +7,11 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+### Added
+- **The window remembers its layout.** Size, position, maximised state and the dividers on the player and team
+  pages are saved in `editor/settings.json` when the editor closes and restored on the next start. A window on a
+  monitor that is no longer connected is moved back onto the desktop.
+
 ## [1.1.4] – 2026-12-19
 
 ### Fixed
