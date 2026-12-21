@@ -20,7 +20,7 @@ released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.1.4** (2026-12-19), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.4) with
+**1.1.5** (2026-12-21), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.5) with
 Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled, Pillow's license text included).
 
 ## Technical Architecture
@@ -72,7 +72,7 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 | Module | Status |
 |---|---|
 | Core load/export (`nhl27_profile`, `nhl_lz4*`, `tools/nhl_db_schema`) | stable, game-confirmed |
-| Player fields and ratings (`nhl27_fields`, `nhl27_forms`, `nhl27_ratings`) | stable, game-confirmed; both development limits moved with edits (1.1.4) |
+| Player fields and ratings (`nhl27_fields`, `nhl27_forms`, `nhl27_ratings`) | stable, game-confirmed; first limit moved, second limit set to the typed value (1.1.5) |
 | Rosters (`nhl27_rosters`) | game-confirmed (load, simulate, draft) |
 | Payroll / salary limit (`nhl27_payroll`, `nhl27_league_ui`) | maximum-salary mode game-confirmed; percentage mode removed |
 | Salary rules (`nhl27_leaguerules`, `nhl27_rules_ui`) | game-confirmed; cap amount not editable |
@@ -90,6 +90,7 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 ## Recent Changes
 
 - 1.1.4 – edited attributes keep their values over the season changeover (skaters and goalies), goalie Poise fixed, −/+ buttons.
+- 1.1.5 – edited attributes of drafted talents hold over the pre-season, coaches in off-season saves, window layout remembered.
 - 1.1.3 – NHL salary rules, playoff stats, more nationalities, 10-stream saves, Pillow license in the download.
 - 1.1.2 – franchises with a standard NHL team open; strategies follow the controlled team.
 - 1.1.1 – strategies for the user's own franchise team; translation fixes.

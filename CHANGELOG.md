@@ -7,6 +7,8 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+## [1.1.5] – 2026-12-21
+
 ### Fixed
 - **Edited attributes of drafted talents no longer fall back in the pre-season.** By the pre-season the game sets each
   shown attribute to its second development limit. Talents that come with the game kept their database values there,
@@ -107,7 +109,8 @@ First public version (German interface).
 - Safe export: new output folder, copy of the original pair, independent re-decoding and checksum checks,
   `verification.json` report.
 
-[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.4...HEAD
+[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.5...HEAD
+[1.1.5]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.1...v1.1.2
