@@ -192,10 +192,12 @@ def _scouts(stream, first, count):
 
 def read_staff(stream):
     """Coaches and scouts; an empty part when its table is missing or ambiguous.
-    Coach tables hold four rows per team (NHL and AHL), so only multiples of four are searched."""
-    people = [rows for first, count in _tables(stream, COACH_STRIDE, 1024, 4)
+    In the season the coach tables hold four rows per team (260); in the off-season vacant posts are dropped
+    (user save 08.07.2027: 230 rows), so every count is searched. Rows are validated and both tables must hold
+    the same ids, which rules out chance matches (21.12.2026)."""
+    people = [rows for first, count in _tables(stream, COACH_STRIDE, 1024)
               if (rows := _coach_people(stream, first, count))]
-    skills = [rows for first, count in _tables(stream, SKILL_STRIDE, 1024, 4)
+    skills = [rows for first, count in _tables(stream, SKILL_STRIDE, 1024)
               if (rows := _coach_skills(stream, first, count))]
     pairs = [(p, s) for p in people for s in skills if p.keys() == s.keys()]
     coaches = {}

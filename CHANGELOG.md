@@ -7,6 +7,14 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+### Fixed
+- **Edited attributes of drafted talents no longer fall back in the pre-season.** By the pre-season the game sets each
+  shown attribute to its second development limit. Talents that come with the game kept their database values there,
+  so edits to them were lost. The editor now writes the typed value into that limit (the first limit still moves by the
+  difference). The planned development of an edited attribute for the running season is dropped. Confirmed in the game.
+- **Coaches were missing in off-season saves.** Vacant coaching posts shrink the coach table (for example 230 instead
+  of 260 rows); the editor now finds it with any number of rows.
+
 ### Added
 - **The window remembers its layout.** Size, position, maximised state and the dividers on the player and team
   pages are saved in `editor/settings.json` when the editor closes and restored on the next start. A window on a

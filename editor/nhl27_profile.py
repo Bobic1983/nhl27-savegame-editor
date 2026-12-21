@@ -602,9 +602,10 @@ class NHL27Document:
         return result
 
     def base_shifts(self):
-        """Both development limits (G1 = base value, G2) moved by the same delta as each edited active attribute,
-        so the game's own bonus stays and neither a recalculation (trade, …) nor the season end (clamp to
-        [min(G1,G2), max(G1,G2)]) undoes the edit. Skaters by key, goalies by active offset (GOALIE_LIMITS)."""
+        """G1 (base value) moved by the same delta as each edited active attribute, so the game's own bonus stays and a
+        recalculation (trade, …) does not undo the edit; G2 set to the typed value, because the game sets the shown
+        value to G2 by the pre-season and clamps to [min(G1,G2), max(G1,G2)] at season end (21.12.2026).
+        Skaters by key, goalies by active offset (GOALIE_LIMITS)."""
         result=[]
         for (offset,key),value in sorted(self.effective_pending().items()):
             if offset<0 or not key.startswith('active_'):
@@ -637,9 +638,12 @@ class NHL27Document:
             if after!=before:
                 result.append(dict(offset=offset,key=key,base_offset=base,before=before,after=after))
             if limit is not None:
-                # Second limit G2 moves by the same delta (19.12.2026), else the season end clamps the edit back.
                 before2=self.stream[offset+limit]
-                after2=max(0,min(99,before2+delta))
+                # G2 takes the typed value itself (user decision 21.12.2026): by the pre-season the game sets the
+                # shown value to G2 (user save BeAGM9: 75/75 attributes of DuPont, Harper, Joseph = G2). Stock
+                # talents edited after the database load kept DATABASE values in G2, so moving G2 by the delta
+                # (19.12.2026) left Joseph far off. The planned development of an edited attribute is dropped.
+                after2=max(0,min(99,value))
                 if after2!=before2:
                     result.append(dict(offset=offset,key=key,base_offset=limit,before=before2,after=after2))
         return result
