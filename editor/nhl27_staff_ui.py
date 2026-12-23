@@ -15,7 +15,8 @@ def money(value):
     return f'{value:,}'.replace(',', '.')
 
 
-COACH_COLUMNS = [('name', 'Coach', 170), ('team', 'Team', 150), ('role', 'Rolle', 120), ('grade', 'Gesamt', 65),
+COACH_COLUMNS = [('name', 'Coach', 170), ('team', 'Team', 150), ('role', 'Rolle', 120), ('focus', 'Schwerpunkt', 95),
+                 ('grade', 'Gesamt', 65),
                  ('age', 'Alter', 50), ('years', 'Jahre', 50), ('salary', 'Gehalt ($)', 95)] + [
                 (f'skill.{k}', staff_mod.SKILL_LABELS[k], 95) for k in staff_mod.SKILLS]
 SCOUT_COLUMNS = [('name', 'Scout', 170), ('type', 'Typ', 80), ('age', 'Alter', 50), ('years', 'Jahre', 50),
@@ -36,7 +37,7 @@ class StaffSection:
         self.team = None
         self.cell_editor = None
         self.frame = ttk.Frame(parent, padding=(10, 10, 10, 4))
-        ttk.Label(self.frame, text='Doppelklick auf Gesamt, Alter, Jahre, Gehalt oder Fähigkeit ändert den Wert (Werte wie '
+        ttk.Label(self.frame, text='Doppelklick auf Schwerpunkt, Gesamt, Alter, Jahre, Gehalt oder Fähigkeit ändert den Wert (Werte wie '
                   'im Spiel angezeigt, Fähigkeiten in EP). Gehalt, Coach-Fähigkeiten und Scout-Gesamtnote sind im Spiel '
                   'bestätigt (Proben M1–M4). Doppelklick auf einen Coach-Namen benennt um; Doppelklick auf Scout-Name oder '
                   'Region öffnet die Scout-Karte (Name, Region, Regionskenntnis, Bewertungsfähigkeiten). Alter, Jahre, Namen '
@@ -121,6 +122,7 @@ class StaffSection:
             return text + (' *' if self.marked('coach', coach.id, field) else '')
         grade = self.value('coach', coach.id, 'grade')
         values = [self.name_text('coach', coach), self.doc.team_name(coach.team), staff_mod.ROLES.get(coach.role, '?'),
+                  cell('focus', staff_mod.shown_text('coach', 'focus', self.value('coach', coach.id, 'focus'))),
                   cell('grade', f"{staff_mod.GRADE_LETTERS.get(grade, '?')} ({grade})"),
                   cell('age', str(self.value('coach', coach.id, 'age'))),
                   cell('years', str(self.value('coach', coach.id, 'years'))),
@@ -169,12 +171,15 @@ class StaffSection:
             return
         allowed = staff_mod.COACH_FIELDS if kind == 'coach' else staff_mod.SCOUT_FIELDS
         if field not in allowed:
-            self.app.status.set('Bearbeitbar sind Name, Gesamtnote, Alter, Vertragsjahre, Gehalt und Fähigkeiten (Coaches) bzw. '
+            self.app.status.set('Bearbeitbar sind Name, Schwerpunkt, Gesamtnote, Alter, Vertragsjahre, Gehalt und Fähigkeiten (Coaches) bzw. '
                                 'Gesamtnote und Scout-Karte (Scouts).')
             return
         number = int(row[1:])
         self.close_editor()
         x, y, width, height = tree.bbox(row, column)
+        if field == 'focus':
+            self.edit_focus(tree, number, x, y, width, height)
+            return
         text = tk.StringVar(value=str(self.value(kind, number, field)))
         editor = ttk.Entry(tree, textvariable=text)
         editor.place(x=x, y=y, width=max(width, 90), height=height)
@@ -195,6 +200,37 @@ class StaffSection:
         editor.bind('<Escape>', lambda _: finish(False))
         editor.bind('<FocusOut>', lambda _: finish(True))
         self.cell_editor = editor
+
+    def edit_focus(self, tree, number, x, y, width, height):
+        """Training focus: pick one of the five game values (probe TR1 game-confirmed for free coaches, 21.12.2026)."""
+        current = self.value('coach', number, 'focus')
+        choice = tk.StringVar(value=staff_mod.FOCUS.get(current, ''))
+        editor = ttk.Combobox(tree, textvariable=choice, values=list(staff_mod.FOCUS.values()), state='readonly')
+        editor.place(x=x, y=y, width=max(width, 120), height=height)
+        editor.focus_set()
+        done = {'closed': False}
+
+        def finish(commit):
+            if done['closed']:
+                return
+            done['closed'] = True
+            self.close_editor()
+            value = next((k for k, v in staff_mod.FOCUS.items() if v == choice.get()), None)
+            if commit and value is not None and value != current:
+                try:
+                    self.doc.stage_staff('coach', number, {'focus': value})
+                except ValueError as error:
+                    messagebox.showerror('Wert prüfen', str(error), parent=self.app.root)
+                    return
+                self.show(self.team)
+                self.app.refresh_review()
+                self.app.status.set('Trainingsschwerpunkt vorgemerkt (im Spiel bestätigt, Probe TR2). Der Paar-Export übernimmt ihn.')
+            tree.focus_set()
+        editor.bind('<<ComboboxSelected>>', lambda _: finish(True))
+        editor.bind('<Escape>', lambda _: finish(False))
+        editor.bind('<Return>', lambda _: finish(True))
+        self.cell_editor = editor
+        editor.after(50, lambda: editor.event_generate('<Button-1>'))
 
     def commit(self, kind, number, field, text):
         text = text.strip().replace('.', '')

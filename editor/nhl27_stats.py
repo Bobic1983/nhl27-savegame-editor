@@ -15,8 +15,12 @@ from functools import lru_cache
 STATS_FRAME = 0
 SKATER_SIZE, GOALIE_SIZE = 52, 48
 # 4 = playoffs (14.12.2026: BeAGM0 after playoff game 1, six players column by column against in-game screens).
-GAME_TYPES = {0: 'Saison', 4: 'Playoffs', 9: 'Vorbereitung'}
-PLAYOFFS = 4
+# 4..7 = playoff rounds 1..4 (23.12.2026, user saves with finished playoffs: NHL goalies 32/16/8/4 lines per type, i.e.
+# half of the teams drop out per round). One line per player, team and round; before this the whole block was rejected.
+GAME_TYPES = {0: 'Saison', 4: 'Playoffs Runde 1', 5: 'Playoffs Runde 2', 6: 'Playoffs Runde 3',
+              7: 'Playoffs Finale', 9: 'Vorbereitung'}
+PLAYOFFS = 4        # first round
+PLAYOFF_TYPES = (4, 5, 6, 7)
 LEAGUES = {0: 'NHL', 1: 'AHL'}
 # 46401 = 16.01.2027 in the save (in-game injury report); i.e. Excel serial - 2.
 DAY_ZERO = date(2027, 1, 16) - timedelta(days=46401)
@@ -89,7 +93,7 @@ def _goalie_playoff(e):
 
 def locked_reason(line):
     """Why a stat line cannot be edited, or None."""
-    if line.goalie and line.game_type == PLAYOFFS:
+    if line.goalie and line.game_type in PLAYOFF_TYPES:
         return 'Torhüter-Playoffzeilen: nur Anzeige (Zuordnung belegt, Bearbeiten noch nicht im Spiel geprüft).'
     return None
 
@@ -358,7 +362,7 @@ def parse_stat_lines(decoded):
             for _ in range(count):
                 e = decoded[at:at+size]
                 pid, team, year = struct.unpack_from('<HHH', e)
-                if not 1900 < year < 2200 or (e[6] == PLAYOFFS) != playoffs:
+                if not 1900 < year < 2200 or (e[6] in PLAYOFF_TYPES) != playoffs:
                     raise ValueError('Statistikbereich unbekannt aufgebaut.')
                 decode = (_goalie_playoff if playoffs else _goalie) if goalie else _skater
                 lines.append(StatLine(pid, team, year, e[6], e[7], goalie, decode(e), index, at))
@@ -393,6 +397,18 @@ def add_up(lines, goalie):
             if isinstance(value, int):
                 total[key] = total.get(key, 0) + value
     return derive(total, goalie) if total else None
+
+
+def merge_rounds(lines):
+    """Playoff lines of one player added up per season, league and team (the game stores one line per round).
+    [(year, league, team, derived values)]; a value unknown in one round stays unknown."""
+    merged = {}
+    for line in lines:
+        total = merged.setdefault((line.year, line.league, line.team, line.goalie), {})
+        for key, value in line.values.items():
+            old = total.get(key, 0)
+            total[key] = None if value is None or old is None else old + value
+    return [(year, league, team, derive(total, goalie)) for (year, league, team, goalie), total in merged.items()]
 
 
 class PlayerStats:

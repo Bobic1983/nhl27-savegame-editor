@@ -3,7 +3,7 @@
 A Windows editor for **NHL 27 Franchise Mode** save files. Change players, rosters, contracts,
 created teams and a few league-wide settings, then load the edited save in the game.
 
-**Current version:** [1.1.5](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
+**Current version:** [1.1.6](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
 [Technical documentation](docs/TECHNICAL.md)
 
 > [!WARNING]
@@ -35,8 +35,8 @@ the top switches it (takes effect after a restart).
 
 | Area | Examples |
 |---|---|
-| Players | name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand, all ratings, potential, contract and salary, portrait, injuries, season stats |
-| Teams | move players between NHL team and farm team, budget and arena facilities, staff (coaches and scouts), team strategies, name, city, nickname, commentator name and crest of **created** teams |
+| Players | name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand, all ratings, potential, contract and salary, portrait, commentary name, injuries, season stats |
+| Teams | move players between NHL team and farm team, budget and arena facilities, staff (coaches with training focus, scouts), team strategies, name, city, nickname, commentator name and crest of **created** teams |
 | League | salary limit for all players or one team, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix (faces, nations, birthplaces), injury list, draft order |
 
 Changes are collected first and only written when you press **Save**. You can also save the list of pending
@@ -60,7 +60,8 @@ The game fills every draft class with generated players: no face, no birthplace,
 does not fit the name at all. **Make rookies believable** fixes that in one go:
 
 - gives the best prospects a portrait the game ships but nobody in your save uses (same nation where possible),
-- corrects clearly wrong nations and fills in a real birthplace from that country,
+- corrects clearly wrong nations in the whole draft class (for example English names from Denmark or Poland) and
+  fills in a real birthplace from that country,
 - optionally also gives a face to the draft prospects that came with the game but have no picture.
 
 You see a preview first, can reroll it, and nothing is written until you save.
@@ -140,7 +141,7 @@ usual community tools for NHL 27 and place them like this inside the editor fold
 
 - `portraits/png/<portrait id>.png` – player portraits
 - `teamlogos/png/t<logo no.>.png` – team crests
-- `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_game-meta.xml` – the game database (needed for draft order and strategies)
+- `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_game-meta.xml` – the game database (needed for draft order, strategies and ages by game date)
 
 `portraits/catalog.csv` in this repository only lists portrait IDs and file hashes, no images.
 
@@ -153,7 +154,8 @@ usual community tools for NHL 27 and place them like this inside the editor fold
 - Strategy changes for a **standard NHL team** (not a created team) are not yet confirmed in the game.
 - After reordering draft picks, the order is shown in the game; a complete draft has not been tested yet.
 - In the English interface numbers still use German formatting (`3.190`), and a few buttons may be cut off.
-- Ages are calculated from your PC's date, not from the game date.
+- Ages follow the in-game date only with the optional game database; without it your PC's date is used.
+- The commentary name list is complete, but not every name has been checked for being spoken in the game.
 - A very full save may not have room for the changes. The editor then stops and writes nothing.
 
 More: [Known issues](PROJECT_STATUS.md#known-issues).

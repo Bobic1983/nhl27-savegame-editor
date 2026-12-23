@@ -62,11 +62,13 @@ Exports keep the game's native block split (every block except the last is 64 Ki
 | `nhl27_league_ui.py` | League page: salary limit with preview |
 | `nhl27_leaguerules.py`, `nhl27_rules_ui.py` | NHL salary rules (table `leaguestates`): floor, maximum, minimum, rookie maximum, cap on/off |
 | `nhl27_growth.py` | Player growth rows in the core frame, written with attribute edits |
-| `nhl27_staff.py`, `nhl27_staff_ui.py` | Coaches and scouts (salary, skills, scout grade) |
+| `nhl27_staff.py`, `nhl27_staff_ui.py` | Coaches and scouts (salary, skills, training focus, scout grade) |
 | `nhl27_strategy.py`, `nhl27_strategy_ui.py` | Team strategies (table `leagueteamstrategies`), named tactics, controlled-team detection |
 | `nhl27_draft.py`, `nhl27_draft_ui.py` | Draft order after the lottery (table `leaguedraftpick`) |
 | `nhl27_rookies.py`, `nhl27_rookie_ui.py`, `nhl27_rookie_portraits.json` | "Make rookies believable": portraits, nations, birthplaces for generated draft prospects |
-| `nhl27_stats.py`, `nhl27_stats_ui.py` | Season stats (editable), playoff stats and career stats (display), injuries and healing |
+| `nhl27_stats.py`, `nhl27_stats_ui.py` | Season stats (editable), playoff stats (one line per round, game types 4–7) and career stats (display), injuries and healing |
+| `nhl27_commentary.py`, `nhl27_commentary_names.csv` | Commentary names of players (id and name), type-ahead in the selection field |
+| `nhl27_gamedate.py` | Approximate in-game date from the newest transaction or league message (needs the metadata file) |
 | `nhl27_pending.py` | Saves staged changes to a file and applies them again (matched by ids and names, never by offset) |
 | `nhl27_schema.py` | Reads table and column names from the game's metadata file (read-only) |
 | `nhl27_i18n.py`, `nhl27_lang_en.py` | Display language German/English |
@@ -146,15 +148,16 @@ If writing fails half-way, the files created so far are removed again.
 | Area | Fields | Confirmed in the game |
 |---|---|---|
 | Player bio | first/last name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand | birthplace, height/weight/hand confirmed; nationality codes checked against the flag in the game |
-| Player ratings | all attributes, potential, potential accuracy, base values, shown overall, growth row | yes until the season changeover (values kept after trades, coach lines up by attributes); at the changeover (5 June) they fall back |
+| Player ratings | all attributes, potential, potential accuracy, base values, shown overall, growth row | yes, including season changeover (since 1.1.4) and pre-season (since 1.1.5) |
 | Contract | salary, years, status | salary yes; league-wide max salary yes |
 | Portrait | portrait id and enabled flag | yes |
+| Commentary name | name id from the game's list | field yes; not every name checked for being spoken |
 | Injuries | heal (the game's own healing) | yes |
 | Season stats | skater and goalie season lines (goalie games, wins, losses, OTL locked); playoff lines display only | **no** |
 | Career stats | display only | – |
 | Rosters | NHL team ↔ farm team, player rights | yes (load, simulate, draft) |
 | Facilities | budget, condition, levels (not team store) | yes |
-| Staff | coach salary and skills, scout salary and grade | yes |
+| Staff | coach salary, skills and training focus, scout salary and grade | yes |
 | Created teams | name, city, nickname, commentator name, crest | yes for tested names and crests |
 | Strategies | all strategy pages, named tactics | yes for a created team; **not yet** for a standard NHL team |
 | Draft order | pick order of a round after the lottery | order shown in the game; full draft not yet tested |
@@ -169,12 +172,12 @@ Local checks (decoding, checksums, re-import) are not counted as game confirmati
 
 ### Automated
 
-- About 30 `unittest` modules (194 tests) live in the maintainer's private workspace, not in this repository,
+- More than 30 `unittest` modules (210 tests) live in the maintainer's private workspace, not in this repository,
   because most of them need real save files that are not published.
 - They cover: frame layouts (8/10/11 streams), salary rules, growth table, LZ4 repacking and export space, CRC repair, roster moves, payroll,
   staff, strategies, draft, rookies, stats, pending-change files, overall calculation, filters, crests, portraits,
   startup layout, the English interface (byte-identical saves in both languages) and franchises with a standard team.
-- Last full run (2026-12-18, before release 1.1.3): 194 tests, all passed.
+- Last full run (2026-12-23, before release 1.1.6): 210 tests, all passed.
 
 ### Manual
 

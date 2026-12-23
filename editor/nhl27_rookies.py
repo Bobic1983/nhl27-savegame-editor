@@ -3,6 +3,7 @@
 For one draft class the editor ranks all players (drafted: round/pick, otherwise potential/overall)
 and changes only game-generated players inside the chosen top ranks:
   * nationality, when the name clearly belongs to another country (the name itself is kept),
+  * nations for which the game has no names of its own (it takes English ones) -> Canada/USA, unless the name fits,
   * surplus of small eastern nations (Belarus, Ukraine, Latvia, Lithuania, Estonia) -> mostly Russia,
   * an empty birthplace -> a real birthplace of that country taken from the loaded save,
   * a portrait from the game's own young prospect portraits that no player in the save uses.
@@ -16,6 +17,7 @@ of the loaded save, no invented names.
 import csv, json, math, random, unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +32,11 @@ AI_GROUPS = {'nordamerika': {0, 14}, 'skandinavien': {69, 68, 66}, 'finnland_bal
 CANADA, USA, RUSSIA = 0, 14, 76
 # Small eastern nations the generator over-produces, with a realistic maximum per class.
 EAST_CAPS = {74: 2, 70: 2, 77: 1, 75: 1, 71: 1}   # Latvia, Belarus, Ukraine, Lithuania, Estonia
+# Nations with fitting names of their own in the game's generator, plus English-speaking ones. For every other nation the
+# game takes English names (23.12.2026, class of 2028 in the user's save: Rodney Nolan/Denmark, Eric Guerra/Poland,
+# Wes Desantis/Croatia). Such names are often unknown to the name model, so no other nation is "clearly likely".
+OWN_NAMES = {CANADA, USA, RUSSIA, 67, 69, 82, 95, 85, 83, 90, 93, 98, 111, *EAST_CAPS}
+OWN_SUPPORT = 0.6     # the name must speak for the nation (with its name group) at least this clearly to keep it
 MIN_REAL = 5          # nations with fewer real players are too sparse for a name model
 DENSE = 30            # nations with at least this many real players have reliable name statistics
 # Change only if the current nation (with its name group) is unlikely AND another group is clearly likely.
@@ -47,8 +54,20 @@ def norm(text):
     return ''.join(c for c in text if not unicodedata.combining(c)).upper().strip()
 
 
+@lru_cache(maxsize=1)
+def portrait_owners():
+    """Game prospect portrait -> normalised name of the real player it belongs to."""
+    return {entry['portrait']: (norm(entry['first']), norm(entry['last'])) for entry in load_pool()}
+
+
 def is_generated(values, portrait_id, catalog):
-    return not values['birthplace'].strip() and portrait_id not in catalog
+    """Empty birthplace and no game image of their own. A prospect portrait of somebody else was given by this editor
+    (portrait ranks deeper than the nation ranks); such players still need nation and birthplace (23.12.2026)."""
+    if values['birthplace'].strip():
+        return False
+    owner = portrait_owners().get(portrait_id)
+    return portrait_id not in catalog or (
+        owner is not None and owner != (norm(values['first_name']), norm(values['last_name'])))
 
 
 def is_premade_without_image(values, portrait_id, catalog):
@@ -138,6 +157,20 @@ def implausible(model, first, last, nation):
     return best if current < low and other > high else None
 
 
+def borrowed_name(model, first, last, nation, surnames):
+    """Canada or USA for a generated player whose nation has no names of its own in the game and whose name does not
+    speak for that nation either; None if the nation may stay. surnames: nation -> surnames of real players."""
+    if nation in OWN_NAMES or not {CANADA, USA} & set(model.nations):
+        return None
+    group = name_group(nation)
+    if any(norm(last) in surnames.get(n, ()) for n in group - OWN_NAMES):
+        return None
+    chance = model.posterior(first, last)
+    if sum(chance.get(n, 0.0) for n in group) >= OWN_SUPPORT:
+        return None
+    return max({CANADA, USA} & set(model.nations), key=lambda n: chance[n])
+
+
 @dataclass
 class Proposal:
     offset: int
@@ -202,7 +235,7 @@ def plan(doc, year, portraits=33, names=100, seed=0, catalog=None, pool=None, pr
     a free portrait inside the portrait ranks; their name, nation and birthplace stay unchanged."""
     catalog = load_catalog() if catalog is None else catalog
     pool = load_pool() if pool is None else pool
-    real, birthplaces = [], defaultdict(Counter)
+    real, birthplaces, surnames = [], defaultdict(Counter), defaultdict(set)
     used_portraits, names_in_save = set(), set()
     for offset, player in doc.players.items():
         values = doc.values(offset)
@@ -212,6 +245,7 @@ def plan(doc, year, portraits=33, names=100, seed=0, catalog=None, pool=None, pr
         if place and not place.startswith('$'):
             real.append((values['first_name'], values['last_name'], values['nationality']))
             birthplaces[values['nationality']][place.upper()] += 1
+            surnames[values['nationality']].add(norm(values['last_name']))
     model = NameModel(real)
     ranking = class_ranking(doc, year)
     top = ranking[:max(portraits, names)]
@@ -238,6 +272,8 @@ def plan(doc, year, portraits=33, names=100, seed=0, catalog=None, pool=None, pr
             scores = model.scores(values['first_name'], values['last_name'])
             target = implausible(model, values['first_name'], values['last_name'], nation)
             why = 'Name passt nicht zur Nation'
+            if target is None:
+                target = borrowed_name(model, values['first_name'], values['last_name'], nation, surnames)
             if target is None and nation in EAST_CAPS and nations_now[nation] > EAST_CAPS[nation]:
                 options = [n for n in model.nations if n not in EAST_CAPS]
                 pick = max(options, key=lambda n: scores[n]+model.prior[n])
@@ -280,13 +316,16 @@ def plan(doc, year, portraits=33, names=100, seed=0, catalog=None, pool=None, pr
     ai_pool = load_ai_pool() if ai_pool is None else ai_pool
     ai_ids = {pid for pid, _ in ai_pool}
     ai_free = [(pid, group) for pid, group in ai_pool if pid not in used_portraits]
+    # Mixed over all series; in pool order everybody got a face of the first series (user, 23.12.2026). Own generator, so
+    # the nation and birthplace draws above do not depend on the pool.
+    random.Random(f'{year}:{seed}:faces').shuffle(ai_free)
     for proposal in proposals:
         nation = getattr(proposal, 'nation_for_portrait', None)
         if nation is None:
             continue
         values = doc.values(proposal.offset)
-        if values['portrait_id'] in ai_ids and values['portrait_flag'] == 1:
-            continue   # already wears a mod face
+        if values['portrait_flag'] == 1 and (values['portrait_id'] in ai_ids or values['portrait_id'] in catalog):
+            continue   # already has a mod face or a game portrait
         # Generated (invented) players get a mod face of their nation group first. Real prospects never do.
         if not getattr(proposal, 'premade', False):
             group = ai_group(nation)

@@ -25,7 +25,7 @@ class RookiePage:
         self.year_box.grid(row=0, column=1, sticky='w', padx=(10, 0))
         self.year_box.bind('<<ComboboxSelected>>', lambda _: self.invalidate())
         self.portraits = tk.StringVar(value='33')
-        self.names = tk.StringVar(value='100')
+        self.names = tk.StringVar(value='600')   # whole class; 100 left the odd nations behind it (user, 23.12.2026)
         for row, (variable, title) in enumerate([(self.portraits, 'Porträts für die besten'),
                                                  (self.names, 'Nation und Geburtsort prüfen für die besten')], 1):
             ttk.Label(options, text=title).grid(row=row, column=0, sticky='w', pady=(4, 0))
@@ -78,7 +78,8 @@ class RookiePage:
             'Echte und selbst erstellte Spieler bleiben unverändert. Mit der Option „mitgelieferte Talente“ bekommen '
             'vom Spiel mitgelieferte Draft-Talente ohne Spielbild nur ein freies Porträt (Name, Nation, Geburtsort '
             'bleiben; noch nicht spielbestätigt). Namen bleiben, die Nation wird nur bei klar '
-            'unpassendem Namen oder zu vielen Spielern aus kleinen osteuropäischen Nationen angepasst. '
+            'unpassendem Namen, bei englischen Namen aus Nationen ohne eigene Namensliste (z. B. Dänemark, Polen) oder '
+            'zu vielen Spielern aus kleinen osteuropäischen Nationen angepasst. '
             'Geburtsorte stammen von echten Spielern derselben Nation im Spielstand. Porträts kommen aus den jungen '
             'Prospect-Porträts des Spiels, die im Spielstand niemand verwendet, möglichst aus derselben Nation. '
             'Porträtzuweisung und Geburtsort sind spielbestätigt; die automatische Kombination noch nicht.')

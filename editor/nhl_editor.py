@@ -651,7 +651,8 @@ class EditorApp(ExistingEditor):
 
     @staticmethod
     def player_age(values, today=None):
-        # Age on the computer's date; the in-game date is not mapped in the save yet.
+        # Age on the save's approximate game date (newest event, nhl27_gamedate, 21.12.2026); the computer's
+        # date only when the save has none.
         from datetime import date
         today = today or date.today()
         born = (values['birth_month'], values['birth_day'])
@@ -665,7 +666,7 @@ class EditorApp(ExistingEditor):
         position=NHL27_FIELD_MAP['position'].choices.get(values['position'],f"Unbekannt [{values['position']}]")
         marker=' *' if any(record==offset for record,key in doc.pending) else ''
         found=(self.portrait_folder/f'{p.portrait_id}.png').is_file()
-        return (p.full_name+marker,nation,values['active_overall'],self.player_age(values),position,doc.team_name(team),doc.team_name(pro),
+        return (p.full_name+marker,nation,values['active_overall'],self.player_age(values,doc.game_date),position,doc.team_name(team),doc.team_name(pro),
                 '—' if values['draft_year']==2155 else values['draft_year'],
                 '—' if values['draft_year']==2155 or not values['draft_pick'] else values['draft_pick'],p.portrait_id,
                 'Ja' if p.portrait_flag else 'Nein','Ja' if found else 'Fehlt')

@@ -167,6 +167,8 @@ def _tr_value(value, choices=False):
             _choices[result] = value
         return result
     if isinstance(value, (tuple, list)):
+        if choices and len(value) > 1000:   # data, not UI text (16,309 commentary names): only the "none" entry on top
+            return type(value)([_tr_value(value[0], choices), *value[1:]])
         return type(value)(_tr_value(v, choices) for v in value)
     return value
 

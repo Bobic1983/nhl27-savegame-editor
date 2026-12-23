@@ -55,6 +55,41 @@ SKILL_GRADES = ((1000, 'E'), (2000, 'D-'), (3000, 'D'), (4000, 'C-'), (5000, 'C'
 SHOWN_CAP = 10902       # Lawson influence: stored 10,877 is shown as 10,902 / 10,902 EP
 SHOWN_MAX = 10900
 SALARY_MAX = 20_000_000
+# Training focus (TRSP, game card „Trainingsschwerpunkt“), rule found by klod (C1/C2, eboot 0x3f45f50, 21.12.2026):
+# a special number w (int16) 0..41 except 6/22 picks FOCUS_TABLE[w]; otherwise the preset index b (byte, capped
+# at 232) decides by range. Team coaches: w = person row +72, b = skill row +42 (5/5 Quebec coaches and
+# Brind'Amour/Tocchet match), probe TR2 GAME-CONFIRMED (21.12.). Free-coach pool: w = row +0x50, b = row +0x5D, probe TR1
+# GAME-CONFIRMED (21.12.); the pool is not shown in the editor.
+FOCUS = {0: 'Defensive', 1: 'Stürmer', 2: 'Generalist', 3: 'Goalies', 4: 'Veteranen'}
+FOCUS_TABLE = (2, 4, 2, 1, 0, 2, 0, 1, 4, 1, 2, 2, 4, 1, 1, 3, 2, 0, 4, 2, 4, 0, 0, 4, 0, 2, 2, 2, 0, 2, 4, 0, 2, 2, 0, 0,
+               2, 4, 2, 1, 0, 2)
+# b ranges seen with the game (95 values, no contradiction); 194-232 except 212 (Goalies) were never seen.
+FOCUS_RANGES = ((0, 39, 2), (40, 79, 1), (80, 119, 0), (120, 150, 2), (151, 159, 3), (160, 193, 4))
+# Value written for a chosen focus when the stored preset is outside its range: the middle of the range.
+FOCUS_PRESET = {2: 20, 1: 60, 0: 100, 3: 155, 4: 176}
+COACH_SPECIAL_OFFSET = 72    # person row, int16
+COACH_PRESET_OFFSET = 42     # skill row, byte
+
+
+def special_active(w):
+    return 0 <= w < len(FOCUS_TABLE) and w not in (6, 22)
+
+
+def focus_of(w, b):
+    """Training focus 0-4, or None for a preset the game was never seen with."""
+    if special_active(w):
+        return FOCUS_TABLE[w]
+    b = min(b, 232)
+    if b == 212:
+        return 3
+    return next((focus for low, high, focus in FOCUS_RANGES if low <= b <= high), None)
+
+
+def focus_write(w, b, focus):
+    """(new w, new b) so that focus_of gives focus; the preset is kept when it already lies in the range."""
+    if not special_active(w) and focus_of(w, b) == focus:
+        return w, b
+    return (-1 if special_active(w) else w), (b if focus_of(-1, b) == focus else FOCUS_PRESET[focus])
 SCOUT_SALARY_MAX = 2_000_000
 # Pending keys: (STAFF_BASE - code, 'staff.<field>'); coach code = id, scout code = SCOUT_CODE + id.
 STAFF_BASE = -1_000_000
@@ -75,6 +110,12 @@ class Coach:
     role: int
     skills: tuple
     grade: int = 0   # skill row +35, overall stage 1-10 = E … A+ (8/8 Quebec coaches = game card)
+    special: int = -1    # person row +72 (int16), see FOCUS_TABLE
+    preset: int = 0      # skill row +42
+
+    @property
+    def focus(self):
+        return focus_of(self.special, self.preset)
 
     @property
     def name(self):
@@ -211,7 +252,9 @@ def read_staff(stream):
             coaches[number] = Coach(number, stream[row+4], _text(stream[row+8:row+34]), _text(stream[row+34:row+60]),
                                     row, srow, struct.unpack_from('<I', stream, row+68)[0], stream[row+74],
                                     stream[row+76], stream[srow+40], struct.unpack_from('<6h', stream, srow+8),
-                                    stream[srow+COACH_GRADE_OFFSET])
+                                    stream[srow+COACH_GRADE_OFFSET],
+                                    struct.unpack_from('<h', stream, row+COACH_SPECIAL_OFFSET)[0],
+                                    stream[srow+COACH_PRESET_OFFSET])
     scouts = [rows for first, count in _tables(stream, SCOUT_STRIDE, 64) if (rows := _scouts(stream, first, count))]
     return Staff(coaches, scouts[0] if len(scouts) == 1 else {})
 
@@ -239,6 +282,7 @@ PERSON_FIELDS = {'first': 'Vorname', 'last': 'Nachname', 'age': 'Alter', 'years'
 NAME_BYTES = 25          # 26-byte field incl. terminating NUL
 YEARS_MAX = 10
 COACH_FIELDS = {'salary': 'Gehalt ($)', **PERSON_FIELDS, 'grade': 'Gesamtnote (1 = E … 10 = A+)',
+                'focus': 'Trainingsschwerpunkt',
                 **{f'skill.{k}': f'{v} (EP, Anzeige)' for k, v in SKILL_LABELS.items()}}
 SCOUT_FIELDS = {'salary': 'Gehalt ($)', **PERSON_FIELDS, 'grade': 'Gesamtnote (1 = E … 10 = A+)',
                 'region': 'Eingesetzte Region',
@@ -257,6 +301,8 @@ def original_value(staff, kind, number, field):
             return coach.salary
         if field == 'grade':
             return coach.grade
+        if field == 'focus':
+            return coach.focus
         return shown_skill(coach.skills[SKILLS.index(field.removeprefix('skill.'))])
     scout = staff.scouts[number]
     if field.startswith('knowledge.'):
@@ -272,6 +318,8 @@ def shown_text(kind, field, value):
         return str(value)
     if field == 'salary':
         return f'{value:,} $'.replace(',', '.')
+    if field == 'focus':
+        return FOCUS.get(value, f'unbekannt ({value})')
     if field.startswith('skill.'):
         return f'{value:,} EP {skill_grade(value)}'.replace(',', '.')
     if field == 'region':
@@ -316,6 +364,9 @@ def check_value(kind, field, value):
     elif field == 'grade':
         if value not in GRADE_LETTERS:
             raise ValueError('Gesamtnote: 1 (E) bis 10 (A+).')
+    elif field == 'focus' and kind == 'coach':
+        if value not in FOCUS:
+            raise ValueError('Trainingsschwerpunkt: 0 Defensive, 1 Stürmer, 2 Generalist, 3 Goalies, 4 Veteranen.')
     elif field == 'region':
         if value not in REGION_GROUPS:
             raise ValueError('Region: 0 (NHL Pacific) bis 21 (Russland); „Rest der Welt“ ist noch nicht zugeordnet.')
@@ -344,6 +395,10 @@ def write_value(stream, staff, kind, number, field, value):
             stream[coach.person+76] = value
         elif field == 'grade':
             stream[coach.skill_row+COACH_GRADE_OFFSET] = value
+        elif field == 'focus':
+            special, preset = focus_write(coach.special, coach.preset, value)
+            struct.pack_into('<h', stream, coach.person+COACH_SPECIAL_OFFSET, special)
+            stream[coach.skill_row+COACH_PRESET_OFFSET] = preset
         else:
             index = SKILLS.index(field.removeprefix('skill.'))
             # An unchanged shown value never rewrites the stored one (the inverse is approximate below 1000).

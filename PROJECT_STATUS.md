@@ -4,7 +4,7 @@ See also: [README](README.md) · [Changelog](CHANGELOG.md) · [Technical documen
 
 ## Last Updated
 
-2026-12-09
+2026-12-23
 
 ## Project Overview
 
@@ -15,12 +15,12 @@ of the save into a new folder. Independent fan project, not affiliated with EA S
 ## Development Status
 
 **Published / in development.** Public since 2026-12-08. The code in this repository is the same as the code
-in the maintainer's working copy (checked 2026-12-09). Features are added on request of the maintainer and
+in the maintainer's working copy (checked 2026-12-23). Features are added on request of the maintainer and
 released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.1.5** (2026-12-21), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.5) with
+**1.1.6** (2026-12-23), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.6) with
 Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled, Pillow's license text included).
 
 ## Technical Architecture
@@ -61,7 +61,7 @@ docs/TECHNICAL.md        technical documentation
 
 ## Implemented Features
 
-Players (bio, body data, ratings, potential, contract, portrait, injuries, season stats, career display),
+Players (bio, body data, ratings, potential, contract, portrait, commentary name, injuries, season stats, career display),
 roster moves NHL ↔ farm team, facilities and budget, coaches and scouts, team strategies with named tactics,
 created-team identity (name, city, nickname, commentator name, crest), salary limit (league or one team) with
 payroll totals, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix, injury list, draft order after the lottery, saving/reapplying pending changes,
@@ -78,17 +78,20 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 | Salary rules (`nhl27_leaguerules`, `nhl27_rules_ui`) | game-confirmed; cap amount not editable |
 | Growth table (`nhl27_growth`) | written with attribute edits; not game-confirmed |
 | Facilities (`nhl27_arena`) | game-confirmed; team-store level locked |
-| Staff (`nhl27_staff*`) | game-confirmed |
+| Staff (`nhl27_staff*`) | game-confirmed, including the training focus of coaches |
+| Commentary names (`nhl27_commentary`) | field game-confirmed; not every name checked for being spoken |
+| Game date (`nhl27_gamedate`) | newest event date of the save, a few days early; needs the game database |
 | Strategies (`nhl27_strategy*`) | game-confirmed for a created team; standard team pending |
 | Draft order (`nhl27_draft*`) | display in game confirmed; full draft pending |
-| Rookies (`nhl27_rookies*`) | load and portraits confirmed |
-| Stats (`nhl27_stats*`) | injuries/healing confirmed; season stat edits not confirmed; playoff lines display only |
+| Rookies (`nhl27_rookies*`) | load and portraits confirmed; rule for borrowed English names (1.1.6) not yet |
+| Stats (`nhl27_stats*`) | injuries/healing confirmed; season stat edits not confirmed; playoff lines (one per round) display only |
 | Pending-change files (`nhl27_pending`) | locally tested |
 | Language (`nhl27_i18n`, `nhl27_lang_en`) | released 1.1.0; some layout and number-format gaps |
 | NHL 25 modules | legacy, not maintained, not in the interface |
 
 ## Recent Changes
 
+- 1.1.6 – commentary names, training focus of coaches, stats after finished playoffs, rookie origins for the whole class.
 - 1.1.4 – edited attributes keep their values over the season changeover (skaters and goalies), goalie Poise fixed, −/+ buttons.
 - 1.1.5 – edited attributes of drafted talents hold over the pre-season, coaches in off-season saves, window layout remembered.
 - 1.1.3 – NHL salary rules, playoff stats, more nationalities, 10-stream saves, Pillow license in the download.
@@ -107,7 +110,7 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 - Draft order: complete draft after a reorder not yet tested.
 - English interface: German number format, some buttons cut off.
 - A nationality code without a known name is shown as its number (seen: code 80).
-- Ages use the PC date; the game date in the save is not mapped.
+- Ages use the PC date when the optional game database is missing; with it, the newest event date in the save.
 - Export can stop when a save has no free space and its INDEX carries span metadata of unknown meaning.
 - The game must be restarted between loading different saves, otherwise it carries over data from the previous one.
 - Release ZIPs up to 1.1.2 do not include Pillow's license text (included from 1.1.3, see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)).
@@ -143,7 +146,7 @@ None beyond the open tasks above. New features are decided by the maintainer.
 
 - Release ZIP built from the maintainer's workspace (repository content + trimmed Python runtime + Pillow and its
   license). The SHA-256 of each ZIP is listed in its release notes; each ZIP is checked for game files before upload.
-- Automated tests (private, need real saves): last full run 2026-12-18, 194 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
+- Automated tests (private, need real saves): last full run 2026-12-23, 210 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
 - No CI in this repository.
 
 ## Development Decisions

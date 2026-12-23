@@ -102,6 +102,12 @@ FIELDS += [NHL27Field('birthplace', 'Geburtsort', 0x00, 40, kind='place'),
            NHL27Field('position', 'Position', 0x1AD, maximum=5, choices=POSITIONS),
            NHL27Field('secondary_position', 'Zweitposition', 0x1AE, choices={255:'Keine',**POSITIONS}),
            NHL27Field('draft_team', 'Draftteam', 0x153, choices={255:'Keine Angabe'}),
+           # Commentary name (in-game editor "Kommentarname"): uint16 id of the game's audio name list, sorted
+           # alphabetically (Aab = 1). Found by save diff F1 (21.12.2026: Reischeld 9372 "Reichert" -> 1 "Aab"),
+           # probe KN1 (only +0x90, 9372 -> 6892) GAME-CONFIRMED: the game editor shows "MacKinnon";
+           # same last name -> same id in 3887 of 3892 names. The game's editor also set +0x73 255 -> 0, meaning
+           # unknown, so it is NOT written. Choices: the game's full name list, see nhl27_commentary.py.
+           NHL27Field('commentary_name', 'Kommentarname', 0x90, 2, maximum=16383),
            NHL27Field('position_group', 'Positionsgruppe', 0x1AC, maximum=4, group='Intern'),
            NHL27Field('fighting_tendency', 'Kampfneigung', 0x1C2, maximum=3,
                       choices={0:'Nie',1:'Selten',2:'Manchmal',3:'Oft'})]

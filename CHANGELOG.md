@@ -7,6 +7,25 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+## [1.1.6] – 2026-12-23
+
+### Added
+- **Commentary name of a player** (player page, basic data): the name the commentator uses, chosen from the game's
+  complete list of 16,309 names. Click the field and type the first letters to jump to a name. The field is confirmed
+  in the game; whether every single name in the list is actually spoken has not been checked.
+- **Training focus of coaches** (staff page): defense, forwards, generalist, goalies or veterans. Confirmed in the game.
+- Ages follow the in-game date of the save instead of the PC date. This needs the optional game database; without it
+  the PC date is used as before.
+
+### Fixed
+- **Player stats were missing after finished playoffs.** The game stores every playoff round as its own line; the editor
+  only knew the first round and then showed no stats at all. The stats page now lists the rounds, the career page adds
+  them up per season and team.
+- **Rookies with an unlikely origin were not all found.** The nation check now covers the whole draft class by default
+  (before: the best 100). For nations without a name list of their own (for example Denmark, Poland, Switzerland) the game
+  uses English names; such players become Canadian or American. In rare cases this also changes a fitting Swiss name.
+  Players who already got a portrait but no birthplace are picked up again and keep the portrait.
+
 ## [1.1.5] – 2026-12-21
 
 ### Fixed
@@ -109,7 +128,8 @@ First public version (German interface).
 - Safe export: new output folder, copy of the original pair, independent re-decoding and checksum checks,
   `verification.json` report.
 
-[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.5...HEAD
+[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.6...HEAD
+[1.1.6]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.2...v1.1.3

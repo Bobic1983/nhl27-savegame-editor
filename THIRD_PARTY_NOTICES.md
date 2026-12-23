@@ -25,7 +25,7 @@ database or game archives. The editor can *display* such files if you extract th
 of the game (see [README](README.md#portraits-crests-and-game-database-optional)).
 
 The data files in `editor/` and `portraits/` contain only what the editor needs to read and write saves:
-team and commentator name IDs with their display names, portrait IDs with the matching player name and birth
+team, commentator and player commentary name IDs with their display names, portrait IDs with the matching player name and birth
 year, portrait file hashes, and rating formulas fitted from observed save values. They contain no images, sound
 or game code.
 

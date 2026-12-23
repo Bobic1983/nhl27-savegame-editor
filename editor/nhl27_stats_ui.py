@@ -210,10 +210,11 @@ class PlayerStatsTabs:
         if self.stats is None or self.offset is None:
             return
         goalie = self.goalie()
-        keys = _set_columns(tree, [('season', 'Saison', 90), ('type', 'Spielart', 95), ('league', 'Liga', 55),
+        keys = _set_columns(tree, [('season', 'Saison', 90), ('type', 'Spielart', 125), ('league', 'Liga', 55),
                                    ('team', 'Team', 170)], T.GOALIE_COLUMNS if goalie else T.SKATER_COLUMNS)
         doc = self.app.document
-        lines = sorted(self.stats.lines(self.offset), key=lambda l: (-l.year, l.game_type != 0, l.league, l.team))
+        lines = sorted(self.stats.lines(self.offset),
+                       key=lambda l: (-l.year, l.game_type != 0, l.league, l.team, l.game_type))
         staged = T.staged_lines(doc)
         self.line_items = {}
         for line in lines:
@@ -288,11 +289,9 @@ class PlayerStatsTabs:
         keys = _set_columns(tree, [('season', 'Saison', 90), ('league', 'Liga', 55), ('team', 'Team', 170)],
                             T.GOALIE_COLUMNS if goalie else T.SKATER_COLUMNS)
         game_id = struct.unpack_from('<i', doc.stream, self.offset+0x74)[0]
-        rows = []
-        wanted = 0 if kind == 'season' else T.PLAYOFFS
-        for line in self.stats.lines(self.offset):
-            if line.game_type == wanted:
-                rows.append((T.season_label(line.year), line.league, line.team, T.derive(line.values, line.goalie)))
+        wanted = (0,) if kind == 'season' else T.PLAYOFF_TYPES
+        rows = [(T.season_label(year), league, team, v) for year, league, team, v in
+                T.merge_rounds(line for line in self.stats.lines(self.offset) if line.game_type in wanted)]
         rows.sort(key=lambda r: r[0], reverse=True)
         rows += T.stock_career(game_id, kind, goalie)
         for season, league, team, v in rows:

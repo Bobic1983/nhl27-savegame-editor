@@ -1,5 +1,6 @@
 """NHL27 franchise player editor with paired, verified copy-only export."""
 from dataclasses import dataclass, replace
+from collections import Counter
 import hashlib
 import json
 import os
@@ -23,6 +24,7 @@ from nhl27_arena import read_arenas, read_facilities, FACILITY_FIELDS, level_lim
 from nhl27_rosters import MOVEMENT_FIELDS, plan_moves, apply_plan, system as roster_system, live_rows
 import nhl27_strategy as strategy_mod  # after nhl27_rosters, which puts tools/ (nhl_db_schema) on sys.path
 import nhl27_draft as draft_mod
+from nhl27_commentary import commentary_name_list, sort_name
 import nhl27_leaguerules as rules_mod
 from nhl_db_schema import check_header_crcs, check_data_crcs, update_data_crcs
 from nhl27_payroll import plan_payroll, apply_payroll, candidate_pending
@@ -902,6 +904,29 @@ class NHL27Document:
     def field_enabled(self, offset, key):
         return self.position(offset) != 4 or FIELD_MAP[key].group != 'Attribute' or key in GOALIE_FIELDS
 
+    @property
+    def game_date(self):
+        """Approximate in-game date (newest event date, a few days early) or None; see nhl27_gamedate."""
+        if not hasattr(self,'_game_date'):
+            import nhl27_gamedate
+            self._game_date=nhl27_gamedate.game_date(self.inner)
+        return self._game_date
+
+    def commentary_names(self):
+        """Name ids of the game's own list (nhl27_commentary_names.csv), alphabetical. Without the file: the last
+        names most players of the save carry with an id."""
+        if getattr(self,'_commentary_names',None) is None:
+            names=commentary_name_list()
+            if not names:
+                seen={}
+                for start,player in self.players.items():
+                    number=int.from_bytes(self.stream[start+0x90:start+0x92],'little')
+                    if number and player.last_name:seen.setdefault(number,Counter())[player.last_name]+=1
+                names={number:count.most_common(1)[0][0] for number,count in seen.items()}
+                names=dict(sorted(names.items(),key=lambda item:(sort_name(item[1]),item[0])))
+            self._commentary_names={0:'Keiner',**names}
+        return self._commentary_names
+
     def field_for(self, offset, key, position=None):
         if key in MOVEMENT_FIELDS:return MOVEMENT_FIELDS[key]
         field = FIELD_MAP[key]
@@ -916,6 +941,8 @@ class NHL27Document:
             choices={255:'Keine Angabe',**{k:v['name'] for k,v in sorted(TEAMS.items()) if k<32}}
             choices.update({k:self.team_name(k) for k in sorted(self.franchise_teams) if k<255})
             return replace(field,choices=choices)
+        if key=='commentary_name':
+            return replace(field,choices=self.commentary_names())
         if key=='potential':
             return replace(field,choices=potential_choices(position))
         if key=='precision':

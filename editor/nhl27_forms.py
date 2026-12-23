@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 from nhl27_fields import FORM_FIELDS,FIELD_MAP
 from nhl27_relevance import LEVELS,relevance
+from nhl27_commentary import TypeAhead
 
 SKATER_GROUPS = [
     ('Puckkontrolle',[('active_deking','Deking'),('active_hand_eye','Hand-Auge-Koord.'),('active_passing','Passen'),('active_puck_control','Puckkontrolle')]),
@@ -51,7 +52,12 @@ class NHL27Forms:
         self.widget('birth_year',self.basic)  # Backing value; only the full birthday is visible.
         basic_field('birthplace',7)
         for row,key in enumerate(('shoots','height','weight'),8):basic_field(key,row)
-        for row,key in enumerate(('draft_year','draft_round','draft_pick','draft_team'),11):basic_field(key,row)
+        for row,key in enumerate(('draft_year','draft_round','draft_pick','draft_team','commentary_name'),11):basic_field(key,row)
+        self.name_search=TypeAhead(self.inputs['commentary_name'])
+        ttk.Label(self.basic,foreground='#9db3c4',wraplength=620,justify='left',text=(
+            'Kommentarname: Feld anklicken und Anfangsbuchstaben tippen springt zum Namen. Die Liste zeigt alle Namen '
+            'des Spiels; ob der Kommentator jeden davon ausspricht, ist nicht geprüft.')
+                  ).grid(row=16,column=0,columnspan=2,sticky='w',pady=(0,6))
         meta=ttk.Frame(self.attribute_root)
         meta.grid(row=0,column=0,columnspan=3,sticky='ew',pady=(0,12))
         for col in range(3):
@@ -181,7 +187,7 @@ class NHL27Forms:
 
     def widget(self,key,parent):
         field=FIELD_MAP[key]
-        combo=field.choices is not None or key=='potential'
+        combo=field.choices is not None or key in ('potential','commentary_name')
         widget=(ttk.Combobox(parent,textvariable=self.app.variables[key],state='readonly',width=32)
                 if combo else ttk.Entry(parent,textvariable=self.app.variables[key],width=32))
         self.inputs[key]=widget
