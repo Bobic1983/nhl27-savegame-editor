@@ -45,7 +45,7 @@ class RookiePage:
         self.preview_button.pack(side='left')
         self.reroll_button = ttk.Button(actions, text='Neu würfeln', command=self.reroll, state='disabled')
         self.reroll_button.pack(side='left', padx=6)
-        self.apply_button = ttk.Button(actions, text='Rookies vormerken', command=self.apply, state='disabled')
+        self.apply_button = ttk.Button(actions, text='Rookies ändern', command=self.apply, state='disabled')
         self.apply_button.pack(side='left')
         self.discard_button = ttk.Button(actions, text='Rookie-Änderungen verwerfen', command=self.discard)
         self.discard_button.pack(side='left', padx=6)
@@ -171,7 +171,7 @@ class RookiePage:
         if proposals:
             self.summary.set(f'{len(proposals)-premade} generierte Spieler · {premade} mitgelieferte Talente ohne Bild · '
                              f'{portraits} Porträts · {nations} Nationen · '
-                             f'{places} Geburtsorte. „Neu würfeln“ wählt andere Porträts und Orte. Noch nichts vorgemerkt.')
+                             f'{places} Geburtsorte. „Neu würfeln“ wählt andere Porträts und Orte. Noch nichts geändert.')
         else:
             self.summary.set('In diesem Bereich gibt es keine generierten Spieler ohne Porträt bzw. Geburtsort.')
         self.show_portrait()
@@ -188,15 +188,15 @@ class RookiePage:
         if proposal is None or 'portrait_id' not in proposal.values:
             self.portrait_label.configure(text='Kein neues Porträt für diesen Spieler')
             return
-        path = self.app.portrait_folder/f"{proposal.values['portrait_id']}.png"
+        image = self.app.images.open('portrait', proposal.values['portrait_id'])
         try:
             from PIL import Image, ImageTk
-            with Image.open(path) as image:
-                image = image.convert('RGBA')
-                image.thumbnail((256, 170), Image.Resampling.LANCZOS)
-                self.image = ImageTk.PhotoImage(image, master=self.frame)
+            if image is None:
+                raise ValueError('kein Bild')
+            image.thumbnail((256, 170), Image.Resampling.LANCZOS)
+            self.image = ImageTk.PhotoImage(image, master=self.frame)
             self.portrait_label.configure(image=self.image, text='')
-        except (OSError, ValueError, tk.TclError, ImportError):
+        except (ValueError, tk.TclError, ImportError):
             self.portrait_label.configure(text='Porträtbild nicht lesbar')
         self.portrait_text.set(f"{proposal.name}\nPorträt-ID {proposal.values['portrait_id']}")
 
@@ -209,21 +209,21 @@ class RookiePage:
         try:
             offsets = rookies.stage(doc, self.preview[1])
         except ValueError as error:
-            messagebox.showerror('Nicht vorgemerkt', str(error), parent=self.app.root)
+            messagebox.showerror('Nicht übernommen', str(error), parent=self.app.root)
             return
         self.staged |= offsets
         self.apply_button.configure(state='disabled')
         self.reroll_button.configure(state='disabled')
-        self.summary.set(f'{len(offsets)} Rookies vorgemerkt. Mit „Speichern“ als neues DATA/INDEX-Paar exportieren.')
+        self.summary.set(f'{len(offsets)} Rookies geändert. Mit „Speichern …“ exportieren.')
         self.app.status.set(self.summary.get())
-        self.app.refresh_review();self.app.filter_players()
+        self.app.refresh_review()
 
     def discard(self):
         doc = self.app.document
         if doc is None:
             return
         if not self.staged:
-            self.summary.set('Keine Rookie-Änderungen vorgemerkt.')
+            self.summary.set('Es gibt keine Rookie-Änderungen.')
             return
         keys = {'nationality', 'birthplace', 'portrait_id', 'portrait_flag'}
         pending = {key: value for key, value in doc.pending.items()
@@ -237,5 +237,5 @@ class RookiePage:
         self.preview = None
         self.apply_button.configure(state='disabled')
         self.reroll_button.configure(state='disabled')
-        self.summary.set('Vorgemerkte Rookie-Änderungen verworfen.')
-        self.app.refresh_review();self.app.filter_players()
+        self.summary.set('Rookie-Änderungen verworfen.')
+        self.app.refresh_review()

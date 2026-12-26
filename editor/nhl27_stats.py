@@ -270,6 +270,24 @@ def stage_line(doc, line, inputs):
     return changed
 
 
+def line_inputs(doc, line):
+    """Complete current input set of one line (staged edits included), as stage_line() expects it."""
+    shown = derive(pending_values(doc, line), line.goalie)
+    return {key: format_value(key, shown[key]) if key == 'toi_avg' else shown[key]
+            for key, _ in (GOALIE_INPUTS if line.goalie else SKATER_INPUTS) if shown[key] is not None}
+
+
+def reset_inputs(doc, line, fields):
+    """Give some stored fields of a staged line their original value back, the other edits of the line stay.
+    Raises ValueError when the rest would no longer fit together (e.g. goals above shots)."""
+    inputs, original = line_inputs(doc, line), derive(line.values, line.goalie)
+    for field in fields:
+        key = {'toi': 'minutes' if line.goalie else 'toi_avg'}.get(field, field)
+        if key in inputs:          # the automatic fields (points, second games field) follow by themselves
+            inputs[key] = format_value(key, original[key]) if key == 'toi_avg' else original[key]
+    return stage_line(doc, line, inputs)
+
+
 def staged_lines(doc):
     """{(goalie, index): {field: value}} of all staged stat edits."""
     result = {}

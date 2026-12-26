@@ -1,399 +1,588 @@
-"""Team page section "Mitarbeiter": coaches of a team and its farm team, scouts of the user's organisation.
+"""Team page tabs "Coaches" and "Scouts" (24.12.2026, user request: two tabs, one card per person like the player's).
 
-Values are shown as in the game (EP, $). Double-click a salary, skill or scout grade to stage a new value.
-Salary, coach skills and scout grade game-confirmed by probes M1-M4 (04./05.12.2026, several days simulated).
-Scout card dialog (05.12.): assigned region, region knowledge and evaluation skills, NOT game-confirmed yet.
+On top the list with name, team and role, below it the card of the selected person with every value that can be changed.
+Inputs count at once like everywhere else; one that does not fit stays in its field and the reason stands next to the name.
+Values are shown as in the game (EP, $). Salary, coach skills and scout grade are game-confirmed (probes M1-M4, 04./05.12.2026),
+the rest is not (see NOTE of the two classes).
 """
 import tkinter as tk
+from dataclasses import dataclass
 from tkinter import ttk, messagebox
 
 import nhl27_staff as staff_mod
+from nhl27_cells import WHEEL
+from nhl27_coach_ui import CoachPanel
+from nhl27_i18n import PlainVar
 from nhl27_team_records import farm_link
+from nhl27_theme import fit_text, ACCENT, BG, FONT_FAMILY, MUTED, TEXT
+
+WARNING = '#ffb067'
+GRADES = {letter: value for value, letter in staff_mod.GRADE_LETTERS.items()}      # as in the game, E … A+
+# Region card of the game in three columns of about the same height: (heading, region indices).
+REGION_COLUMNS = ((('NHL', (0, 1, 2, 3)), ('AHL', (4, 5, 6, 7))),
+                  (('CHL', (8, 9, 10)), ('USA', (11, 12, 13)), ('Russland', (21, 22))),
+                  (('Europa', (14, 15, 16, 17)), ('Nordisch', (18, 19, 20))))
+EVAL_COLUMNS = ((('Feldprofi', staff_mod.EVAL_CARD_ORDER[:6]),),
+                (('Goalie', staff_mod.EVAL_CARD_ORDER[6:9]), ('Weitere', staff_mod.EVAL_CARD_ORDER[9:])))
 
 
 def money(value):
     return f'{value:,}'.replace(',', '.')
 
 
-COACH_COLUMNS = [('name', 'Coach', 170), ('team', 'Team', 150), ('role', 'Rolle', 120), ('focus', 'Schwerpunkt', 95),
-                 ('grade', 'Gesamt', 65),
-                 ('age', 'Alter', 50), ('years', 'Jahre', 50), ('salary', 'Gehalt ($)', 95)] + [
-                (f'skill.{k}', staff_mod.SKILL_LABELS[k], 95) for k in staff_mod.SKILLS]
-SCOUT_COLUMNS = [('name', 'Scout', 170), ('type', 'Typ', 80), ('age', 'Alter', 50), ('years', 'Jahre', 50),
-                 ('salary', 'Gehalt ($)', 95), ('grade', 'Gesamt', 80), ('region', 'Eingesetzt', 140), ('re', 'RE', 50)]
-GRADE_CHOICES = [f'{letter} ({value})' for value, letter in staff_mod.GRADE_LETTERS.items()]
-# Region card layout of the game: (heading, region indices).
-REGION_CARD = (('NHL', (0, 1, 2, 3)), ('AHL', (4, 5, 6, 7)), ('CHL', (8, 9, 10)), ('Nordisch', (18, 19, 20)),
-               ('USA', (11, 12, 13)), ('Europa', (14, 15, 16, 17)), ('Russland', (21, 22)))
+def grade_text(value):
+    return staff_mod.GRADE_LETTERS.get(value, f'? ({value})')
 
 
-def grade_value(text):
-    return int(text.rsplit('(', 1)[1].rstrip(')'))
+@dataclass
+class Input:
+    title: str
+    label: ttk.Label
+    widget: ttk.Widget
+    variable: tk.StringVar
+    mark: tk.StringVar          # '*' next to a changed value
+    letter: tk.StringVar = None     # grade of a coach skill
+    baseline: str = ''          # text as last filled in or taken over
 
 
-class StaffSection:
+class ScrollBody:
+    """Card area: fills its place, scrolls only when the window is too low for the content."""
+
+    def __init__(self, parent, resized):
+        self.frame = ttk.Frame(parent)
+        self.canvas = tk.Canvas(self.frame, bg=BG, highlightthickness=0, width=1, height=1)
+        self.bar = ttk.Scrollbar(self.frame, orient='vertical', command=self.canvas.yview)
+        self.canvas.pack(side='left', fill='both', expand=True)
+        self.canvas.configure(yscrollcommand=self.bar.set)
+        self.body = ttk.Frame(self.canvas)
+        self.item = self.canvas.create_window(0, 0, anchor='nw', window=self.body)
+        self.resized = resized
+        self.canvas.bind('<Configure>', lambda _event: self.fit())
+        self.body.bind('<Configure>', lambda _event: self.fit())
+
+    def fit(self):
+        width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
+        if width < 50:
+            return
+        self.resized(width)
+        natural = self.body.winfo_reqheight()
+        self.canvas.itemconfigure(self.item, width=width, height=max(natural, height))
+        self.canvas.configure(scrollregion=(0, 0, width, max(natural, height)))
+        if (natural > height) != bool(self.bar.winfo_manager()):
+            self.bar.pack(side='right', fill='y', before=self.canvas) if natural > height else self.bar.pack_forget()
+
+    def wheel(self, event):
+        """Also over lists and number fields: the wheel moves the card and never changes a value."""
+        if self.body.winfo_reqheight() > self.canvas.winfo_height():
+            up = event.num == 4 if getattr(event, 'num', None) in (4, 5) else event.delta > 0
+            self.canvas.yview_scroll(-2 if up else 2, 'units')
+        return 'break'
+
+    def follow_wheel(self, widget, skip=()):
+        if widget in skip:
+            return
+        for event in WHEEL:
+            widget.bind(event, self.wheel)
+        for child in widget.winfo_children():
+            self.follow_wheel(child, skip)
+
+
+class PersonPage:
+    """List of people and the card of the selected one; the two subclasses add their fields."""
+    KIND = ''
+    NOTE = RESET_ONE = RESET_ALL = ''
+
     def __init__(self, app, parent):
         self.app = app
-        self.team = None
-        self.cell_editor = None
+        self.team = self.person = None
+        self.loading = False        # the page fills its own inputs
+        self.job = None             # after() job that takes the inputs over
+        self.inputs = {}
         self.frame = ttk.Frame(parent, padding=(10, 10, 10, 4))
-        ttk.Label(self.frame, text='Doppelklick auf Schwerpunkt, Gesamt, Alter, Jahre, Gehalt oder Fähigkeit ändert den Wert (Werte wie '
-                  'im Spiel angezeigt, Fähigkeiten in EP). Gehalt, Coach-Fähigkeiten und Scout-Gesamtnote sind im Spiel '
-                  'bestätigt (Proben M1–M4). Doppelklick auf einen Coach-Namen benennt um; Doppelklick auf Scout-Name oder '
-                  'Region öffnet die Scout-Karte (Name, Region, Regionskenntnis, Bewertungsfähigkeiten). Alter, Jahre, Namen '
-                  'und Scout-Karte sowie Coach-Gesamtnote: Spieltest offen. * = vorgemerkt.',
-                  wraplength=1000).pack(anchor='w', pady=(0, 6))
-        bar = ttk.Frame(self.frame)
-        bar.pack(side='bottom', fill='x', pady=(6, 0))
-        self.reset_button = ttk.Button(bar, text='Mitarbeiter dieses Teams zurücksetzen', command=self.reset)
+        self.actions = ttk.Frame(self.frame)
+        self.actions.pack(side='bottom', fill='x', pady=(6, 0))
+        self.reset_button = ttk.Button(self.actions, text=self.RESET_ONE, command=self.reset_person)
         self.reset_button.pack(side='left')
+        self.reset_all_button = ttk.Button(self.actions, text=self.RESET_ALL, command=self.reset)
+        self.reset_all_button.pack(side='left', padx=(6, 0))
         self.totals = tk.StringVar()
-        ttk.Label(bar, textvariable=self.totals).pack(side='left', padx=12)
-        ttk.Label(self.frame, text='COACHES', font=('Bahnschrift', 10, 'bold')).pack(anchor='w')
-        self.coaches = self._table(COACH_COLUMNS, 8)
-        ttk.Label(self.frame, text='SCOUTS DER ORGANISATION', font=('Bahnschrift', 10, 'bold')).pack(anchor='w', pady=(10, 0))
-        self.scout_note = tk.StringVar()
-        ttk.Label(self.frame, textvariable=self.scout_note, wraplength=1000).pack(anchor='w')
-        self.scouts = self._table(SCOUT_COLUMNS, 10)
-        self.coaches.bind('<Double-1>', lambda event: self.begin_edit(event, 'coach'))
-        self.scouts.bind('<Double-1>', lambda event: self.begin_edit(event, 'scout'))
-
-    def _table(self, columns, height):
+        ttk.Label(self.actions, textvariable=self.totals).pack(side='left', padx=12)
         holder = ttk.Frame(self.frame)
-        holder.pack(fill='both', expand=True, pady=(4, 0))
-        tree = ttk.Treeview(holder, columns=tuple(c[0] for c in columns), show='headings', selectmode='browse', height=height)
-        for key, title, width in columns:
-            tree.heading(key, text=title)
-            tree.column(key, width=width, minwidth=40, stretch=key == 'name')
-        bar = ttk.Scrollbar(holder, orient='vertical', command=tree.yview)
+        holder.pack(fill='x')
+        self.people = ttk.Treeview(holder, columns=('name', 'team', 'role'), show='headings', selectmode='browse', height=4)
+        for key, title in (('name', 'Name'), ('team', 'Team'), ('role', 'Rolle')):
+            self.people.heading(key, text=title, anchor='w')
+            self.people.column(key, width=200, minwidth=90, stretch=True)
+        bar = ttk.Scrollbar(holder, orient='vertical', command=self.people.yview)
         bar.pack(side='right', fill='y')
-        tree.pack(fill='both', expand=True)
-        tree.configure(yscrollcommand=bar.set)
-        tree.columns_spec = columns
-        return tree
+        self.people.configure(yscrollcommand=bar.set)
+        self.people.pack(fill='x', expand=True)
+        self.people.bind('<<TreeviewSelect>>', self.chosen)
+        self.head = ttk.Frame(self.frame)
+        self.head.pack(fill='x', pady=(10, 4))
+        self.title, self.subtitle, self.problem = PlainVar(), tk.StringVar(), tk.StringVar()
+        ttk.Label(self.head, textvariable=self.title, font=(FONT_FAMILY, 15, 'bold')).pack(side='left')
+        ttk.Label(self.head, textvariable=self.subtitle, foreground=MUTED).pack(side='left', padx=(10, 0), pady=(4, 0))
+        fit_text(ttk.Label(self.head, textvariable=self.problem, foreground=WARNING, wraplength=600, justify='left'), 900).pack(
+            side='left', fill='x', expand=True, padx=(16, 0), pady=(4, 0))
+        self.card = ScrollBody(self.frame, self.arrange_card)
+        self.card.frame.pack(fill='both', expand=True)
+        self.build(self.card.body)
+        self.card.follow_wheel(self.card.body, self.own_wheel())
+        self.frame.bind('<Configure>', lambda _event: self.arrange())
+        self.card.body.bind('<Configure>', lambda _event: self.arrange(), add='+')
 
+    # ------------------------------------------------------------------ building
+    def build(self, body):
+        raise NotImplementedError
+
+    def own_wheel(self):
+        """Widgets that scroll themselves."""
+        return ()
+
+    def arrange_card(self, width):
+        """Another width: place the boxes of the card."""
+
+    def box(self, parent, title):
+        return ttk.LabelFrame(parent, text=title, padding=(10, 4, 10, 8))
+
+    def add(self, parent, row, column, field, title, choices=None, width=22, plain=False):
+        """One value: label, input, and '*' once it is changed."""
+        label = ttk.Label(parent, text=title)
+        label.grid(row=row, column=column, sticky='w', padx=(0, 8), pady=2)
+        variable = PlainVar() if plain else tk.StringVar()
+        if choices is None:
+            widget = ttk.Entry(parent, textvariable=variable, width=width)
+            for event in ('<Return>', '<KP_Enter>', '<FocusOut>'):
+                widget.bind(event, lambda _event: self.tidy())
+        else:
+            widget = ttk.Combobox(parent, textvariable=variable, values=list(choices), state='readonly', width=width,
+                                  height=min(20, len(choices)))
+            widget.bind('<<ComboboxSelected>>', lambda _event: self.apply())
+        widget.grid(row=row, column=column+1, sticky='ew' if plain or width > 10 else 'w', pady=2)
+        mark = tk.StringVar()
+        ttk.Label(parent, textvariable=mark, foreground=WARNING, width=2).grid(row=row, column=column+2, sticky='w', padx=(2, 0))
+        self.inputs[field] = Input(title, label, widget, variable, mark)
+        variable.trace_add('write', self.schedule)
+        return self.inputs[field]
+
+    def person_fields(self, box, special):
+        """The fields coaches and scouts share; special: (field, title, choices) of the fourth line."""
+        lines = (('first', 'Vorname', None, 18), ('last', 'Nachname', None, 18), ('age', 'Alter', None, 6), (*special, 16),
+                 ('grade', 'Gesamtnote', GRADES, 5), ('years', 'Vertragsjahre', None, 6), ('salary', 'Gehalt ($)', None, 12))
+        for row, (field, title, choices, width) in enumerate(lines):
+            self.add(box, row, 0, field, title, choices, width, plain=field in ('first', 'last'))
+            self.inputs[field].widget.grid_configure(sticky='ew' if width > 12 else 'w')
+
+    def arrange(self):
+        """Rows of the list: all people if the card still fits below them, otherwise fewer (the list scrolls)."""
+        height = self.frame.winfo_height()
+        if height < 50:
+            return
+        row = int(ttk.Style().lookup('Treeview', 'rowheight') or 24)
+        rest = height-self.actions.winfo_reqheight()-self.head.winfo_reqheight()-self.card.body.winfo_reqheight()-34-40
+        rows = max(3 if height < 480 else 4, min(len(self.people.get_children()), rest//row))
+        if rows != int(str(self.people.cget('height'))):
+            self.people.configure(height=rows)
+
+    # ------------------------------------------------------------------ people
     @property
     def doc(self):
         return self.app.document
 
+    def group(self):
+        """{id: person} of the save."""
+        return {}
+
+    def shown(self):
+        """People of the current team in the order of the list."""
+        return []
+
+    def role(self, person):
+        return ''
+
+    def team_of(self, person):
+        return self.team
+
+    def missing(self):
+        """Why the list is empty."""
+        return ''
+
+    def value(self, field, number=None):
+        return self.doc.staff_value(self.KIND, self.person if number is None else number, field)
+
+    def key(self, number):
+        return staff_mod.coach_key(number) if self.KIND == 'coach' else staff_mod.scout_key(number)
+
+    def marked(self, field):
+        return self.person is not None and (self.key(self.person), 'staff.'+field) in self.doc.pending
+
+    def name(self, number):
+        return ' '.join(self.value(field, number) for field in ('first', 'last')).strip()
+
+    def row(self, person):
+        changed = any(key[0] == self.key(person.id) for key in self.doc.pending)
+        return [self.name(person.id)+(' *' if changed else ''), self.doc.team_name(self.team_of(person)), self.role(person)]
+
+    def selected(self):
+        rows = self.people.selection()
+        return int(rows[0]) if rows else None
+
     def show(self, team):
-        self.close_editor()
-        self.team = team
-        doc = self.doc
-        for tree in (self.coaches, self.scouts):
-            tree.delete(*tree.get_children())
-        if doc is None or team is None:
-            return
-        staff = doc.staff
-        farm = farm_link(doc, team)[0]
-        teams = [t for t in (team, farm) if t is not None]
-        shown = sorted((c for c in staff.coaches.values() if c.team in teams), key=lambda c: (teams.index(c.team), c.role))
-        for coach in shown:
-            self.coaches.insert('', 'end', iid=f'c{coach.id}', values=self.coach_row(coach))
-        record = doc.team_records.get(team)
-        own = record is not None and record.custom and record.league == 0
-        if own and staff.scouts:
-            for scout in sorted(staff.scouts.values(), key=lambda s: (-self.value('scout', s.id, 'grade'), s.last)):
-                self.scouts.insert('', 'end', iid=f's{scout.id}', values=self.scout_row(scout))
-            self.scout_note.set('Die Scout-Tabelle steht im Save nur einmal (deine Organisation). RE = Regionskenntnis '
-                                'in der eingesetzten Region (wie im Spiel).')
-        else:
-            self.scout_note.set('Scouts werden beim erstellten NHL-Team angezeigt (im Save nur für deine Organisation vorhanden).'
-                                if staff.scouts else 'In diesem Save wurde keine eindeutige Scout-Tabelle gefunden.')
-        if not staff.coaches:
-            self.totals.set('In diesem Save wurde keine eindeutige Coach-Tabelle gefunden.')
-        else:
-            coach_sum = sum(self.value('coach', c.id, 'salary') for c in shown)
-            text = f'Coach-Gehälter (Team + Farmteam): {money(coach_sum)} $'
-            if own and staff.scouts:
-                text += f' · Scout-Gehälter: {money(sum(self.value("scout", s, "salary") for s in staff.scouts))} $'
-            self.totals.set(text)
+        """People of a team. The same team again keeps the person and inputs that could not be taken over."""
+        same = team is not None and team == self.team
+        before = self.person if same else None
+        kept = {field: (self.inputs[field].baseline, self.inputs[field].variable.get()) for field in self.changed()} if same else {}
+        self.cancel()
+        self.team, self.person = team, None
+        self.people.delete(*self.people.get_children())
+        people = self.shown() if self.doc is not None and team is not None else []
+        for person in people:
+            self.people.insert('', 'end', iid=str(person.id), values=self.row(person))
+        if people:
+            self.person = before if self.people.exists(str(before)) else people[0].id
+            self.people.selection_set(str(self.person))
+            self.people.see(str(self.person))
+        self.fill()
+        if kept and self.person == before:
+            self.loading = True
+            for field, (baseline, text) in kept.items():
+                if self.inputs[field].baseline == baseline:
+                    self.inputs[field].variable.set(text)
+            self.loading = False
+            self.apply()
+        self.show_totals()
+        self.arrange()
         self.set_busy(self.app.busy)
 
-    def value(self, kind, number, field):
-        return self.doc.staff_value(kind, number, field)
+    def show_person(self, number):
+        """Select a person from another page."""
+        if self.people.exists(str(number)):
+            self.people.selection_set(str(number))
+            self.people.see(str(number))
+            self.chosen()
 
-    def marked(self, kind, number, field):
-        key = staff_mod.coach_key(number) if kind == 'coach' else staff_mod.scout_key(number)
-        return (key, 'staff.'+field) in self.doc.pending
-
-    def coach_row(self, coach):
-        def cell(field, text):
-            return text + (' *' if self.marked('coach', coach.id, field) else '')
-        grade = self.value('coach', coach.id, 'grade')
-        values = [self.name_text('coach', coach), self.doc.team_name(coach.team), staff_mod.ROLES.get(coach.role, '?'),
-                  cell('focus', staff_mod.shown_text('coach', 'focus', self.value('coach', coach.id, 'focus'))),
-                  cell('grade', f"{staff_mod.GRADE_LETTERS.get(grade, '?')} ({grade})"),
-                  cell('age', str(self.value('coach', coach.id, 'age'))),
-                  cell('years', str(self.value('coach', coach.id, 'years'))),
-                  cell('salary', money(self.value('coach', coach.id, 'salary')))]
-        for key in staff_mod.SKILLS:
-            shown = self.value('coach', coach.id, 'skill.'+key)
-            values.append(cell('skill.'+key, f'{money(shown)} {staff_mod.skill_grade(shown)}'))
-        return values
-
-    def name_text(self, kind, person):
-        first, last = (self.value(kind, person.id, f) for f in ('first', 'last'))
-        return f'{first} {last}'.strip() + (' *' if self.marked(kind, person.id, 'first')
-                                             or self.marked(kind, person.id, 'last') else '')
-
-    def scout_marked(self, scout):
-        key = staff_mod.scout_key(scout.id)
-        return any(k[0] == key and k[1].split('.')[1] in ('region', 'knowledge', 'eval', 'first', 'last')
-                   for k in self.doc.pending)
-
-    def scout_row(self, scout):
-        grade = self.value('scout', scout.id, 'grade')
-        region = self.value('scout', scout.id, 'region')
-        name = staff_mod.REGIONS[region] if 0 <= region < len(staff_mod.REGIONS) else f'? ({region})'
-        known = self.value('scout', scout.id, f'knowledge.{region}') if 0 <= region < len(staff_mod.REGIONS) else 0
-        name = f"{self.value('scout', scout.id, 'first')} {self.value('scout', scout.id, 'last')}".strip()
-        return [name + (' *' if self.scout_marked(scout) else ''), 'Profi' if scout.pro else 'Amateur',
-                str(self.value('scout', scout.id, 'age')) + (' *' if self.marked('scout', scout.id, 'age') else ''),
-                str(self.value('scout', scout.id, 'years')) + (' *' if self.marked('scout', scout.id, 'years') else ''),
-                money(self.value('scout', scout.id, 'salary')) + (' *' if self.marked('scout', scout.id, 'salary') else ''),
-                f"{staff_mod.GRADE_LETTERS.get(grade, '?')} ({grade})"
-                + (' *' if self.marked('scout', scout.id, 'grade') else ''),
-                name, staff_mod.GRADE_LETTERS.get(known, '?')]
-
-    def begin_edit(self, event, kind):
-        tree = self.coaches if kind == 'coach' else self.scouts
-        row = tree.identify_row(event.y)
-        column = tree.identify_column(event.x)
-        if not row or not column or self.app.busy:
+    def chosen(self, _event=None):
+        number = self.selected()
+        if number is None or number == self.person or self.app.busy:
             return
-        field = tree.columns_spec[int(column[1:])-1][0]
-        if kind == 'scout' and field not in ('salary', 'grade', 'age', 'years'):
-            self.open_scout_card(int(row[1:]))
+        if not self.finish():
+            self.people.selection_set(str(self.person))
             return
-        if kind == 'coach' and field == 'name':
-            self.open_rename(int(row[1:]))
-            return
-        allowed = staff_mod.COACH_FIELDS if kind == 'coach' else staff_mod.SCOUT_FIELDS
-        if field not in allowed:
-            self.app.status.set('Bearbeitbar sind Name, Schwerpunkt, Gesamtnote, Alter, Vertragsjahre, Gehalt und Fähigkeiten (Coaches) bzw. '
-                                'Gesamtnote und Scout-Karte (Scouts).')
-            return
-        number = int(row[1:])
-        self.close_editor()
-        x, y, width, height = tree.bbox(row, column)
+        self.person = number
+        self.fill()
+        self.set_busy(self.app.busy)
+
+    def show_totals(self):
+        numbers = [int(row) for row in self.people.get_children()]
+        self.totals.set(self.total_text(money(sum(self.value('salary', number) for number in numbers))) if numbers else '')
+
+    def total_text(self, total):
+        return total
+
+    # ------------------------------------------------------------------ card
+    def text(self, field):
+        value = self.value(field)
         if field == 'focus':
-            self.edit_focus(tree, number, x, y, width, height)
-            return
-        text = tk.StringVar(value=str(self.value(kind, number, field)))
-        editor = ttk.Entry(tree, textvariable=text)
-        editor.place(x=x, y=y, width=max(width, 90), height=height)
-        editor.focus_set()
-        editor.selection_range(0, 'end')
-        done = {'closed': False}
+            return staff_mod.FOCUS.get(value, '')
+        if field == 'region':
+            return staff_mod.REGIONS[value] if 0 <= value < len(staff_mod.REGIONS) else f'? ({value})'
+        if field == 'grade' or field.startswith(('knowledge.', 'eval.')):
+            return grade_text(value)
+        return money(value) if field == 'salary' or field.startswith('skill.') else str(value)
 
-        def finish(commit):
-            if done['closed']:
-                return
-            done['closed'] = True
-            self.close_editor()
-            if commit:
-                self.commit(kind, number, field, text.get())
-            tree.focus_set()
-        editor.bind('<Return>', lambda _: finish(True))
-        editor.bind('<KP_Enter>', lambda _: finish(True))
-        editor.bind('<Escape>', lambda _: finish(False))
-        editor.bind('<FocusOut>', lambda _: finish(True))
-        self.cell_editor = editor
+    def parse(self, field):
+        text = self.inputs[field].variable.get().strip()
+        if field in ('first', 'last'):
+            return text
+        if field == 'focus':
+            return next((number for number, name in staff_mod.FOCUS.items() if name == text), None)
+        if field == 'region':
+            return staff_mod.REGIONS.index(text)
+        if field == 'grade' or field.startswith(('knowledge.', 'eval.')):
+            return GRADES[text]
+        digits = text.replace('.', '').replace(' ', '')
+        if not digits.isascii() or not digits.isdecimal():
+            raise ValueError(f'{self.inputs[field].title}: ganze Zahl eingeben.')
+        return int(digits)
 
-    def edit_focus(self, tree, number, x, y, width, height):
-        """Training focus: pick one of the five game values (probe TR1 game-confirmed for free coaches, 21.12.2026)."""
-        current = self.value('coach', number, 'focus')
-        choice = tk.StringVar(value=staff_mod.FOCUS.get(current, ''))
-        editor = ttk.Combobox(tree, textvariable=choice, values=list(staff_mod.FOCUS.values()), state='readonly')
-        editor.place(x=x, y=y, width=max(width, 120), height=height)
-        editor.focus_set()
-        done = {'closed': False}
-
-        def finish(commit):
-            if done['closed']:
-                return
-            done['closed'] = True
-            self.close_editor()
-            value = next((k for k, v in staff_mod.FOCUS.items() if v == choice.get()), None)
-            if commit and value is not None and value != current:
-                try:
-                    self.doc.stage_staff('coach', number, {'focus': value})
-                except ValueError as error:
-                    messagebox.showerror('Wert prüfen', str(error), parent=self.app.root)
-                    return
-                self.show(self.team)
-                self.app.refresh_review()
-                self.app.status.set('Trainingsschwerpunkt vorgemerkt (im Spiel bestätigt, Probe TR2). Der Paar-Export übernimmt ihn.')
-            tree.focus_set()
-        editor.bind('<<ComboboxSelected>>', lambda _: finish(True))
-        editor.bind('<Escape>', lambda _: finish(False))
-        editor.bind('<Return>', lambda _: finish(True))
-        self.cell_editor = editor
-        editor.after(50, lambda: editor.event_generate('<Button-1>'))
-
-    def commit(self, kind, number, field, text):
-        text = text.strip().replace('.', '')
-        if text == str(self.value(kind, number, field)):
-            return True
+    def fill(self):
+        """Card of the selected person."""
+        self.cancel()
+        self.loading = True
         try:
-            if not text.lstrip('-').isdigit():
-                raise ValueError('Bitte eine ganze Zahl eingeben.')
-            self.doc.stage_staff(kind, number, {field: int(text)})
-        except ValueError as error:
-            messagebox.showerror('Wert prüfen', str(error), parent=self.app.root)
-            return False
+            for field, item in self.inputs.items():
+                item.baseline = self.text(field) if self.person is not None else ''
+                item.variable.set(item.baseline)
+        finally:
+            self.loading = False
+        self.show_problems([])
+        self.show_marks()
+
+    def show_marks(self):
+        """Everything that only shows values: heading, '*', grades."""
+        person = self.group().get(self.person) if self.person is not None else None
+        self.title.set(self.name(person.id) if person else '')
+        self.subtitle.set(f'{self.role(person)} · {self.doc.team_name(self.team_of(person))}' if person else
+                          self.missing() if self.doc is not None and self.team is not None else '')
+        for field, item in self.inputs.items():
+            item.mark.set('*' if self.marked(field) else '')
+            if item.letter is not None:
+                item.letter.set(staff_mod.skill_grade(self.value(field)) if person else '')
+
+    def show_problems(self, errors):
+        self.problem.set('Noch nicht übernommen: '+' '.join(dict.fromkeys(errors)) if errors else '')
+
+    # ------------------------------------------------------------------ inputs count at once
+    def changed(self):
+        """Inputs that differ from what was last taken over."""
+        if self.person is None or self.doc is None:
+            return []
+        return [field for field, item in self.inputs.items() if item.variable.get() != item.baseline]
+
+    def schedule(self, *_):
+        if self.loading or self.app.busy or self.person is None:
+            return
+        self.cancel()
+        self.job = self.app.root.after(self.app.APPLY_DELAY, self.apply)
+
+    def cancel(self):
+        if self.job is not None:
+            self.app.root.after_cancel(self.job)
+            self.job = None
+
+    def apply(self):
+        """Take over every valid input; returns the reasons for those that are not."""
+        self.cancel()
+        if self.app.busy:
+            return []
+        errors, taken = [], False
+        for field in self.changed():
+            item = self.inputs[field]
+            try:
+                value = self.parse(field)
+                if value != self.value(field):
+                    self.doc.stage_staff(self.KIND, self.person, {field: value})
+                    taken = True
+                item.baseline = item.variable.get()
+            except ValueError as error:
+                errors.append(str(error).replace('Fähigkeit:', f'{item.title}:'))
+        if taken:
+            self.person_changed()
+            self.app.status.set('Mitarbeiteränderung übernommen. Mit „Speichern …“ exportieren.')
+        self.show_problems(errors)
+        return errors
+
+    def tidy(self):
+        """A field was left: take it over and show the value the usual way (1000000 becomes 1.000.000)."""
+        if self.loading or self.app.busy or self.person is None:
+            return
+        self.apply()
+        self.loading = True
+        for field, item in self.inputs.items():
+            if item.variable.get() == item.baseline:
+                item.baseline = self.text(field)
+                if item.variable.get() != item.baseline:
+                    item.variable.set(item.baseline)
+        self.loading = False
+
+    def finish(self):
+        """Take everything over before the person or the page is left; False (after a message) if a value does not fit."""
+        errors = self.apply()
+        if errors:
+            if self.frame.master.select() != str(self.frame):
+                self.frame.master.select(self.frame)
+            messagebox.showerror('Wert prüfen', '\n'.join(errors), parent=self.app.root)
+        return not errors
+
+    def discard(self):
+        """Another save is being loaded: no person is open any more."""
+        self.cancel()
+        self.team = self.person = None
+
+    def person_changed(self):
+        """Values of the shown person changed: list, marks, sums and the change list follow."""
+        self.people.item(str(self.person), values=self.row(self.group()[self.person]))
+        self.show_marks()
+        self.show_totals()
+        self.app.refresh_review()
+
+    def reset_people(self, numbers, message):
+        self.cancel()
+        for number in numbers:
+            self.doc.reset_staff(self.KIND, number)
+        self.fill()         # drops inputs that were not taken over
         self.show(self.team)
         self.app.refresh_review()
-        self.app.status.set('Mitarbeiteränderung vorgemerkt (Spieltest offen). Der Paar-Export übernimmt sie.')
-        return True
+        self.app.status.set(message)
 
-    def name_fields(self, parent, kind, number):
-        """Two entries (first/last name); returns a function giving the changed values."""
-        frame = ttk.Frame(parent)
-        variables = {}
-        for column, field in enumerate(('first', 'last')):
-            ttk.Label(frame, text=staff_mod.PERSON_FIELDS[field]+':').grid(row=0, column=2*column, sticky='w',
-                                                                           padx=(0 if column == 0 else 12, 4))
-            variables[field] = tk.StringVar(value=self.value(kind, number, field))
-            ttk.Entry(frame, textvariable=variables[field], width=22).grid(row=0, column=2*column+1, sticky='w')
-        ttk.Label(frame, text='(Spieltest offen; ältere Spielberichte behalten den alten Namen)',
-                  foreground='#ffb067').grid(row=1, column=0, columnspan=4, sticky='w', pady=(2, 0))
-
-        def changed():
-            values = {f: v.get().strip() for f, v in variables.items()}
-            return {f: v for f, v in values.items() if v != self.value(kind, number, f)}
-        frame.name_variables = variables
-        return frame, changed
-
-    def open_rename(self, number):
-        """Dialog for a coach's first and last name."""
-        self.close_editor()
-        top = tk.Toplevel(self.app.root)
-        top.title('Coach umbenennen')
-        top.transient(self.app.root)
-        body = ttk.Frame(top, padding=12)
-        body.pack(fill='both', expand=True)
-        fields, changed = self.name_fields(body, 'coach', number)
-        fields.pack(anchor='w')
-
-        def apply():
-            values = changed()
-            try:
-                if values:
-                    self.doc.stage_staff('coach', number, values)
-            except ValueError as error:
-                messagebox.showerror('Name prüfen', str(error), parent=top)
-                return
-            top.destroy()
-            if values:
-                self.show(self.team)
-                self.app.refresh_review()
-                self.app.status.set('Neuer Coach-Name vorgemerkt (Spieltest offen). Der Paar-Export übernimmt ihn.')
-
-        bar = ttk.Frame(body)
-        bar.pack(fill='x', pady=(12, 0))
-        ttk.Button(bar, text='Übernehmen', command=apply).pack(side='right')
-        ttk.Button(bar, text='Abbrechen', command=top.destroy).pack(side='right', padx=6)
-        top.apply_card = apply   # for tests
-        top.name_variables = fields.name_variables
-        return top
-
-    def open_scout_card(self, number):
-        """Dialog like the game's scout card: assigned region, 23 region grades, 14 evaluation skills."""
-        scout = self.doc.staff.scouts[number]
-        self.close_editor()
-        top = tk.Toplevel(self.app.root)
-        top.title(f'Scout-Karte: {scout.name}')
-        top.transient(self.app.root)
-        body = ttk.Frame(top, padding=12)
-        body.pack(fill='both', expand=True)
-        ttk.Label(body, text='Regionskenntnis, Bewertungsfähigkeiten und eingesetzte Region: Zuordnung belegt '
-                  '(Spielkarten aller 18 Scouts), Schreiben NOCH NICHT im Spiel getestet.',
-                  wraplength=760, foreground='#ffb067').pack(anchor='w', pady=(0, 8))
-        names, changed_names = self.name_fields(body, 'scout', number)
-        names.pack(anchor='w', pady=(0, 8))
-        boxes = {}
-        head = ttk.Frame(body)
-        head.pack(fill='x')
-        ttk.Label(head, text='Eingesetzte Region:').pack(side='left')
-        region_names = [staff_mod.REGIONS[i] for i in staff_mod.REGION_GROUPS]
-        current = self.value('scout', number, 'region')
-        region = ttk.Combobox(head, values=region_names, state='readonly' if scout.region_consistent else 'disabled',
-                              width=22)
-        region.set(staff_mod.REGIONS[current] if 0 <= current < len(staff_mod.REGIONS) else f'? ({current})')
-        region.pack(side='left', padx=6)
-        if not scout.region_consistent:
-            ttk.Label(head, text='(gespeicherte Gruppe unbekannt, nicht änderbar)').pack(side='left')
-        else:
-            ttk.Label(head, text='„Rest der Welt“ ist als Einsatzregion noch nicht zugeordnet.').pack(side='left')
-
-        def grade_box(parent, field, row, column, label):
-            ttk.Label(parent, text=label).grid(row=row, column=column, sticky='w', padx=(0, 6), pady=1)
-            box = ttk.Combobox(parent, values=GRADE_CHOICES, state='readonly', width=7)
-            value = self.value('scout', number, field)
-            box.set(f'{staff_mod.GRADE_LETTERS[value]} ({value})' if value in staff_mod.GRADE_LETTERS else str(value))
-            box.grid(row=row, column=column+1, sticky='w', padx=(0, 18), pady=1)
-            boxes[field] = box
-
-        ttk.Label(body, text='REGIONSKENNTNIS', font=('Bahnschrift', 10, 'bold')).pack(anchor='w', pady=(10, 2))
-        grid = ttk.Frame(body)
-        grid.pack(anchor='w')
-        for block, (title, indices) in enumerate(REGION_CARD):
-            column, top_row = (block % 4) * 2, (block // 4) * 6
-            ttk.Label(grid, text=title, foreground='#7cc4ff').grid(row=top_row, column=column, sticky='w', pady=(4, 0))
-            for line, index in enumerate(indices, 1):
-                grade_box(grid, f'knowledge.{index}', top_row+line, column, staff_mod.REGIONS[index])
-        ttk.Label(body, text='BEWERTUNGSFÄHIGKEITEN', font=('Bahnschrift', 10, 'bold')).pack(anchor='w', pady=(10, 2))
-        skills = ttk.Frame(body)
-        skills.pack(anchor='w')
-        for position, index in enumerate(staff_mod.EVAL_CARD_ORDER):
-            grade_box(skills, f'eval.{index}', position % 7, (position // 7) * 2, staff_mod.EVAL_SKILLS[index])
-
-        def apply():
-            values = {field: grade_value(box.get()) for field, box in boxes.items()}
-            if scout.region_consistent and region.get() in staff_mod.REGIONS:
-                values['region'] = staff_mod.REGIONS.index(region.get())
-            changed = {f: v for f, v in values.items() if v != self.value('scout', number, f)}
-            changed.update(changed_names())
-            try:
-                if changed:
-                    self.doc.stage_staff('scout', number, changed)
-            except ValueError as error:
-                messagebox.showerror('Wert prüfen', str(error), parent=top)
-                return
-            top.destroy()
-            if changed:
-                self.show(self.team)
-                self.app.refresh_review()
-                self.app.status.set(f'{len(changed)} Scout-Wert(e) vorgemerkt (Spieltest offen). Der Paar-Export übernimmt sie.')
-
-        bar = ttk.Frame(body)
-        bar.pack(fill='x', pady=(12, 0))
-        ttk.Button(bar, text='Übernehmen', command=apply).pack(side='right')
-        ttk.Button(bar, text='Abbrechen', command=top.destroy).pack(side='right', padx=6)
-        top.apply_card = apply   # for tests
-        top.card_boxes, top.card_region = boxes, region
-        top.name_variables = names.name_variables
-        self.scout_card = top
-        return top
+    def reset_person(self):
+        if self.person is not None and not self.app.busy:
+            self.reset_people([self.person], f'Änderungen zurückgesetzt: {self.name(self.person)}')
 
     def reset(self):
-        if self.team is None or self.app.busy:
-            return
-        for iid in self.coaches.get_children():
-            self.doc.reset_staff('coach', int(iid[1:]))
-        for iid in self.scouts.get_children():
-            self.doc.reset_staff('scout', int(iid[1:]))
-        self.show(self.team)
-        self.app.refresh_review()
+        if self.person is not None and not self.app.busy:
+            self.reset_people([int(row) for row in self.people.get_children()], 'Mitarbeiter dieses Teams zurückgesetzt.')
 
-    def close_editor(self):
-        if self.cell_editor is not None:
-            editor, self.cell_editor = self.cell_editor, None
-            editor.destroy()
+    def usable(self, field):
+        """Whether an input of the shown person may be changed."""
+        return True
 
     def set_busy(self, busy):
-        self.reset_button.configure(state='disabled' if busy or self.team is None else 'normal')
-        if busy:
-            self.close_editor()
+        on = not busy and self.person is not None
+        for button in (self.reset_button, self.reset_all_button):
+            button.configure(state='normal' if on else 'disabled')
+        for field, item in self.inputs.items():
+            state = ('readonly' if isinstance(item.widget, ttk.Combobox) else 'normal') if on and self.usable(field) else 'disabled'
+            if str(item.widget.cget('state')) != state:
+                item.widget.configure(state=state)
+
+
+class CoachSection(PersonPage):
+    KIND = 'coach'
+    RESET_ONE, RESET_ALL = 'Coach zurücksetzen', 'Alle Coaches dieses Teams zurücksetzen'
+    NOTE = ('Bild anklicken zum Ändern. Im Spiel noch nicht geprüft: Name, Alter, Vertragsjahre und Gesamtnote. '
+            'Ältere Spielberichte behalten den alten Namen.')
+
+    def build(self, body):
+        self.placed = None
+        self.panel = CoachPanel(self, body)
+        self.info, self.skills = self.box(body, 'Info'), self.box(body, 'Fähigkeiten (EP)')
+        self.person_fields(self.info, ('focus', 'Schwerpunkt', staff_mod.FOCUS.values()))
+        for row, skill in enumerate(staff_mod.SKILLS):
+            item = self.add(self.skills, row, 0, 'skill.'+skill, staff_mod.SKILL_LABELS[skill], width=8)
+            item.letter = tk.StringVar()
+            ttk.Label(self.skills, textvariable=item.letter, width=3).grid(row=row, column=3, sticky='w')
+        self.note_label = fit_text(ttk.Label(body, text=self.NOTE, foreground=MUTED, justify='left', wraplength=700), 1200)
+
+    def arrange_card(self, width):
+        self.place_card(width)
+
+    def place_card(self, width=None):
+        """Pictures, info and skills side by side; while a picture is chosen, the choice takes the place of the fields."""
+        width = width or self.card.canvas.winfo_width()
+        fields = self.info.winfo_reqwidth()+self.skills.winfo_reqwidth()+20
+        frame = lambda size: self.panel.width(size)+26          # border and padding of the box
+        row = int(ttk.Style().lookup('Treeview', 'rowheight') or 24)
+        # Large pictures when all coaches and the card still fit below each other.
+        spare = self.frame.winfo_height()-self.actions.winfo_reqheight()-self.head.winfo_reqheight()-34-40-8*row-100
+        size = next((size for size in (300, 240, 180) if width >= frame(size)+fields and (size == 180 or size <= spare)), 130)
+        wide, chosen = size > 130, self.panel.field is not None
+        if (size, wide, chosen) == self.placed:
+            return
+        self.placed = size, wide, chosen
+        if size != self.panel.size:
+            self.panel.resize(size)
+        for box in (self.info, self.skills, self.panel.chooser, self.note_label):
+            box.grid_remove()
+        self.panel.frame.grid(row=0, column=0, sticky='new' if chosen else 'nsew', padx=(0, 10))
+        if chosen:
+            self.panel.chooser.grid(row=0, column=1, columnspan=2, sticky='nsew')
+        else:
+            self.info.grid(row=0, column=1, sticky='nsew', padx=(0, 10 if wide else 0))
+            self.skills.grid(row=0 if wide else 1, column=2 if wide else 0, sticky='nsew', padx=(0, 0 if wide else 10), pady=(0 if wide else 8, 0))
+            self.note_label.grid(row=2, column=0, columnspan=3, sticky='ew', pady=(6, 0))
+        self.card.body.rowconfigure(0, weight=int(chosen))
+        self.card.body.columnconfigure(2, weight=int(chosen))
+
+    def own_wheel(self):
+        return (self.panel.gallery.canvas,)
+
+    def group(self):
+        return self.doc.staff.coaches
+
+    def shown(self):
+        teams = [team for team in (self.team, farm_link(self.doc, self.team)[0]) if team is not None]
+        return sorted((c for c in self.group().values() if c.team in teams), key=lambda c: (teams.index(c.team), c.role))
+
+    def role(self, person):
+        return staff_mod.ROLES.get(person.role, '?')
+
+    def team_of(self, person):
+        return person.team
+
+    def missing(self):
+        return ('Dieses Team hat im Save keine Coaches.' if self.group() else
+                'In diesem Save wurde keine eindeutige Coach-Tabelle gefunden.')
+
+    def total_text(self, total):
+        return f'Coach-Gehälter (Team + Farmteam): {total} $'
+
+    def show_marks(self):
+        super().show_marks()
+        self.panel.show(self.person)
+
+    def set_busy(self, busy):
+        super().set_busy(busy)
+        self.panel.set_busy(busy)
+
+
+class ScoutSection(PersonPage):
+    KIND = 'scout'
+    RESET_ONE, RESET_ALL = 'Scout zurücksetzen', 'Alle Scouts zurücksetzen'
+    NOTE = ('Blau: eingesetzte Region. „Rest der Welt“ ist als Einsatzregion noch nicht zugeordnet. '
+            'Im Spiel noch nicht geprüft: Name, Alter, Vertragsjahre, Region, Regionskenntnis und Bewertungsfähigkeiten.')
+
+    def build(self, body):
+        self.boxes = info, regions, skills = (self.box(body, 'Info'), self.box(body, 'Regionskenntnis'),
+                                              self.box(body, 'Bewertungsfähigkeiten'))
+        self.person_fields(info, ('region', 'Eingesetzt', [staff_mod.REGIONS[index] for index in staff_mod.REGION_GROUPS]))
+        self.grades(regions, REGION_COLUMNS, 'knowledge.', staff_mod.REGIONS)
+        self.grades(skills, EVAL_COLUMNS, 'eval.', [name.rsplit(' - ', 1)[-1] for name in staff_mod.EVAL_SKILLS])
+        self.note_label = fit_text(ttk.Label(body, text=self.NOTE, foreground=MUTED, justify='left', wraplength=700), 1200)
+        self.wide = None
+
+    def grades(self, box, columns, prefix, names):
+        """Blocks of grades side by side, each with its heading."""
+        for column, blocks in enumerate(columns):
+            stack = ttk.Frame(box)
+            stack.grid(row=0, column=column, sticky='n', padx=(0 if column == 0 else 10, 0))
+            row = 0
+            for title, indices in blocks:
+                ttk.Label(stack, text=title.upper(), foreground='#7cc4ff').grid(row=row, column=0, columnspan=3, sticky='w',
+                                                                             pady=(8 if row else 0, 1))
+                for row, index in enumerate(indices, row+1):
+                    self.add(stack, row, 0, f'{prefix}{index}', names[index], GRADES, 4)
+                row += 1
+
+    def arrange_card(self, width):
+        """Three boxes side by side; in a narrow window the regions go below the other two."""
+        info, regions, skills = self.boxes
+        wide = width >= sum(box.winfo_reqwidth() for box in self.boxes)+20
+        if wide == self.wide:
+            return
+        self.wide = wide
+        info.grid(row=0, column=0, sticky='nsew', padx=(0, 10))
+        skills.grid(row=0, column=2 if wide else 1, sticky='nsew')
+        regions.grid(row=0 if wide else 1, column=1 if wide else 0, columnspan=1 if wide else 2, sticky='nsew',
+                     padx=(0, 10 if wide else 0), pady=(0 if wide else 8, 0))
+        self.note_label.grid(row=2, column=0, columnspan=3, sticky='ew', pady=(6, 0))
+
+    def group(self):
+        return self.doc.staff.scouts
+
+    def own(self):
+        record = self.doc.team_records.get(self.team)
+        return record is not None and record.custom and record.league == 0
+
+    def shown(self):
+        return sorted(self.group().values(), key=lambda s: (s.last.casefold(), s.first.casefold())) if self.own() else []
+
+    def role(self, person):
+        return 'Profi-Scout' if person.pro else 'Amateur-Scout'
+
+    def missing(self):
+        return ('Scouts werden beim erstellten NHL-Team angezeigt (im Save nur für deine Organisation vorhanden).'
+                if self.group() else 'In diesem Save wurde keine eindeutige Scout-Tabelle gefunden.')
+
+    def total_text(self, total):
+        return f'Scout-Gehälter: {total} $'
+
+    def show_marks(self):
+        super().show_marks()
+        region = self.value('region') if self.person is not None else None
+        for index in range(len(staff_mod.REGIONS)):
+            self.inputs[f'knowledge.{index}'].label.configure(foreground=ACCENT if index == region else TEXT)
+
+    def usable(self, field):
+        return field != 'region' or self.group()[self.person].region_consistent

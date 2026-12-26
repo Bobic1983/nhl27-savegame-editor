@@ -13,13 +13,15 @@ from nhl_lz4 import decode_frame, decode_block, find_frames, patch_frame_decoded
 from nhl_lz4_exact import patch_frame_balanced_size, encode_block_dense, remember_dense, _DENSE_CACHE
 from probe_nhl25_field_1ca import validate_terminal_rules
 from nhl27_fields import FIELD_MAP, FIELDS, BIRTH_DAY_OFFSET, BIRTH_MONTH_OFFSET, POSITIONS, POSITION_GROUP, SKATER_BASE_OFFSETS, SKATER_LIMIT2_OFFSETS, GOALIE_LIMITS, SHOWN_OVERALL_OFFSET, PRECISION_NAMES, potential_choices
-from nhl27_ratings import GOALIE_FIELDS, calculate as calculate_overall
+from nhl27_ratings import GOALIE_FIELDS, GOALIE_ATTRIBUTES, SKATER_ATTRIBUTES, calculate as calculate_overall
 from nhl27_teams import TEAMS,LEAGUES,save_team_names,team_filter_label
-from nhl27_team_records import read_team_records,encode_text,name_header,set_bits,AUDIO_BIT,AUDIO_WIDTH,CITY_AUDIO_BIT,CITY_AUDIO_WIDTH,STRIDE,ART_BIT,RENDER_ART_BIT,ART_WIDTH,game_logo_ids
-from pathlib import Path as _Path
-LOGO_FOLDER=_Path(__file__).resolve().parents[1]/'teamlogos/png'
+from nhl27_team_records import read_team_records,encode_text,name_header,set_bits,AUDIO_BIT,AUDIO_WIDTH,CITY_AUDIO_BIT,CITY_AUDIO_WIDTH,STRIDE,ART_BIT,RENDER_ART_BIT,ART_WIDTH,LOGO_BIT,LOGO2_BIT,LOGO_WIDTH
+from nhl27_logos import LOGOS
+from nhl27_gamefiles import images
 import nhl27_staff as staff_mod
 import nhl27_growth as growth_mod
+import nhl27_heads as heads_mod
+import nhl27_xfactors as xfactors_mod
 from nhl27_arena import read_arenas, read_facilities, FACILITY_FIELDS, level_limits, LOCKED_LEVELS
 from nhl27_rosters import MOVEMENT_FIELDS, plan_moves, apply_plan, system as roster_system, live_rows
 import nhl27_strategy as strategy_mod  # after nhl27_rosters, which puts tools/ (nhl_db_schema) on sys.path
@@ -285,7 +287,7 @@ NATIVE_CITY_AUDIO={400:1265,483:1470}  # world id -> city audio before any 633 e
 # (gamemodes/creation_zone_csv/teamnames.csv, extracted by tools/extract_team_audio_names.py,
 # SHA-256 c2cd65aa...). These are the names the game itself offers for created teams; only
 # 2000/2331/633 are game-confirmed so far. nameid -1 ($None) is skipped.
-def _load_created_team_names(path=_Path(__file__).resolve().parent/'nhl27_teamnames.csv'):
+def _load_created_team_names(path=Path(__file__).resolve().parent/'nhl27_teamnames.csv'):
     import csv
     names={}
     try:
@@ -575,7 +577,7 @@ class NHL27Document:
                 labels=staff_mod.COACH_FIELDS if kind=='coach' else staff_mod.SCOUT_FIELDS
                 result.append(dict(kind=kind,staff_id=number,player=person.name,
                     record_offset=hex(person.person if kind=='coach' else person.row),field=field,
-                    label=('Coach' if kind=='coach' else 'Scout')+' · '+labels[field]+' (Spieltest offen)',
+                    label=('Coach' if kind=='coach' else 'Scout')+' · '+labels[field]+('' if field in staff_mod.LOOK_OFFSETS else ' (Spieltest offen)'),
                     before=staff_mod.original_value(self.staff,kind,number,field),after=value))
                 continue
             if offset<0:
@@ -585,6 +587,7 @@ class NHL27Document:
                     label=(FACILITY_FIELDS[field][1]+(' · Stufe/Sterne' if FACILITY_FIELDS[field][2]=='level' else ' · Zustand (%)')
                            if field in FACILITY_FIELDS else {'city':'Stadt','name':'Teamname','nickname':'Team-Spitzname','abbreviation':'Abkürzung','audio':'Play-by-Play (geprüfte Liste)','city_audio':'Play-by-Play · Stadt (folgt der Auswahl; Nordiques = 633)',
                            'crest_art':'Vereinswappen · Logo-Nr. (im Spiel bestätigt)','crest_render':'Vereinswappen · Darstellung (im Spiel bestätigt)',
+                           'logo':'Teamlogo · Nr. (im Spiel bestätigt)','logo2':'Zweitlogo · Nr. (folgt dem Teamlogo)',
                            'arena_budget':'Arena-Restbudget ($; Anzeige im Spiel bestätigt)',
                            'concessions_condition':'Imbiss-Zustand (Spieltest offen)',
                            'concessions_level':'Imbiss-Stufe (Editor-Spieltest offen)'}[field]),
@@ -756,7 +759,7 @@ class NHL27Document:
     def original_team_values(self,team):
         r=self.team_records[team]
         values=dict(city=r.city,name=r.nickname,nickname=r.short_name,abbreviation=r.abbreviation,audio=r.audio,
-                    crest_art=r.art,crest_render=r.render_art,city_audio=r.city_audio)
+                    crest_art=r.art,crest_render=r.render_art,city_audio=r.city_audio,logo=r.logo,logo2=r.logo2)
         if team in self.arenas:
             arena=self.arenas[team]
             values.update(arena_budget=arena.remaining,concessions_condition=arena.condition,
@@ -777,6 +780,7 @@ class NHL27Document:
         original=self.original_team_values(team);current=self.team_values(team);current.update(values)
         if any(key not in original for key in values):raise ValueError('Unbekanntes Teamfeld.')
         if 'city_audio' in values:raise ValueError('Die Stadt-Audio folgt automatisch der Kommentatorauswahl.')
+        if 'logo2' in values:raise ValueError('Das Zweitlogo folgt automatisch dem Teamlogo.')
         for key in values:
             value=values[key]
             if key=='arena_budget' or key in FACILITY_FIELDS:
@@ -801,9 +805,13 @@ class NHL27Document:
                                      '(Teamnamenliste des Spiels und Nordiques).')
             elif key in ('crest_art','crest_render'):
                 # Only logo numbers the game ships, or the stored originals.
-                allowed=game_logo_ids(LOGO_FOLDER)|{original[key]}
+                allowed=images().numbers('team')|{original[key]}
                 if type(value) is not int or value not in allowed or not 0<=value<1<<ART_WIDTH:
-                    raise ValueError('Vereinswappen: bitte ein Logo aus den Spieldaten (teamlogos/png/t<Nr>.png) wählen.')
+                    raise ValueError('Vereinswappen: Dieses Logo gibt es im Spiel nicht.')
+            elif key=='logo':
+                # Only logos of the game's own list, or the stored original.
+                if type(value) is not int or value not in LOGOS and value!=original[key]:
+                    raise ValueError('Teamlogo: Dieses Logo gibt es im Spiel nicht.')
             else:
                 encode_text(value,8 if key=='abbreviation' else 40,key)
                 if key=='abbreviation' and not re.fullmatch('[A-Z0-9]{2,5}',value):
@@ -814,6 +822,9 @@ class NHL27Document:
             elif city==NORDIQUES_AUDIO and values['audio']!=original['audio']:
                 city=NATIVE_CITY_AUDIO.get(self.team_records[team].world_id,city)
             values={**values,'city_audio':city}
+        if 'logo' in values:
+            # Like the probes L2/L3: the second logo goes along when it was the same one; a different one is the user's choice.
+            values={**values,'logo2':values['logo'] if original['logo2']==original['logo'] else original['logo2']}
         pending=dict(self.pending)
         for key,value in values.items():
             target=(-team-1,'team.'+key)
@@ -841,6 +852,10 @@ class NHL27Document:
                 if key in keys:
                     row=stream[r.offset:r.offset+STRIDE]
                     stream[r.offset:r.offset+STRIDE]=set_bits(row,bit,ART_WIDTH,values[key])
+            for key,bit in (('logo',LOGO_BIT),('logo2',LOGO2_BIT)):
+                if key in keys:
+                    row=stream[r.offset:r.offset+STRIDE]
+                    stream[r.offset:r.offset+STRIDE]=set_bits(row,bit,LOGO_WIDTH,values[key])
             header=name_header(self.inner[self.core_frame].decoded,team) if {'city','name','abbreviation'}&keys else None
             if header is not None:
                 core=streams.setdefault(self.core_frame,bytearray(self.inner[self.core_frame].decoded))
@@ -947,6 +962,8 @@ class NHL27Document:
             return replace(field,choices=potential_choices(position))
         if key=='precision':
             return replace(field,choices=dict(PRECISION_NAMES))
+        if position == 4 and key in xfactors_mod.OFFSETS:
+            return replace(field,offset=field.offset+xfactors_mod.GOALIE_SHIFT)
         if position == 4 and key in GOALIE_FIELDS:
             label,relative = GOALIE_FIELDS[key]
             return replace(field,label=label,offset=relative)
@@ -959,6 +976,22 @@ class NHL27Document:
     def values(self, offset):
         automatic=(self.roster_plan().player_values[offset] if (offset,'roster_team') in self.pending else {})
         return {f.key:self.pending.get((offset,f.key),automatic.get(f.key,self.original(offset,f.key))) for f in FIELDS}
+
+    def rating_keys(self, offset, group=None):
+        """Fields the overall is computed from (attributes of the position class and the player type)."""
+        goalie=(self.position(offset) if group is None else group)==4
+        return (*(GOALIE_ATTRIBUTES if goalie else SKATER_ATTRIBUTES).values(),'player_type')
+
+    def overall_for(self, offset, values):
+        """(overall, model) for a full set of field values. While nothing the overall depends on differs from the save,
+        the stored one counts (model ''), because it can deviate from the formula; so undoing an edit undoes the overall
+        too. Otherwise the formula: (None, model) for incomplete attributes, (None, None) without a formula."""
+        def side(group):return group if group in (3,4) else 0
+        group=values['position_group']
+        if side(group)==side(self.stream[offset+0x1AC]) and all(
+                values[key]==self.original(offset,key) for key in self.rating_keys(offset,group)):
+            return self.original(offset,'active_overall'),''
+        return calculate_overall(group,values['player_type'],values)
 
     def player(self, offset):
         original = self.players[offset]
@@ -980,6 +1013,8 @@ class NHL27Document:
             if 'position_group' in values and (type(values['position_group']) is not int or values['position_group']!=group):
                 raise ValueError('Die Positionsgruppe muss zur Position passen.')
             values['position_group']=group
+        if values.keys() & set(heads_mod.KEYS):
+            values=self.checked_look(offset,values)
         target_group=values.get('position_group',self.position(offset))
         pending = dict(self.pending)
         for key, value in values.items():
@@ -997,7 +1032,25 @@ class NHL27Document:
             parts = {key: pending.get((offset, key), self.original(offset, key))
                      for key in ('birth_year', 'birth_month', 'birth_day')}
             date(parts['birth_year'], parts['birth_month'], parts['birth_day'])
+        if values.keys() & set(xfactors_mod.KEYS):
+            old={key:self.original(offset,key) for key in xfactors_mod.KEYS}
+            reason=xfactors_mod.problem({key:pending.get((offset,key),old[key]) for key in old},target_group==4,
+                                        [old[key] for key in xfactors_mod.NUMBERS])
+            if reason:raise ValueError(reason)
         self._set_pending(pending)
+
+    def checked_look(self, offset, values):
+        """Head and hair have to fit together, the texture number always follows the head (nhl27_heads)."""
+        values=dict(values);old={key:self.original(offset,key) for key in heads_mod.KEYS}
+        if 'head_id' in values:
+            head=values['head_id'];texture=old['head_texture'] if head==old['head_id'] else head
+            if values.setdefault('head_texture',texture)!=texture:raise ValueError('Kopf und Kopftextur müssen gleich sein.')
+        elif 'head_texture' in values:
+            raise ValueError('Die Kopftextur folgt dem Kopf.')
+        full={key:values.get(key,self.pending.get((offset,key),old[key])) for key in heads_mod.KEYS}
+        reason=heads_mod.problem(full)
+        if reason and not heads_mod.problem(old):raise ValueError(reason)
+        return values
 
     def check_source(self):
         if hashlib.sha256(self.source.read_bytes()).hexdigest() != self.source_file_hash:
@@ -1009,7 +1062,7 @@ class NHL27Document:
         """confirm_expand(growth) -> bool is asked before the DATA copy grows;
         None keeps the previous behaviour (allowed)."""
         if not self.pending:
-            raise ValueError('Keine Änderungen vorgemerkt.')
+            raise ValueError('Keine Änderungen vorhanden.')
         self.check_source()
         for offset,key in self.pending:
             if offset>=0 and key=='position':
@@ -1056,7 +1109,7 @@ class NHL27Document:
             stale_source_crcs+=stale
             if stale and (index not in expected_streams or expected_streams[index]==frame.decoded):
                 expected_streams[index]=repaired
-        progress('Vorgemerkte Änderungen werden kodiert …')
+        progress('Änderungen werden kodiert …')
         payload=self.outer.decoded;methods={}
         for index,wanted in sorted(expected_streams.items()):
             frame=self.inner[index]
@@ -1254,17 +1307,16 @@ class NHL27Document:
         return folder/'DATA', report
 
 
-def portrait_info(player, folder):
-    folder = Path(folder)
-    asset = folder / f'{player.portrait_id}.png'
-    found = asset.is_file()
+def portrait_info(player, images):
+    """images: nhl27_gamefiles.Images. preview: number of the picture to show, or None."""
+    found = images.has('portrait', player.portrait_id)
     if found:
-        preview = asset
+        preview = player.portrait_id
         status = 'Zugeordnetes Bild' if player.portrait_flag else 'Zugeordnetes Bild · im Spiel deaktiviert'
         if player.portrait_id == 0:
             status = 'Standard-Silhouette'
     elif player.portrait_flag == 0:
-        preview = folder / '0.png'
+        preview = 0
         status = 'Kein Bild zu dieser ID · Silhouette als Vorschau'
     else:
         preview = None

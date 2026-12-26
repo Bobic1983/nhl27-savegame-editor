@@ -18,14 +18,17 @@ It has one runtime dependency (Pillow). The Windows download on the Releases pag
 - `editor/nhl_lz4.py` and `editor/nhl_lz4_exact.py` are independent implementations of the
   [LZ4 frame and block format](https://github.com/lz4/lz4/tree/dev/doc). No LZ4 library code is included.
 
+- `editor/nhl27_archives.py` is our own reader for the archives of the game. The layout was worked out with the help of the
+  public tool nhl27-ps5-extractor by lerrel129; none of its code is included.
+
 ## Game content
 
 No content from NHL 27 or any other EA SPORTS game is included: no portraits, logos, crests, audio, game
-database or game archives. The editor can *display* such files if you extract them yourself from your own copy
-of the game (see [README](README.md#portraits-crests-and-game-database-optional)).
+database or game archives. The editor *displays* pictures from your own copy of the
+game, if you have one, and does not copy them (see [README](README.md#pictures-from-your-game)).
 
 The data files in `editor/` and `portraits/` contain only what the editor needs to read and write saves:
-team, commentator and player commentary name IDs with their display names, portrait IDs with the matching player name and birth
+team, logo, head, commentator and player commentary name IDs with their display names, portrait IDs with the matching player name and birth
 year, portrait file hashes, and rating formulas fitted from observed save values. They contain no images, sound
 or game code.
 

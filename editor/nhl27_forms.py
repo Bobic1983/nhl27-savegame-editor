@@ -4,6 +4,7 @@ from tkinter import ttk
 from nhl27_fields import FORM_FIELDS,FIELD_MAP
 from nhl27_relevance import LEVELS,relevance
 from nhl27_commentary import TypeAhead
+from nhl27_i18n import PlainVar
 
 SKATER_GROUPS = [
     ('Puckkontrolle',[('active_deking','Deking'),('active_hand_eye','Hand-Auge-Koord.'),('active_passing','Passen'),('active_puck_control','Puckkontrolle')]),
@@ -29,7 +30,7 @@ class NHL27Forms:
         self.legacy_birthday=app.birthday_entry
         self.legacy_birthday_grid=dict(app.birthday_grid)
         for field in FORM_FIELDS:
-            if field.key not in app.variables:app.variables[field.key]=tk.StringVar()
+            if field.key not in app.variables:app.variables[field.key]=PlainVar() if field.kind=='place' else tk.StringVar()
         self.basic=self.page(app.root.nametowidget(app.legacy_tabs[0][0]))
         self.attribute_root=self.page(app.root.nametowidget(app.legacy_tabs[2][0]))
         self.basic.columnconfigure(1,weight=1)

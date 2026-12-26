@@ -4,7 +4,7 @@ See also: [README](README.md) · [Changelog](CHANGELOG.md) · [Technical documen
 
 ## Last Updated
 
-2026-12-23
+2026-12-26
 
 ## Project Overview
 
@@ -15,18 +15,19 @@ of the save into a new folder. Independent fan project, not affiliated with EA S
 ## Development Status
 
 **Published / in development.** Public since 2026-12-08. The code in this repository is the same as the code
-in the maintainer's working copy (checked 2026-12-23). Features are added on request of the maintainer and
+in the maintainer's working copy (checked 2026-12-26). Features are added on request of the maintainer and
 released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.1.6** (2026-12-23), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.1.6) with
+**1.2.0** (2026-12-26), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.2.0) with
 Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled, Pillow's license text included).
 
 ## Technical Architecture
 
 - Python 3.12, Tkinter GUI, Pillow for images; no other dependencies.
 - Own LZ4 decoder and exact-size encoder; own DB08 table parser with CRC-32/MPEG-2 header and data checksums.
+- Own read-only reader for the game archives (pictures and lists of heads), no other tools or libraries needed.
 - Staged editing → independent rebuild and re-decode of the whole save → output into a new folder with the
   original pair and a `verification.json` report.
 - Display language layer: German internally, English translated at display time.
@@ -39,8 +40,9 @@ Details: [docs/TECHNICAL.md](docs/TECHNICAL.md).
 NHL Editor.bat           start script (bundled runtime, else pyw/pythonw)
 editor/                  application code and data files (see docs/TECHNICAL.md, module map)
 tools/nhl_db_schema.py   DB08 table parsing and CRC handling
-portraits/catalog.csv    portrait ids + hashes (no images); portraits/png/ is empty, filled by the user
-teamlogos/png/           empty, filled by the user
+portraits/catalog.csv    portrait ids + hashes (no images); portraits/png/ is empty, optional own pictures
+teamlogos/png/           empty, optional own pictures
+kopfbilder/              created by the editor: where each picture is in the game (no images, not in the repository)
 diagnostics/nhl27-datenbank/  empty, optional game database supplied by the user
 saves/exporte/           default output location for exports
 screenshots/             README images
@@ -61,9 +63,9 @@ docs/TECHNICAL.md        technical documentation
 
 ## Implemented Features
 
-Players (bio, body data, ratings, potential, contract, portrait, commentary name, injuries, season stats, career display),
-roster moves NHL ↔ farm team, facilities and budget, coaches and scouts, team strategies with named tactics,
-created-team identity (name, city, nickname, commentator name, crest), salary limit (league or one team) with
+Players (bio, body data, ratings, X-Factors, potential, contract, portrait, 3D head and looks, commentary name, injuries, season stats, career display),
+roster moves NHL ↔ farm team, facilities and budget, coaches (with portrait and 3D head) and scouts, team strategies with named tactics,
+created-team identity (name, city, nickname, commentator name, logo), pictures from the game folder, list of all changes with undo, salary limit (league or one team) with
 payroll totals, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix, injury list, draft order after the lottery, saving/reapplying pending changes,
 English/German interface. Which of these are confirmed in the game: [docs/TECHNICAL.md §7](docs/TECHNICAL.md#7-editable-data).
 
@@ -78,7 +80,12 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 | Salary rules (`nhl27_leaguerules`, `nhl27_rules_ui`) | game-confirmed; cap amount not editable |
 | Growth table (`nhl27_growth`) | written with attribute edits; not game-confirmed |
 | Facilities (`nhl27_arena`) | game-confirmed; team-store level locked |
-| Staff (`nhl27_staff*`) | game-confirmed, including the training focus of coaches |
+| Staff (`nhl27_staff*`, `nhl27_coach_ui`) | game-confirmed, including training focus, portrait and 3D head of coaches; their name, age, contract years and overall grade are not checked yet |
+| X-Factors (`nhl27_xfactor*`) | game-confirmed (shown, kept over saving and reloading) |
+| Appearance (`nhl27_head*`) | head, hair, eyebrows and beard game-confirmed; eye colour written the same way, not checked separately |
+| Logos of created teams (`nhl27_logos`) | game-confirmed: fixed colours and team colours, in menus, on jersey and ice |
+| Pictures from the game (`nhl27_gamefiles`, `nhl27_archives`) | all 22,064 pictures of game version 01.003.001 read; other versions not tested |
+| Changes page (`nhl27_changes*`, `nhl27_cells`) | locally tested |
 | Commentary names (`nhl27_commentary`) | field game-confirmed; not every name checked for being spoken |
 | Game date (`nhl27_gamedate`) | newest event date of the save, a few days early; needs the game database |
 | Strategies (`nhl27_strategy*`) | game-confirmed for a created team; standard team pending |
@@ -91,6 +98,7 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 
 ## Recent Changes
 
+- 1.2.0 – pictures from the own game, X-Factors, appearance, coach portraits and heads, logos of created teams, inputs count at once.
 - 1.1.6 – commentary names, training focus of coaches, stats after finished playoffs, rookie origins for the whole class.
 - 1.1.4 – edited attributes keep their values over the season changeover (skaters and goalies), goalie Poise fixed, −/+ buttons.
 - 1.1.5 – edited attributes of drafted talents hold over the pre-season, coaches in off-season saves, window layout remembered.
@@ -129,7 +137,7 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
   console are complete.
 - **Percentage salary reduction:** removed after game crashes; only the maximum-salary mode remains.
 - **Team-store level:** locked; a test of a complete row change as the game does it is pending.
-- **Creation-zone crests** of created teams and the **investment value** of facilities: not mapped in the save.
+- **Investment value** of facilities: not mapped in the save.
 
 ## Planned Features
 
@@ -146,7 +154,7 @@ None beyond the open tasks above. New features are decided by the maintainer.
 
 - Release ZIP built from the maintainer's workspace (repository content + trimmed Python runtime + Pillow and its
   license). The SHA-256 of each ZIP is listed in its release notes; each ZIP is checked for game files before upload.
-- Automated tests (private, need real saves): last full run 2026-12-23, 210 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
+- Automated tests (private, need real saves): last full run 2026-12-26, 276 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
 - No CI in this repository.
 
 ## Development Decisions

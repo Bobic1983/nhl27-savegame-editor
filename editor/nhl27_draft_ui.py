@@ -111,7 +111,7 @@ class DraftPage:
         elif not doc.draft_round_editable(draft.year, rnd):
             self.note.set(title + 'In dieser Runde wurde schon gewählt, die Reihenfolge bleibt.')
         else:
-            self.note.set(title + 'Pick auswählen und verschieben. * = vorgemerkt, „Vorher“ = Pick laut Lotterie.')
+            self.note.set(title + 'Pick auswählen und verschieben. * = geändert, „Vorher“ = Pick laut Lotterie.')
         self.set_busy(self.app.busy)
 
     def move(self, step):
@@ -131,7 +131,7 @@ class DraftPage:
             return False
         self.fill(select=row)
         self.app.refresh_review()
-        self.app.status.set('Draft-Reihenfolge vorgemerkt. Der Paar-Export übernimmt sie.')
+        self.app.status.set('Draft-Reihenfolge geändert. Mit „Speichern …“ exportieren.')
         return True
 
     def without_lottery(self):
@@ -147,7 +147,7 @@ class DraftPage:
         self.round_choice.set('1')
         self.fill()
         self.app.refresh_review()
-        self.app.status.set('Runde 1 nach Tabelle vorgemerkt (ohne Lotterie). Der Paar-Export übernimmt sie.')
+        self.app.status.set('Runde 1 nach Tabelle geändert (ohne Lotterie). Mit „Speichern …“ exportieren.')
         return True
 
     def reset(self):

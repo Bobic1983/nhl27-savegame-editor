@@ -35,6 +35,17 @@ TEAL_LIGHT = ACCENT_DARK
 INK = TEXT
 
 
+def fit_text(label, limit):
+    """Break a note at the width the window leaves it (at most limit pixels) instead of cutting it off.
+    The label must be packed with fill='x', so that its width follows the window and not its text."""
+    def fit(event):
+        width = max(120, min(limit, event.width))
+        if str(label.cget('wraplength')) != str(width):
+            label.configure(wraplength=width)
+    label.bind('<Configure>', fit, add='+')
+    return label
+
+
 def flat(style, name, colour, border=LINE, **options):
     style.configure(name, background=colour, bordercolor=border, lightcolor=colour, darkcolor=colour, **options)
 

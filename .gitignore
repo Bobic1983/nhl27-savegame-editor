@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 editor/settings.json
 editor/.tmp/
+editor/CAP1-FREIGABE.txt
+kopfbilder*/
 runtime/
 saves/*
 !saves/exporte/

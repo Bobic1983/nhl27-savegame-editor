@@ -3,6 +3,7 @@
 Game comparison with user screenshots (port slot BeAGM0, game date 11.02.2027), see
 diagnostics/MITARBEITER-ABGLEICH-2026-12-04.md:
 - Coach people, 80-byte rows: +0 u32 staff id, +4 u8 team, +8/+34 first/last name (26 bytes each),
+  +60 u32 3D head, +64 u32 portrait (24.12.2026, diagnostics/COACH-KOEPFE-2026-12-24.md),
   +68 u32 salary, +74 u8 age, +76 u8 years left. Sum of the 8 Quebec/Gatineau salaries = shown 6,372 M$.
 - Coach skills, 44-byte rows with the same ids: +8 six i16 (offense, defense, power play, penalty kill,
   teaching, influence), +35 overall stage 1-10 (E … A+), +40 role slot. The game shows stored+200 (stored >= 800), below that (stored+30)/0.83.
@@ -20,6 +21,8 @@ native header <I size><Q count> and validated row by row; nothing is guessed whe
 """
 import struct
 from dataclasses import dataclass
+
+import nhl27_heads as heads_mod
 
 COACH_STRIDE = 80
 SKILL_STRIDE = 44
@@ -69,6 +72,7 @@ FOCUS_RANGES = ((0, 39, 2), (40, 79, 1), (80, 119, 0), (120, 150, 2), (151, 159,
 FOCUS_PRESET = {2: 20, 1: 60, 0: 100, 3: 155, 4: 176}
 COACH_SPECIAL_OFFSET = 72    # person row, int16
 COACH_PRESET_OFFSET = 42     # skill row, byte
+LOOK_OFFSETS = {'head': 60, 'portrait': 64}     # person row, u32
 
 
 def special_active(w):
@@ -112,6 +116,8 @@ class Coach:
     grade: int = 0   # skill row +35, overall stage 1-10 = E … A+ (8/8 Quebec coaches = game card)
     special: int = -1    # person row +72 (int16), see FOCUS_TABLE
     preset: int = 0      # skill row +42
+    head: int = 0        # person row +60, 3D head at the bench
+    portrait: int = 0    # person row +64, picture of the menus
 
     @property
     def focus(self):
@@ -254,7 +260,8 @@ def read_staff(stream):
                                     stream[row+76], stream[srow+40], struct.unpack_from('<6h', stream, srow+8),
                                     stream[srow+COACH_GRADE_OFFSET],
                                     struct.unpack_from('<h', stream, row+COACH_SPECIAL_OFFSET)[0],
-                                    stream[srow+COACH_PRESET_OFFSET])
+                                    stream[srow+COACH_PRESET_OFFSET],
+                                    *struct.unpack_from('<II', stream, row+LOOK_OFFSETS['head']))
     scouts = [rows for first, count in _tables(stream, SCOUT_STRIDE, 64) if (rows := _scouts(stream, first, count))]
     return Staff(coaches, scouts[0] if len(scouts) == 1 else {})
 
@@ -283,7 +290,8 @@ NAME_BYTES = 25          # 26-byte field incl. terminating NUL
 YEARS_MAX = 10
 COACH_FIELDS = {'salary': 'Gehalt ($)', **PERSON_FIELDS, 'grade': 'Gesamtnote (1 = E … 10 = A+)',
                 'focus': 'Trainingsschwerpunkt',
-                **{f'skill.{k}': f'{v} (EP, Anzeige)' for k, v in SKILL_LABELS.items()}}
+                **{f'skill.{k}': f'{v} (EP, Anzeige)' for k, v in SKILL_LABELS.items()},
+                'portrait': 'Porträt', 'head': 'Kopf im Spiel'}
 SCOUT_FIELDS = {'salary': 'Gehalt ($)', **PERSON_FIELDS, 'grade': 'Gesamtnote (1 = E … 10 = A+)',
                 'region': 'Eingesetzte Region',
                 **{f'knowledge.{i}': f'Regionskenntnis {name} (1 = E … 10 = A+)'
@@ -303,6 +311,8 @@ def original_value(staff, kind, number, field):
             return coach.grade
         if field == 'focus':
             return coach.focus
+        if field in LOOK_OFFSETS:
+            return getattr(coach, field)
         return shown_skill(coach.skills[SKILLS.index(field.removeprefix('skill.'))])
     scout = staff.scouts[number]
     if field.startswith('knowledge.'):
@@ -320,6 +330,8 @@ def shown_text(kind, field, value):
         return f'{value:,} $'.replace(',', '.')
     if field == 'focus':
         return FOCUS.get(value, f'unbekannt ({value})')
+    if field in LOOK_OFFSETS:
+        return heads_mod.coach_label(field, value)
     if field.startswith('skill.'):
         return f'{value:,} EP {skill_grade(value)}'.replace(',', '.')
     if field == 'region':
@@ -367,6 +379,12 @@ def check_value(kind, field, value):
     elif field == 'focus' and kind == 'coach':
         if value not in FOCUS:
             raise ValueError('Trainingsschwerpunkt: 0 Defensive, 1 Stürmer, 2 Generalist, 3 Goalies, 4 Veteranen.')
+    elif field == 'head' and kind == 'coach':
+        if value not in heads_mod.COACHES:
+            raise ValueError('Diesen Coach-Kopf gibt es im Spiel nicht.')
+    elif field == 'portrait' and kind == 'coach':
+        if value not in heads_mod.COACH_PORTRAITS:
+            raise ValueError('Dieses Coach-Porträt gibt es im Spiel nicht.')
     elif field == 'region':
         if value not in REGION_GROUPS:
             raise ValueError('Region: 0 (NHL Pacific) bis 21 (Russland); „Rest der Welt“ ist noch nicht zugeordnet.')
@@ -399,6 +417,8 @@ def write_value(stream, staff, kind, number, field, value):
             special, preset = focus_write(coach.special, coach.preset, value)
             struct.pack_into('<h', stream, coach.person+COACH_SPECIAL_OFFSET, special)
             stream[coach.skill_row+COACH_PRESET_OFFSET] = preset
+        elif field in LOOK_OFFSETS:
+            struct.pack_into('<I', stream, coach.person+LOOK_OFFSETS[field], value)
         else:
             index = SKILLS.index(field.removeprefix('skill.'))
             # An unchanged shown value never rewrites the stored one (the inverse is approximate below 1000).

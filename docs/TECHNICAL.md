@@ -6,9 +6,9 @@ For developers and coding agents: [AGENTS](../AGENTS.md).
 
 ## 1. Overview
 
-- Desktop application in **Python 3.12 + Tkinter**, Windows. Only third-party package: **Pillow** (portrait and crest previews).
+- Desktop application in **Python 3.12 + Tkinter**, Windows. Only third-party package: **Pillow** (pictures).
 - Entry point: `editor/nhl_editor.py`. Started by `NHL Editor.bat` (bundled runtime first, then `pyw`/`pythonw`).
-- All edits are **staged** in memory. Nothing touches a file until the user presses **Save**, and even then the
+- An input counts at once, but all edits are only **staged** in memory. Nothing touches a file until the user presses **Save**, and even then the
   source files are never written: the export always goes into a **new folder**.
 - Internal UI texts are German. The English interface translates texts only at display time (`nhl27_i18n.py`);
   the code keeps working with the German values, so both languages produce byte-identical saves.
@@ -59,6 +59,14 @@ Exports keep the game's native block split (every block except the last is 64 Ki
 | `nhl27_rosters.py` | Moves between NHL team and farm team using the game's own roster rows |
 | `nhl27_arena.py` | Facilities and budget; `LOCKED_LEVELS` holds the locked team-store level |
 | `nhl27_payroll.py` | Team payroll totals (stored twice per team) kept in sync with salary changes; league-wide and per-team salary limit |
+| `nhl27_changes.py`, `nhl27_changes_ui.py`, `nhl27_cells.py` | Page "Changed": all staged changes with old/new value, take back and undo; editing in table cells |
+| `nhl27_archives.py` | Read-only reader for the game archives (`.toc` directories, bundles, `.cas` files) |
+| `nhl27_gamefiles.py` | Finds the game folder and a mod folder, builds the list of picture places, decodes the textures |
+| `nhl27_heads.py`, `nhl27_heads.json`, `nhl27_head_ui.py` | Heads, hair, eyes, eyebrows, beards: numbers, rules and the page "Appearance" |
+| `nhl27_placeholder.py` | Own silhouettes for missing portraits, logos and coach pictures, with the hint that leads to `eboot.bin` |
+| `nhl27_coach_ui.py` | Choosing portrait and 3D head of a coach |
+| `nhl27_xfactors.py`, `nhl27_xfactor_ui.py` | X-Factors: names, levels, rules and page |
+| `nhl27_logos.py`, `nhl27_logos.json` | Logos for created teams: number in the save, number of the picture, colour zones |
 | `nhl27_league_ui.py` | League page: salary limit with preview |
 | `nhl27_leaguerules.py`, `nhl27_rules_ui.py` | NHL salary rules (table `leaguestates`): floor, maximum, minimum, rookie maximum, cap on/off |
 | `nhl27_growth.py` | Player growth rows in the core frame, written with attribute edits |
@@ -134,6 +142,18 @@ comparison:
 
 If writing fails half-way, the files created so far are removed again.
 
+## 5a. Pictures from the game
+
+`nhl27_archives.py` reads the PS5 archives of NHL 27 without any other tool. A `.toc` file (big endian, in `Patch` with a
+signature block of 0x22C bytes) lists bundles with their names (packed with a prefix code) and loose files. A bundle lists its
+files as place and size in a `.cas` file; its first file is a manifest with the names. The files consist of blocks. All
+pictures and lists the editor uses are stored uncompressed (zlib is handled as well, any other kind is refused).
+
+`nhl27_gamefiles.py` looks for the game in this order: folder chosen before, `game_path.txt` next to the `_SaveData` folder of
+the opened save, a folder next to `_SaveData` with the same title id. A process of its own collects where each picture is
+(`kopfbilder/`, no images) and tests samples; pictures are then read one by one when they are shown. Textures are BC3 with a
+PS5 tiling; a layout that was never checked is refused instead of guessed.
+
 ## 6. Safety rules built into the editor
 
 - **Copy-only:** source files are never opened for writing.
@@ -151,14 +171,16 @@ If writing fails half-way, the files created so far are removed again.
 | Player ratings | all attributes, potential, potential accuracy, base values, shown overall, growth row | yes, including season changeover (since 1.1.4) and pre-season (since 1.1.5) |
 | Contract | salary, years, status | salary yes; league-wide max salary yes |
 | Portrait | portrait id and enabled flag | yes |
+| Appearance | 3D head, hair, hair colour, eyes, eyebrows, beard | head, hair, eyebrows, beard yes; eye colour not checked separately |
+| X-Factors | three slots with level | yes, also after saving and reloading |
 | Commentary name | name id from the game's list | field yes; not every name checked for being spoken |
 | Injuries | heal (the game's own healing) | yes |
 | Season stats | skater and goalie season lines (goalie games, wins, losses, OTL locked); playoff lines display only | **no** |
 | Career stats | display only | – |
 | Rosters | NHL team ↔ farm team, player rights | yes (load, simulate, draft) |
 | Facilities | budget, condition, levels (not team store) | yes |
-| Staff | coach salary, skills and training focus, scout salary and grade | yes |
-| Created teams | name, city, nickname, commentator name, crest | yes for tested names and crests |
+| Staff | coach names, age, contract years, overall grade, salary, skills, training focus, portrait and 3D head, scout salary and grade | yes, except name, age, contract years and overall grade of coaches (not checked yet) |
+| Created teams | name, city, nickname, commentator name, logo | yes for tested names; logos in menus, on jersey and ice |
 | Strategies | all strategy pages, named tactics | yes for a created team; **not yet** for a standard NHL team |
 | Draft order | pick order of a round after the lottery | order shown in the game; full draft not yet tested |
 | Rookies | portrait, nation, birthplace of generated prospects | load and portraits confirmed |
@@ -172,12 +194,12 @@ Local checks (decoding, checksums, re-import) are not counted as game confirmati
 
 ### Automated
 
-- More than 30 `unittest` modules (210 tests) live in the maintainer's private workspace, not in this repository,
+- More than 30 `unittest` modules (276 tests) live in the maintainer's private workspace, not in this repository,
   because most of them need real save files that are not published.
 - They cover: frame layouts (8/10/11 streams), salary rules, growth table, LZ4 repacking and export space, CRC repair, roster moves, payroll,
-  staff, strategies, draft, rookies, stats, pending-change files, overall calculation, filters, crests, portraits,
+  staff, strategies, draft, rookies, stats, pending-change files, overall calculation, filters, crests, portraits, X-Factors, appearance, the archive reader,
   startup layout, the English interface (byte-identical saves in both languages) and franchises with a standard team.
-- Last full run (2026-12-23, before release 1.1.6): 210 tests, all passed.
+- Last full run (2026-12-26, before release 1.2.0): 276 tests, all passed.
 
 ### Manual
 

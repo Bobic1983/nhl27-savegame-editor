@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from nhl25_editor_core import EditorDocument, FIELDS, FIELD_MAP
+from nhl27_i18n import PlainVar
 
 
 class EditorApp:
@@ -54,7 +55,8 @@ class EditorApp:
         self.open_button.pack(side="left")
         self.export_button = ttk.Button(toolbar, text="Neue DATA exportieren …", command=self.export, style="Accent.TButton")
         self.export_button.pack(side="right")
-        ttk.Label(toolbar, textvariable=self.source_text, wraplength=720).pack(side="left", padx=15)
+        self.source_label = ttk.Label(toolbar, textvariable=self.source_text, wraplength=720)
+        self.source_label.pack(side="left", padx=15)
         body = ttk.Panedwindow(root, orient="horizontal")
         body.pack(fill="both", expand=True, padx=18)
         left = ttk.Frame(body, padding=(0, 0, 14, 0))
@@ -82,7 +84,7 @@ class EditorApp:
         ttk.Label(left, textvariable=self.counter).pack(anchor="w", pady=7)
         self.player_title = ttk.Label(right, text="Spieler auswählen", font=("Bahnschrift", 18, "bold"))
         self.player_title.pack(anchor="w", pady=(0, 4))
-        self.player_details = ttk.Label(right, text="Alle Änderungen werden zunächst vorgemerkt.", wraplength=720)
+        self.player_details = ttk.Label(right, text="Die geladenen Dateien bleiben unverändert, gespeichert wird in einen neuen Ordner.", wraplength=720)
         self.player_details.pack(anchor="w", pady=(0, 10))
         self.tabs = ttk.Notebook(right)
         self.tabs.pack(fill="both", expand=True)
@@ -103,7 +105,7 @@ class EditorApp:
                 col = (index // 13) * 2 if group == "Attribute" else 0
                 row = index % 13 if group == "Attribute" else index
                 ttk.Label(tab, text=field.label).grid(row=row, column=col, sticky="w", padx=(0, 8), pady=5)
-                variable = tk.StringVar()
+                variable = PlainVar() if field.kind == "name" else tk.StringVar()
                 self.variables[field.key] = variable
                 if field.choices is not None:
                     widget = ttk.Combobox(tab, textvariable=variable, state="readonly", width=37)

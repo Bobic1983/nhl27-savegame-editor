@@ -17,15 +17,21 @@ from nhl25_editor import EditorApp as ExistingEditor
 from nhl25_editor_core import EditorDocument
 from nhl27_profile import NHL27Document, PORTRAIT_FIELDS, portrait_info, ExportCancelled
 from nhl27_fields import FORM_FIELDS as NHL27_FORM_FIELDS, FIELD_MAP as NHL27_FIELD_MAP, BIRTH_DAY_OFFSET, BIRTH_MONTH_OFFSET, POSITION_GROUP, TEAM_JERSEY_OFFSET
-from nhl27_ratings import calculate as calculate_overall
 from nhl27_forms import NHL27Forms
 from nhl27_filters import PlayerFilters
-from nhl27_theme import apply_theme
+from nhl27_theme import apply_theme, fit_text, MUTED
 from nhl27_generator import generate as generate_ratings
 from nhl27_team_ui import TeamPage
 from nhl27_league_ui import LeaguePage
 from nhl27_stats_ui import PlayerStatsTabs
+from nhl27_head_ui import HeadTab
+from nhl27_xfactor_ui import XFactorTab
+from nhl27_changes_ui import ChangesPage
+from nhl27_cells import no_wheel
+import nhl27_changes
+import nhl27_gamefiles
 import nhl27_pending
+import nhl27_placeholder as placeholder
 import nhl27_staff
 import nhl27_strategy
 import nhl27_i18n as i18n
@@ -43,19 +49,27 @@ class EditorApp(ExistingEditor):
         self.column_titles = {}
         self.birthday_baseline = None
         self.updating_ratings = True
+        self.apply_job = None       # after() job that takes the form over, see schedule_apply
+        self.hold_filter = False    # several list filters are being set at once
+        self.listed = None          # state the player list was built with
+        self.change_entries = []    # rows of the page "Geändert" (nhl27_changes.Entry)
+        self.saved_pending = {}     # changes as of the last export or backup file
+        # Pictures come from the game folder; PNG files exported before only fill in when it is not known.
+        self.images = nhl27_gamefiles.images()
         self.portrait_folder = HERE.parent / 'portraits/png'
         # A folder saved on another computer (project moved) falls back to the project's own portraits.
         chosen = self.setting_folder('portrait_folder')
         if chosen:
             self.portrait_folder = chosen
+        self.images.use_folder('portrait', self.portrait_folder)
         super().__init__(root)
         style = ttk.Style(root)
         style.configure('Compact.TButton', padding=(8, 3), font=('Bahnschrift', 10))
         style.configure('Editor.TNotebook', tabmargins=(0, 0, 0, 0))
-        style.configure('Editor.TNotebook.Tab', padding=(16, 10), font=('Bahnschrift', 10), anchor='center')
+        style.configure('Editor.TNotebook.Tab', padding=(11, 10), font=('Bahnschrift', 10), anchor='center')
         style.map('Editor.TNotebook.Tab',
                   expand=[('selected', (0, 0, 0, 0)), ('!selected', (0, 0, 0, 0))],
-                  padding=[('selected', (16, 10)), ('!selected', (16, 10))],
+                  padding=[('selected', (11, 10)), ('!selected', (11, 10))],
                   background=[('selected', '#007c80'), ('active', '#d2eeed'), ('!selected', '#dde5eb')],
                   foreground=[('selected', 'white'), ('!selected', '#243449')])
         self.tabs.configure(style='Editor.TNotebook')
@@ -76,6 +90,8 @@ class EditorApp(ExistingEditor):
         self.legacy_tabs = [(tab, self.tabs.tab(tab, 'text')) for tab in self.tabs.tabs()]
         # Statistik / Karriere / Verletzung (27.11.2026); only shown for NHL 27.
         self.stats_tabs = PlayerStatsTabs(self, self.tabs)
+        self.head_tab = HeadTab(self, self.tabs)       # 24.12.2026: 3D head, eyes, hair, beard
+        self.xfactor_tab = XFactorTab(self, self.tabs)
         self.attribute_widgets = {}
         for field in NHL27_FORM_FIELDS:
             if field.group == 'Attribute':
@@ -98,20 +114,14 @@ class EditorApp(ExistingEditor):
                     self.birthday_label = widget
                 if text.startswith('Ab 27 Jahren') or text.startswith('Gehalt als ganzen Betrag'):
                     self.field_notes.append((widget, text))
-        self.profile_page = ttk.Frame(self.tabs, padding=20)
-        ttk.Label(self.profile_page, text='Spielerporträt', font=('Bahnschrift', 15, 'bold')).pack(anchor='w')
-        ttk.Label(self.profile_page, text='Porträt-ID und Bildvorschau stehen oben in der Spieleransicht.\n'
-                  'Suche links nach Spielernamen, Geburtsort oder Porträt-ID.\n\n'
-                  'Porträt-ID ändern und das Kästchen „Bild“ setzen. Änderungen vormerken;\n'
-                  'der Export erstellt DATA und INDEX zusammen mit dem Originalpaar.',
-                  wraplength=610).pack(anchor='w', pady=12)
         right = self.tabs.master
         portrait_area = ttk.Frame(right, padding=(10, 6))
         portrait_area.pack(fill='x', before=self.tabs, pady=(0, 8))
         image_area = ttk.Frame(portrait_area, width=256, height=170)
         image_area.grid(row=0, column=0, sticky='nw', padx=(0, 16))
         image_area.pack_propagate(False)
-        self.preview_label = ttk.Label(image_area, anchor='center', text='Spieler auswählen')
+        self.preview_label = ttk.Label(image_area, anchor='center', cursor='hand2')
+        self.preview_label.bind('<Button-1>', lambda _event: self.preview_clicked())
         self.preview_label.pack(fill='both', expand=True)
         panel = ttk.Frame(portrait_area, width=400, height=170)
         panel.grid(row=0, column=1, sticky='nw')
@@ -132,14 +142,18 @@ class EditorApp(ExistingEditor):
         self.portrait_check = ttk.Checkbutton(panel, variable=self.portrait_enabled, state='disabled')
         self.portrait_check.grid(row=1, column=2, sticky='w')
         self.portrait_flag = tk.StringVar(value='Bild aktiviert: —')
-        self.asset_status = tk.StringVar(value='Bild im Katalog: —')
+        self.asset_status = tk.StringVar(value='Bild im Spiel: —')
         ttk.Label(panel, textvariable=self.asset_status).grid(row=2, column=1, columnspan=2, sticky='w')
         self.preview_status = tk.StringVar()
         caption_area = ttk.Frame(panel, width=225, height=45)
         caption_area.grid(row=3, column=1, columnspan=2, sticky='nw')
         caption_area.pack_propagate(False)
         ttk.Label(caption_area, textvariable=self.preview_status, wraplength=220, anchor='nw').pack(fill='both', expand=True, pady=4)
-        ttk.Button(panel, text='Bilderordner wählen …', command=self.choose_portrait_folder).grid(row=4, column=1, columnspan=2, sticky='w')
+        # User 26.12.2026: next to "Datei öffnen …", so that it is there on every page.
+        self.folder_button = ttk.Button(self.open_button.master, text='eboot.bin auswählen …', command=lambda: self.head_tab.choose_folder())
+        self.folder_button.pack(side='left', padx=(6, 0), after=self.open_button)
+        self.show_silhouette('Spieler auswählen')
+        self.head_tab.watchers.append(self.show_hint)
         self.overall_card = tk.Frame(panel, bg='#1c3a52', highlightbackground='#2f5470', highlightthickness=1)
         self.overall_card.place(x=245, y=65, width=140, height=102)
         tk.Label(self.overall_card, text='GESAMTSTÄRKE', bg='#1c3a52', fg='#9db3c4', font=('Bahnschrift', 9, 'bold')).pack(pady=(5, 0))
@@ -162,10 +176,24 @@ class EditorApp(ExistingEditor):
         self.portrait_id.trace_add('write', self.portrait_edited)
         self.portrait_enabled.trace_add('write', self.portrait_edited)
         self.forms = NHL27Forms(self)
+        # 23.12.2026 (user request): every input counts at once, there is no staging button for NHL 27 any more.
+        for variable in (*self.variables.values(), self.birthday, self.portrait_id, self.portrait_enabled):
+            variable.trace_add('write', self.schedule_apply)
+        for key, widget in {**self.forms.inputs, 'birthday': self.forms.birthday, 'portrait': self.portrait_entry}.items():
+            for event in ('<FocusOut>', '<Return>', '<KP_Enter>'):
+                widget.bind(event, lambda _event, key=key: self.tidy_input(key), add='+')
+        no_wheel(self.forms.inputs['contract_type'])
+        self.form_note = tk.StringVar(value=self.FORM_HINT)
+        self.form_note_label = ttk.Label(self.reset_button.master, textvariable=self.form_note, foreground=MUTED,
+                                         wraplength=560, justify='left')
+        fit_text(self.form_note_label, 560)
         self.player_filters=PlayerFilters(self)
         self.player_body=self.players.master.master.master
+        # Small windows shrink the forms and tables, never the lines below them (note on open inputs, status).
+        self.progress.master.pack_configure(side='bottom',before=self.player_body)
+        self.reset_button.master.pack_configure(side='bottom',before=self.tabs)
         self.active_section='players';self.section=tk.StringVar(value='players')
-        # Section switch lives in the toolbar row: Spieler · Teams · Liga · Speichern,
+        # Section switch lives in the toolbar row: Spieler · Teams · Liga · Geändert · Speichern,
         # shaped like the Speichern button; the active section is shown in teal.
         style=ttk.Style(root)
         style.layout('Section.TRadiobutton',style.layout('Toolbutton'))
@@ -177,17 +205,20 @@ class EditorApp(ExistingEditor):
                   relief=[('selected','sunken')])
         self.section_buttons={}
         toolbar=self.export_button.master
-        for key,title in reversed([('players','Spieler'),('teams','Teams'),('league','Liga')]):
+        for key,title in reversed([('players','Spieler'),('teams','Teams'),('league','Liga'),('changes','Geändert')]):
             button=ttk.Radiobutton(toolbar,text=title,value=key,variable=self.section,command=self.change_section,
-                                   style='Section.TRadiobutton',width=9)
+                                   style='Section.TRadiobutton',width=14 if key=='changes' else 9)
             button.pack(side='right',padx=(0,6));self.section_buttons[key]=button
-        # 29.11.2026: free space right after opening; staged edits can be kept in a file.
+        # The path gets what the buttons leave; packed first, it pushed "Spieler" out of a narrow window.
+        self.source_label.pack_forget();self.source_label.pack(side='left',fill='x',expand=True,padx=15)
+        fit_text(self.source_label,720)
+        # 29.11.2026: free space right after opening; changes can be kept in a file.
         space_bar=ttk.Frame(root,padding=(18,0,18,6))
         space_bar.pack(fill='x',after=toolbar)
         self.space_text=tk.StringVar(value='Freier Platz: —')
-        self.load_pending_button=ttk.Button(space_bar,text='Vorgemerkte laden …',style='Compact.TButton',command=self.load_pending)
+        self.load_pending_button=ttk.Button(space_bar,text='Änderungen laden …',style='Compact.TButton',command=self.load_pending)
         self.load_pending_button.pack(side='right')
-        self.save_pending_button=ttk.Button(space_bar,text='Vorgemerkte sichern …',style='Compact.TButton',command=self.save_pending)
+        self.save_pending_button=ttk.Button(space_bar,text='Änderungen sichern …',style='Compact.TButton',command=self.save_pending)
         self.save_pending_button.pack(side='right',padx=6)
         # 08.12.2026: display language for the public version (German stays the internal language).
         other='de' if i18n.current()=='en' else 'en'
@@ -198,6 +229,7 @@ class EditorApp(ExistingEditor):
         self.space_label.pack(side='left')
         self.team_page=TeamPage(self,root)
         self.league_page=LeaguePage(self,root)
+        self.changes_page=ChangesPage(self,root)
         self.restore_layout()
         self.set_busy(False)
         for key in ('player_type','position'):
@@ -241,6 +273,8 @@ class EditorApp(ExistingEditor):
             state='normal' if self.is_nhl27 and self.document and not busy else 'disabled'
             for button in (self.save_pending_button,self.load_pending_button):button.configure(state=state)
         if hasattr(self,'player_filters'):self.player_filters.set_busy(busy)
+        if hasattr(self,'head_tab'):self.head_tab.set_busy(busy)
+        if hasattr(self,'xfactor_tab'):self.xfactor_tab.set_busy(busy)
         if hasattr(self,'team_page'):
             self.team_page.set_busy(busy)
             self.section_buttons['players'].configure(state='disabled' if busy else 'normal')
@@ -248,34 +282,74 @@ class EditorApp(ExistingEditor):
         if hasattr(self,'league_page'):
             self.league_page.set_busy(busy)
             self.section_buttons['league'].configure(state='normal' if self.league_page.available() and not busy else 'disabled')
+        if hasattr(self,'changes_page'):
+            self.changes_page.set_busy(busy)
+            self.section_buttons['changes'].configure(state='normal' if self.changes_page.available() and not busy else 'disabled')
+
+    def show_section(self,name):
+        """Put the page of one section into the window."""
+        frames={'players':self.player_body,'teams':self.team_page.frame,'league':self.league_page.frame,
+                'changes':self.changes_page.frame}
+        for frame in frames.values():frame.pack_forget()
+        frames[name].pack(fill='both',expand=True,padx=18 if name=='players' else 0,after=self.progress.master)
+        self.active_section=name;self.section.set(name)
 
     def change_section(self):
         desired=self.section.get()
-        if (self.busy or desired=='teams' and not self.team_page.available()
-                or desired=='league' and not self.league_page.available() or not self.stage()):
+        page={'teams':self.team_page,'league':self.league_page,'changes':self.changes_page}.get(desired)
+        if self.busy or page is not None and not page.available() or not self.stage():
             self.section.set(self.active_section);return False
-        self.player_body.pack_forget();self.team_page.frame.pack_forget();self.league_page.frame.pack_forget()
-        target={'players':self.player_body,'teams':self.team_page.frame}.get(desired,self.league_page.frame)
-        target.pack(fill='both',expand=True,padx=18 if desired=='players' else 0,before=self.progress.master)
-        self.active_section=desired
+        self.show_section(desired)
         if desired=='teams':
             self.team_page.refresh_list();self.team_page.populate()
-        else:self.filter_players()
+        elif desired=='changes':self.changes_page.refresh()
+        elif desired=='league':self.league_page.reload_values()     # names, teams or injuries may have changed
+        elif desired=='players':
+            # The other sections may have changed this player or the names and teams in the list.
+            self.filter_players()
+            if self.current is not None:self.populate()
         return True
 
     def show_player(self,offset):
-        self.section.set('players')
-        if not self.change_section():return
-        for variable in self.player_filters.variables.values():variable.set('Alle')
-        self.search.set('');self.filter_players()
+        self.hold_filter=True
+        try:
+            self.section.set('players')
+            if not self.change_section():return
+            for variable in self.player_filters.variables.values():variable.set('Alle')
+            self.search.set('')
+        finally:self.hold_filter=False
+        self.filter_players()
         if self.players.exists(str(offset)):
             self.players.selection_set(str(offset));self.players.see(str(offset));self.select_player()
+
+    def show_change(self,entry):
+        """Open the page and the tab on which a changed value stands (page "Geändert")."""
+        def select_tab(notebook):
+            for tab in notebook.tabs():
+                if notebook.tab(tab,'text')==entry.place:notebook.select(tab)
+        kind,doc=entry.group[0],self.document
+        if kind=='player':
+            self.show_player(entry.group[1]);select_tab(self.tabs)
+            return
+        self.section.set('league' if kind in ('league','draft') else 'teams')
+        if not self.change_section():return
+        if kind in ('league','draft'):
+            select_tab(self.league_page.tabs)
+            return
+        if kind=='scout':team=next((r.id for r in doc.team_records.values() if r.custom and r.league==0),None)
+        else:team=entry.group[1] if kind=='team' else doc.staff.coaches[entry.group[1]].team
+        self.team_page.show_team(team);select_tab(self.team_page.sections)
+        if kind in ('coach','scout'):self.team_page.staff_pages[kind].show_person(entry.group[1])
+
+    def unsaved(self):
+        """Changes that are neither exported nor kept in a file."""
+        return bool(self.document and self.document.pending and self.document.pending!=self.saved_pending)
 
     def open_file(self):
         if self.busy or (self.document and not self.stage()):
             return
-        if self.document and self.document.pending and not messagebox.askyesno(
-                'Andere Datei öffnen', 'Vorgemerkte Änderungen verwerfen?', parent=self.root):
+        if self.unsaved() and not messagebox.askyesno(
+                'Andere Datei öffnen', 'Nicht gespeicherte Änderungen verwerfen?', parent=self.root):
             return
         start = self.setting_folder('last_open_folder') or HERE.parent
         path = filedialog.askopenfilename(title='NHL 27 DATA oder Save-ZIP öffnen', initialdir=str(start),
@@ -285,7 +359,7 @@ class EditorApp(ExistingEditor):
             self.load_source(path)
 
     def switch_language(self, language):
-        """Store the language and restart the editor (asks first when something is staged)."""
+        """Store the language and restart the editor (asks first when something is not saved yet)."""
         try:
             i18n.save_language(language, self.SETTINGS_FILE)
         except OSError as error:
@@ -294,7 +368,7 @@ class EditorApp(ExistingEditor):
         restart = 'Neu starten?' if language == 'de' else 'Restart now?'
         note = ('Die Sprache gilt ab dem nächsten Start.' if language == 'de'
                 else 'The language applies from the next start.')
-        if self.busy or (self.document and self.document.pending):
+        if self.busy or self.unsaved():
             messagebox.showinfo('Editor', note, parent=self.root)
             return
         if messagebox.askyesno('Editor', note + '\n\n' + restart, parent=self.root):
@@ -408,25 +482,28 @@ class EditorApp(ExistingEditor):
         self.work(lambda: cls(Path(path)), self.loaded)
 
     def loaded(self, document):
+        self.cancel_apply()
         self.updating_ratings=True
         self.current=None
-        self.team_page.current=None;self.team_page.baseline=None
-        if self.active_section!='players':
-            self.team_page.frame.pack_forget();self.league_page.frame.pack_forget()
-            self.player_body.pack(fill='both',expand=True,padx=18,before=self.progress.master)
-        self.active_section='players';self.section.set('players')
+        self.listed=None
+        self.saved_pending={}
+        self.team_page.close()
+        if self.active_section!='players':self.show_section('players')
         self.apply_layout(isinstance(document, NHL27Document))
         for var in self.variables.values():
             var.set('')
         self.form_baseline = {key: var.get() for key, var in self.variables.items()}
         self.stats_tabs.load(document if isinstance(document, NHL27Document) else None)
         super().loaded(document)
+        self.head_tab.show(None)
+        self.xfactor_tab.show(None)
         self.root.title('NHL Savegame Editor')
         if self.is_nhl27:
-            self.status.set(f'{len(document.players):,} Spieler geladen · NHL 27 · Stammdaten, Vertrag, Attribute und Porträts')
+            self.status.set(f'{len(document.players):,}'.replace(',', '.')+' Spieler geladen · NHL 27')
         self.show_free_space()
         self.updating_ratings=False
-        self.team_page.load();self.league_page.load();self.set_busy(False)
+        self.team_page.load();self.league_page.load();self.changes_page.load();self.set_busy(False)
+        if self.is_nhl27:self.head_tab.read_if_needed()
 
     LOW_SPACE = 1000  # bytes; below this the label turns red when DATA cannot grow
 
@@ -447,14 +524,14 @@ class EditorApp(ExistingEditor):
         if self.busy or not self.is_nhl27 or not self.document or not self.stage():
             return
         if not self.document.pending:
-            messagebox.showinfo('Keine Änderungen', 'Es ist nichts vorgemerkt.', parent=self.root)
+            messagebox.showinfo('Keine Änderungen', 'Es ist nichts geändert.', parent=self.root)
             return
         from datetime import datetime
         start = self.setting_folder('last_pending_folder') or HERE.parent / 'saves'
         path = filedialog.asksaveasfilename(
-            title='Vorgemerkte Änderungen sichern', initialdir=str(start), parent=self.root, defaultextension='.json',
-            initialfile=f'Vorgemerkt-{self.document.slot_name}-{datetime.now():%Y%m%d-%H%M%S}.json',
-            filetypes=[('Vorgemerkte Änderungen', '*.json')])
+            title='Änderungen sichern', initialdir=str(start), parent=self.root, defaultextension='.json',
+            initialfile=f'Aenderungen-{self.document.slot_name}-{datetime.now():%Y%m%d-%H%M%S}.json',
+            filetypes=[('Gesicherte Änderungen', '*.json')])
         if not path:
             return
         try:
@@ -462,6 +539,7 @@ class EditorApp(ExistingEditor):
         except (OSError, ValueError) as error:
             messagebox.showerror('Nicht gesichert', str(error), parent=self.root)
             return
+        self.saved_pending = dict(self.document.pending)
         self.remember_setting('last_pending_folder', Path(path).parent)
         self.status.set(f"{len(content['units'])} Einträge gesichert: {path}. Der Spielstand wurde nicht verändert.")
 
@@ -469,8 +547,8 @@ class EditorApp(ExistingEditor):
         if self.busy or not self.is_nhl27 or not self.document or not self.stage():
             return
         start = self.setting_folder('last_pending_folder') or HERE.parent / 'saves'
-        path = filedialog.askopenfilename(title='Vorgemerkte Änderungen laden', initialdir=str(start), parent=self.root,
-                                         filetypes=[('Vorgemerkte Änderungen', '*.json')])
+        path = filedialog.askopenfilename(title='Änderungen laden', initialdir=str(start), parent=self.root,
+                                         filetypes=[('Gesicherte Änderungen', '*.json')])
         if not path:
             return
         doc = self.document
@@ -490,23 +568,23 @@ class EditorApp(ExistingEditor):
                 text += f'\n{len(plan.already)} Einträge stehen schon so im Save.'
             if rejected:
                 text += '\n\nNicht übernehmbar:\n' + listing(rejected)
-            messagebox.showinfo('Vorgemerkte laden', text, parent=self.root)
+            messagebox.showinfo('Änderungen laden', text, parent=self.root)
             return
         text = f'Gefunden: {nhl27_pending.summary(plan)}.'
         if plan.slot != doc.slot_name:
             text += f'\nDie Datei stammt aus Slot {plan.slot}, geladen ist {doc.slot_name}.'
         if doc.pending:
-            text += '\nBisher Vorgemerktes wird dabei ersetzt.'
+            text += '\nBisherige Änderungen werden dabei ersetzt.'
         with_conflicts = False
         if plan.conflicts:
             text += ('\n\nBei diesen Einträgen steht im geladenen Save inzwischen ein anderer Wert als beim Sichern:\n'
                      + listing([f'{unit.name}: {len(unit.conflicts)} Werte' for unit in plan.conflicts])
                      + '\n\nJa = auch diese übernehmen\nNein = diese auslassen\nAbbrechen = nichts ändern')
-            with_conflicts = messagebox.askyesnocancel('Vorgemerkte laden', text, icon='warning', default='no',
+            with_conflicts = messagebox.askyesnocancel('Änderungen laden', text, icon='warning', default='no',
                                                        parent=self.root)
             if with_conflicts is None:
                 return
-        elif not messagebox.askyesno('Vorgemerkte laden', text + '\n\nÜbernehmen?', parent=self.root):
+        elif not messagebox.askyesno('Änderungen laden', text + '\n\nÜbernehmen?', parent=self.root):
             return
         if self.active_section != 'players':
             self.section.set('players')
@@ -521,7 +599,9 @@ class EditorApp(ExistingEditor):
         self.refresh_review()
         self.filter_players()
         notes = rejected + [f'{name}: {reason}' for name, reason in errors]
-        self.status.set(f'{len(done)} Einträge vorgemerkt, {len(notes)} nicht übernehmbar. Mit „Speichern …“ exportieren.')
+        if not notes:
+            self.saved_pending = dict(doc.pending)      # everything there is also stands in the file
+        self.status.set(f'{len(done)} Einträge übernommen, {len(notes)} nicht übernehmbar. Mit „Speichern …“ exportieren.')
         if notes:
             messagebox.showwarning('Nicht alles übernommen', listing(notes), parent=self.root)
 
@@ -555,15 +635,23 @@ class EditorApp(ExistingEditor):
                                  'Unbekannte bestehende Werte werden nicht automatisch ersetzt.\n'
                                  'Draftposition: 0–255.')
         self.export_button.configure(text='Speichern …' if self.is_nhl27 else 'Neue DATA exportieren …')
+        if self.is_nhl27:
+            self.stage_button.pack_forget()
+            self.form_note_label.pack(side='left', fill='x', expand=True, padx=(12, 8))
+        else:
+            self.form_note_label.pack_forget()
+            self.stage_button.pack(side='left', before=self.reset_button)
         self.version.set('NHL 27' if self.is_nhl27 else 'NHL 25')
         for tab in self.tabs.tabs():
             self.tabs.forget(tab)
         if self.is_nhl27:
-            # NHL 27 shows only Stammdaten, Vertrag and Attribute (user request 05.11.2026).
+            # Names and order: user 24.12.2026.
             # The review list stays alive off-screen; refresh_review keeps filling it.
-            for tab, title in self.legacy_tabs[:3]:
-                self.tabs.add(tab, text=title)
-            for tab, title in self.stats_tabs.frames():
+            info, contract, attributes = (tab for tab, _ in self.legacy_tabs[:3])
+            stats = {title: tab for tab, title in self.stats_tabs.frames()}
+            for title, tab in (('Info', info), ('Aussehen', self.head_tab.frame), ('Attribute', attributes),
+                               ('X-Factor', self.xfactor_tab.frame), ('Vertrag', contract),
+                               *((title, stats[title]) for title in ('Statistik', 'Karriere', 'Moral', 'Verletzung'))):
                 self.tabs.add(tab, text=title)
             columns = [('name','Spieler',180),('nation','Nationalität',110),('ovr','GES',45),('age','Alter',45),
                        ('position','Position',65),('team','Aktuelle Mannschaft',180),('pro_team','Pro-Team',180),
@@ -593,11 +681,17 @@ class EditorApp(ExistingEditor):
             super().filter_players()
             self.apply_sort()
             return
-        if not self.document or self.busy:
+        if not self.document or self.busy or self.hold_filter:
             return
-        if not self.stage():
+        self.apply_form()
+        # Rebuilding takes most of a second: skipped while neither the filters nor the changes differ from last time.
+        state = (self.document, self.search.get(), str(self.portrait_folder), dict(self.document.pending),
+                 {key: variable.get() for key, variable in self.player_filters.variables.items()})
+        if state == self.listed:
             return
+        self.listed = state
         query = self.search.get().casefold().split()
+        edited = {record for record, _ in self.document.pending}
         metadata={offset:self.player_filters.metadata(self.document,offset) for offset in self.document.players}
         self.player_filters.update_options(metadata.values())
         self.players.delete(*self.players.get_children())
@@ -607,7 +701,7 @@ class EditorApp(ExistingEditor):
             haystack = f'{p.full_name} {p.portrait_id} {birthplace}'.casefold()
             if all(word in haystack for word in query) and self.player_filters.matches(metadata[p.offset]):
                 values = self.document.values(p.offset)
-                self.players.insert('', 'end', iid=str(p.offset), values=self.player_row(p.offset,values))
+                self.players.insert('', 'end', iid=str(p.offset), values=self.player_row(p.offset,values,edited))
         self.counter.set(f'{len(self.players.get_children())} / {len(self.document.players)} Spieler')
         if not self.players.get_children() and any(self.player_filters.variables[key].get()!='Alle' for key in ('team','pro_team')):
             self.status.set('Team im Katalog vorhanden; keine passende gespeicherte Spielerzuordnung für diese Filter gefunden.')
@@ -618,8 +712,10 @@ class EditorApp(ExistingEditor):
             self.players.selection_set(str(self.current))
 
     def sort_players(self, column):
-        if self.busy or not self.document or not self.stage():
+        if self.busy or not self.document or not self.is_nhl27 and not self.stage():
             return
+        if self.is_nhl27:
+            self.apply_form()
         self.sort_descending = not self.sort_descending if self.sort_column == column else False
         self.sort_column = column
         self.apply_sort()
@@ -658,18 +754,30 @@ class EditorApp(ExistingEditor):
         born = (values['birth_month'], values['birth_day'])
         return today.year - values['birth_year'] - ((today.month, today.day) < born)
 
-    def player_row(self,offset,values=None):
+    def refresh_row(self, offset, values=None):
+        """Redraw one player of the list; filters and order follow with the next rebuild of the list."""
+        if self.players.exists(str(offset)):
+            self.players.item(str(offset), values=self.player_row(offset, values))
+
+    def player_changed(self, offset, message):
+        """A value of this player was changed outside the form (statistics, morale, injury, roster move)."""
+        self.refresh_row(offset)
+        self.refresh_review()
+        self.status.set(message)
+
+    def player_row(self,offset,values=None,edited=None):
+        """edited: records with changes, if the caller already has them (long lists)."""
         doc=self.document
         p=doc.player(offset);values=values if values is not None else doc.values(offset)
         team,pro=doc.team_ids(offset)
         nation=NHL27_FIELD_MAP['nationality'].choices.get(values['nationality'],f"Unbekannt [{values['nationality']}]")
         position=NHL27_FIELD_MAP['position'].choices.get(values['position'],f"Unbekannt [{values['position']}]")
-        marker=' *' if any(record==offset for record,key in doc.pending) else ''
-        found=(self.portrait_folder/f'{p.portrait_id}.png').is_file()
+        marker=' *' if (offset in edited if edited is not None else any(record==offset for record,_ in doc.pending)) else ''
+        found=self.images.has('portrait',p.portrait_id)
         return (p.full_name+marker,nation,values['active_overall'],self.player_age(values,doc.game_date),position,doc.team_name(team),doc.team_name(pro),
                 '—' if values['draft_year']==2155 else values['draft_year'],
                 '—' if values['draft_year']==2155 or not values['draft_pick'] else values['draft_pick'],p.portrait_id,
-                'Ja' if p.portrait_flag else 'Nein','Ja' if found else 'Fehlt')
+                'Ja' if p.portrait_flag else 'Nein','Ja' if found else 'Fehlt' if self.images.game else '—')
 
     def populate(self):
         if not self.is_nhl27:
@@ -682,6 +790,37 @@ class EditorApp(ExistingEditor):
             self.populate_nhl27()
         finally:
             self.updating_ratings = False
+        self.show_form_note([])
+        self.show_player_count()
+
+    def repopulate(self):
+        """Draw the open player again; inputs that could not be taken over stay in their fields."""
+        kept = [(self.variables[key], self.variables[key].get()) for key in self.form_changes() if key in self.variables]
+        if self.birthday.get() != self.birthday_baseline:
+            kept.append((self.birthday, self.birthday.get()))
+        if self.portrait_id.get() != self.portrait_baseline[0]:
+            kept.append((self.portrait_id, self.portrait_id.get()))
+        self.populate()
+        self.updating_ratings = True
+        try:
+            for variable, text in kept:
+                variable.set(text)
+        finally:
+            self.updating_ratings = False
+
+    def shown_text(self, field, value):
+        """Form text of a field value (the choices of a list field have to be in combo_values already)."""
+        if field.choices is not None:
+            return next(label for label, raw in self.combo_values[field.key].items() if raw == value)
+        if field.kind == 'salary':
+            return f'{value:,}'.replace(',', '.')
+        if field.key == 'draft_year' and value == 2155:
+            return 'Keine Angabe'
+        return str(value)
+
+    @staticmethod
+    def birthday_text(values):
+        return f"{values['birth_day']:02d}.{values['birth_month']:02d}.{values['birth_year']}"
 
     def populate_nhl27(self):
         player = self.document.player(self.current)
@@ -701,17 +840,10 @@ class EditorApp(ExistingEditor):
                     options[f'Unbekannt [{value}] – unverändert erhalten'] = value
                 self.combo_values[field.key] = options
                 self.inputs[field.key].configure(values=list(options))
-                shown = next(label for label, raw in options.items() if raw == value)
-            elif field.kind == 'salary':
-                shown = f'{value:,}'.replace(',', '.')
-            elif field.key == 'draft_year' and value == 2155:
-                shown = 'Keine Angabe'
-            else:
-                shown = str(value)
             if field.key == 'potential':
                 self.inputs['potential'].configure(height=10)
-            self.variables[field.key].set(shown)
-        self.birthday.set(f"{values['birth_day']:02d}.{values['birth_month']:02d}.{values['birth_year']}")
+            self.variables[field.key].set(self.shown_text(field, value))
+        self.birthday.set(self.birthday_text(values))
         self.birthday_baseline = self.birthday.get()
         self.form_baseline = {key: var.get() for key, var in self.variables.items()}
         self.updating_portrait = True
@@ -722,39 +854,57 @@ class EditorApp(ExistingEditor):
             self.updating_portrait = False
         self.portrait_baseline = (self.portrait_id.get(), self.portrait_enabled.get())
         self.update_portrait(player)
-        self.overall_origin.set('Vorgemerkt' if (self.current,'active_overall') in self.document.pending else 'Gespeichert')
+        self.overall_origin.set('Geändert' if (self.current,'active_overall') in self.document.pending else 'Gespeichert')
         self.stats_tabs.show(self.current)
+        self.head_tab.show(self.current)
+        self.xfactor_tab.show(self.current)
         self.set_busy(False)
         self.forms.update_relevance()
 
     def clear_preview(self, text):
-        self.preview_image = None
         self.preview_info = None
-        self.preview_label.configure(image='', text='Keine Vorschau')
+        self.show_silhouette('Spieler auswählen' if self.is_nhl27 else 'Keine Vorschau')
         self.portrait_id.set('—')
         self.portrait_enabled.set(False)
         self.portrait_flag.set('Bild aktiviert: —')
-        self.asset_status.set('Bild im Katalog: —')
+        self.asset_status.set('Bild im Spiel: —')
         self.preview_status.set(text)
         self.portrait_baseline = None
 
     def update_portrait(self, player):
-        info = portrait_info(player, self.portrait_folder)
+        info = portrait_info(player, self.images)
         self.preview_info = info
         self.portrait_flag.set('Bild aktiviert: ' + ('Ja' if info['enabled'] else 'Nein'))
-        self.asset_status.set('Bild im Katalog: ' + ('Vorhanden' if info['found'] else 'Fehlt'))
-        self.preview_status.set(info['status'])
-        self.preview_image = None
-        self.preview_label.configure(image='', text='Kein Bild zu dieser ID')
-        if info['preview'] and info['preview'].is_file():
-            try:
-                with Image.open(info['preview']) as image:
-                    image = image.convert('RGBA')
-                    image.thumbnail((256, 170), Image.Resampling.LANCZOS)
-                    self.preview_image = ImageTk.PhotoImage(image, master=self.root)
-                self.preview_label.configure(image=self.preview_image, text='')
-            except (OSError, ValueError, tk.TclError):
-                self.preview_status.set('Bilddatei vorhanden, konnte aber nicht gelesen werden.')
+        unknown = not info['found'] and self.images.game is None
+        self.asset_status.set('Bild im Spiel: ' + ('Vorhanden' if info['found'] else '—' if unknown else 'Fehlt'))
+        self.preview_status.set('Noch kein Spiel ausgewählt' if unknown else info['status'])
+        image = None if info['preview'] is None else self.images.open('portrait', info['preview'])
+        if image is not None:
+            image.thumbnail((256, 170), Image.Resampling.LANCZOS)
+            self.preview_image = ImageTk.PhotoImage(image, master=self.root)
+            self.preview_label.configure(image=self.preview_image, text='')
+            self.preview_missing, self.preview_hint = None, False
+            return
+        self.show_silhouette('Kein Bild zu dieser ID')
+        if info['found']:
+            self.preview_status.set('Bild vorhanden, konnte aber nicht gelesen werden.')
+
+    def show_silhouette(self, text):
+        """No portrait to show: a silhouette, below it the way to the pictures of the game or else this text."""
+        hint = self.head_tab.picture_hint('player') if self.is_nhl27 or self.document is None else None
+        self.preview_missing, self.preview_hint = text, hint is not None
+        self.preview_image = placeholder.show(self.preview_label, 'player', 108, *(hint or (text, MUTED)), 240)
+
+    def show_hint(self, _pictures=None):
+        """The state of the pictures changed: only a place without a picture says something about it."""
+        if self.preview_missing is not None:
+            self.show_silhouette(self.preview_missing)
+
+    def preview_clicked(self):
+        if self.preview_hint:
+            self.head_tab.choose_folder()
+        else:
+            self.choose_portrait()
 
     def refresh_overall_card(self, *_):
         text = self.variables['active_overall'].get().strip()
@@ -777,129 +927,252 @@ class EditorApp(ExistingEditor):
         except (ValueError,KeyError):
             self.overall_origin.set('Attribute unvollständig')
             return
-        position=self.document.position(self.current)
-        if 'position' in self.combo_values:
-            primary=self.combo_values['position'].get(self.variables['position'].get())
-            if primary in POSITION_GROUP and primary!=self.document.values(self.current)['position']:
-                position=POSITION_GROUP[primary]
-        score,code = calculate_overall(position,values['player_type'],values)
+        primary=self.combo_values.get('position',{}).get(self.variables['position'].get())
+        if primary in POSITION_GROUP and primary!=values['position']:
+            values['position_group']=POSITION_GROUP[primary]
+        score,code = self.document.overall_for(self.current,values)
         if score is None:
             self.overall_origin.set('Keine Formel für Typ' if code is None else 'Attribute prüfen')
             return
         self.variables['active_overall'].set(str(score))
-        self.overall_origin.set(f'NHL27-Formel · {code}')
+        self.overall_origin.set(f'NHL27-Formel · {code}' if code else 'Gespeichert')
 
     def position_changed(self, _=None):
+        """Another position brings other player types and potential names: take it over and fill the lists again."""
         if not self.updating_ratings and self.is_nhl27 and self.current is not None:
-            self.stage()
+            errors = self.apply_form()
+            self.repopulate()
+            self.show_form_note(errors)
 
     def choose_portrait(self):
+        """All portraits as pictures: tab "Aussehen", first tile."""
         if self.busy or not self.is_nhl27 or self.current is None:
             return
-        if not self.portrait_folder.is_dir():
-            messagebox.showerror('Bilderordner fehlt', 'Bitte zuerst den Bilderordner mit den exportierten Porträts wählen.', parent=self.root)
-            return
-        selected = filedialog.askopenfilename(parent=self.root, title='Spielerporträt auswählen',
-                                              initialdir=str(self.portrait_folder), filetypes=[('Spielerporträts', '*.png')])
-        if not selected:
-            return
-        try:
-            path = Path(selected).resolve()
-            if path.parent != self.portrait_folder.resolve() or path.suffix.lower() != '.png':
-                raise ValueError('Bitte ein PNG aus dem eingestellten Spielerbilderordner auswählen.')
-            try:
-                pid = self.parse_portrait_id(path.stem)
-            except ValueError:
-                raise ValueError('Der Bildname muss eine Porträt-ID von 0 bis 65535 sein, z. B. 1082.png.') from None
-            with Image.open(path) as image:
-                image.verify()
-        except (ValueError, OSError) as error:
-            messagebox.showerror('Bild nicht zuweisbar', str(error), parent=self.root)
-            return
-        self.portrait_id.set(str(pid))
-        self.portrait_enabled.set(pid != 0)
-        self.status.set(f'Porträt {pid} ausgewählt. Änderungen vormerken, um die Zuweisung zu übernehmen.')
+        self.tabs.select(self.head_tab.frame)
+        self.head_tab.select('portrait_id')
 
-    def choose_portrait_folder(self):
-        path = filedialog.askdirectory(title='Ordner mit <Porträt-ID>.png auswählen', initialdir=self.portrait_folder)
-        if path:
-            self.portrait_folder = Path(path)
-            self.remember_setting('portrait_folder', self.portrait_folder)
-            self.filter_players()
-            if self.is_nhl27 and self.current is not None:
-                self.portrait_edited()
+    def assign_portrait(self, number):
+        """A picture was clicked. Number and tick are inputs of the form, so it counts the same way as typing."""
+        self.portrait_id.set(str(number))
+        self.portrait_enabled.set(number != 0)
+        self.apply_form()
+        self.status.set(f'Porträt {number} zugewiesen. Mit „Speichern …“ exportieren.')
+
+    def use_portrait_folder(self, folder):
+        """True if this folder holds exported portraits (<ID>.png); they are shown where the game has no picture."""
+        if not any(path.stem.isdigit() for path in Path(folder).glob('*.png')):
+            return False
+        self.portrait_folder = Path(folder)
+        self.remember_setting('portrait_folder', self.portrait_folder)
+        self.images.use_folder('portrait', folder)
+        self.pictures_changed()
+        return True
+
+    def pictures_changed(self):
+        """There are other pictures now: draw everything again that shows one."""
+        self.head_tab.pictures.known.clear()
+        self.xfactor_tab.changed()
+        self.listed = None
+        self.filter_players()
+        if self.is_nhl27 and self.current is not None:
+            self.portrait_edited()
+        if self.team_page.available() and self.team_page.current is not None:
+            self.team_page.show_crest()
+
+    # ------------------------------------------------------------------ inputs count at once (23.12.2026)
+    FORM_HINT = 'Eingaben gelten sofort. Einzeln zurücksetzen: oben auf „Geändert“.'
+    APPLY_DELAY = 350   # ms after the last keystroke
+
+    def schedule_apply(self, *_):
+        """Something in the player form changed: take it over shortly after the last keystroke."""
+        if (self.updating_ratings or self.updating_portrait or self.busy or not self.is_nhl27
+                or self.current is None or self.portrait_baseline is None):
+            return
+        self.cancel_apply()
+        self.apply_job = self.root.after(self.APPLY_DELAY, self.apply_form)
+
+    def cancel_apply(self):
+        if self.apply_job is not None:
+            self.root.after_cancel(self.apply_job)
+            self.apply_job = None
+
+    def form_changes(self):
+        """Inputs of the player form that differ from what was last taken over."""
+        if not self.is_nhl27 or not self.document or self.current is None or self.portrait_baseline is None:
+            return []
+        changed = [key for key, var in self.variables.items() if var.get() != self.form_baseline.get(key)]
+        if (self.portrait_id.get(), self.portrait_enabled.get()) != self.portrait_baseline:
+            changed.append('portrait')
+        if self.birthday_baseline is not None and self.birthday.get() != self.birthday_baseline:
+            changed.append('birthday')
+        return changed
+
+    def parse_input(self, key):
+        """Field values of one input of the player form; ValueError tells why it does not fit."""
+        if key == 'portrait':
+            return dict(portrait_id=self.parse_portrait_id(self.portrait_id.get()), portrait_flag=int(self.portrait_enabled.get()))
+        if key == 'birthday':
+            from datetime import date
+            parts = self.birthday.get().strip().split('.')
+            if len(parts) != 3 or any(not p.isascii() or not p.isdecimal() for p in parts) or len(parts[2]) != 4:
+                raise ValueError('Geburtstag im Format TT.MM.JJJJ eingeben.')
+            day, month, year = map(int, parts)
+            try:
+                date(year, month, day)
+            except ValueError:
+                raise ValueError('Dieses Geburtsdatum gibt es nicht.') from None
+            return dict(birth_day=day, birth_month=month, birth_year=year)
+        field, text = self.document.field_for(self.current, key), self.variables[key].get()
+        if field.choices is not None:
+            if text not in self.combo_values[key]:
+                raise ValueError(f'{field.label}: bitte einen Eintrag der Liste wählen.')
+            return {key: self.combo_values[key][text]}
+        if field.kind in ('name', 'place'):
+            # The game stores birthplaces in capitals.
+            return {key: text.strip().upper() if field.kind == 'place' else text.strip()}
+        if key == 'draft_year' and text.strip() == 'Keine Angabe':
+            return {key: 2155}
+        try:
+            return {key: int(text.replace('.', '').replace(' ', '') if field.kind == 'salary' else text)}
+        except ValueError:
+            raise ValueError(f'{field.label}: ganze Zahl eingeben.') from None
+
+    def stage_values(self, values):
+        """Stage field values of the open player; the overall follows the attributes, the type and the position."""
+        doc, offset, values = self.document, self.current, dict(values)
+        if values.keys() & {*doc.rating_keys(offset), 'position'}:
+            full = {**doc.values(offset), **values}
+            if 'position' in values:
+                full['position_group'] = POSITION_GROUP.get(values['position'], full['position_group'])
+            overall, model = doc.overall_for(offset, full)
+            if overall is not None:
+                values['active_overall'] = overall
+            elif model is not None:
+                raise ValueError('Die GES-Berechnung benötigt gültige Attribute von 0 bis 99.')
+        doc.stage(offset, values)
+
+    def apply_form(self):
+        """Take over every valid input of the open player; returns the reasons for those that are not.
+        Text fields, list order and scroll position stay as they are, so that typing is not disturbed."""
+        self.cancel_apply()
+        if self.busy:
+            return []
+        changed, parsed, errors, taken = self.form_changes(), {}, [], []
+        if not changed:
+            self.show_form_note([])
+            return []
+        for key in changed:
+            try:
+                parsed[key] = self.parse_input(key)
+            except ValueError as error:
+                errors.append(str(error))
+        if parsed.keys() & {*self.document.rating_keys(self.current), 'position'}:
+            parsed.pop('active_overall', None)      # only shown by the calculator, stage_values sets it
+
+        def take(part):
+            """Stage some inputs together; returns the reason if they do not fit."""
+            try:
+                self.stage_values({key: value for values in part.values() for key, value in values.items()})
+            except ValueError as error:
+                return str(error)
+            taken.extend(part)
+        problem = take(parsed) if parsed else None
+        if problem and len(parsed) > 1:         # something does not fit: the other inputs still count
+            errors += filter(None, [take({key: values}) for key, values in parsed.items()])
+        elif problem:
+            errors.append(problem)
+        if taken:
+            self.form_taken(taken)
+        self.show_form_note(errors)
+        return list(dict.fromkeys(errors))
+
+    def form_taken(self, keys):
+        """The given inputs are staged: remember their texts and refresh what shows them elsewhere."""
+        doc, offset = self.document, self.current
+        for key in keys:
+            if key == 'portrait':
+                self.portrait_baseline = (self.portrait_id.get(), self.portrait_enabled.get())
+                self.head_tab.show(offset)
+            elif key == 'birthday':
+                self.birthday_baseline = self.birthday.get()
+            else:
+                self.form_baseline[key] = self.variables[key].get()
+        values = doc.values(offset)
+        self.updating_ratings = True
+        try:
+            for key in ('active_overall', 'birth_year'):      # follow other inputs
+                self.variables[key].set(str(values[key]))
+                self.form_baseline[key] = self.variables[key].get()
+        finally:
+            self.updating_ratings = False
+        self.player_title.configure(text=doc.player(offset).full_name)
+        self.refresh_player_details(values)
+        self.refresh_row(offset, values)
+        self.refresh_review()
+        self.status.set('Änderung übernommen. „Speichern …“ erstellt DATA und INDEX als Paar.')
+
+    def tidy_input(self, key):
+        """Leaving a field: take it over and show it the way it is stored (3000000 -> 3.000.000)."""
+        if self.updating_ratings or self.busy or not self.is_nhl27 or self.current is None or self.portrait_baseline is None:
+            return
+        self.apply_form()
+        if key in self.form_changes():
+            return
+        values = self.document.values(self.current)
+        self.updating_ratings = self.updating_portrait = True
+        try:
+            if key == 'portrait':
+                self.portrait_id.set(str(values['portrait_id']))
+                self.portrait_baseline = (self.portrait_id.get(), self.portrait_enabled.get())
+            elif key == 'birthday':
+                self.birthday.set(self.birthday_text(values))
+                self.birthday_baseline = self.birthday.get()
+            elif self.document.field_for(self.current, key).choices is None:
+                self.variables[key].set(self.shown_text(self.document.field_for(self.current, key), values[key]))
+                self.form_baseline[key] = self.variables[key].get()
+        finally:
+            self.updating_ratings = self.updating_portrait = False
+
+    def show_form_note(self, errors):
+        """Line below the tabs: which inputs are not taken over yet and why."""
+        errors = list(dict.fromkeys(errors))
+        if errors:
+            text = 'Noch nicht übernommen: ' + '\n'.join(errors)
+        elif self.wrong_type():
+            text = 'Zur neuen Position bitte noch einen passenden Spielertyp wählen (Attribute).'
+        else:
+            text = self.FORM_HINT
+        self.form_note.set(text)
+        self.form_note_label.configure(foreground=MUTED if text == self.FORM_HINT else '#ffb067')
+
+    def wrong_type(self):
+        """Forwards and defenders have different player types; the export refuses a leftover one."""
+        doc, offset = self.document, self.current
+        return (self.is_nhl27 and doc is not None and offset is not None and (offset, 'position') in doc.pending
+                and doc.values(offset)['player_type'] not in doc.field_for(offset, 'player_type').choices)
 
     def stage(self):
-        if getattr(self,'active_section','players')=='teams':return self.team_page.stage()
+        """Take over whatever is still open in the visible section; False (after a message) if something does not fit."""
+        section = getattr(self, 'active_section', 'players')
+        if section == 'teams':
+            return self.team_page.stage()
         if not self.is_nhl27:
             return super().stage()
-        if not self.document or self.current is None or self.portrait_baseline is None:
-            return True
-        form = (self.portrait_id.get(), self.portrait_enabled.get())
-        changed = {key: var.get() for key, var in self.variables.items() if var.get() != self.form_baseline.get(key)}
-        birthday_changed = self.birthday_baseline is not None and self.birthday.get() != self.birthday_baseline
-        if form == self.portrait_baseline and not changed and not birthday_changed:
-            return True
-        try:
-            pid = self.parse_portrait_id(form[0])
-            values = {}
-            if form != self.portrait_baseline:
-                values.update(portrait_id=pid, portrait_flag=int(form[1]))
-            for key, text in changed.items():
-                field = self.document.field_for(self.current,key)
-                if field.choices is not None:
-                    values[key] = self.combo_values[key][text]
-                elif field.kind in ('name', 'place'):
-                    # The game stores birthplaces in capitals.
-                    values[key] = text.strip().upper() if field.kind == 'place' else text.strip()
-                else:
-                    try:
-                        values[key] = int(text.replace('.', '').replace(' ', '') if field.kind == 'salary' else text)
-                    except ValueError:
-                        raise ValueError(f'{field.label}: ganze Zahl eingeben.') from None
-            if birthday_changed:
-                from datetime import date
-                parts = self.birthday.get().strip().split('.')
-                if len(parts) != 3 or any(not p.isascii() or not p.isdecimal() for p in parts) or len(parts[2]) != 4:
-                    raise ValueError('Geburtstag im Format TT.MM.JJJJ eingeben.')
-                day, month, year = map(int, parts)
-                try:
-                    date(year, month, day)
-                except ValueError:
-                    raise ValueError('Dieses Geburtsdatum gibt es nicht.') from None
-                values.update(birth_day=day, birth_month=month, birth_year=year)
-            triggers = {f.key for f in NHL27_FORM_FIELDS if f.group=='Attribute' and f.key!='active_overall'} | {'player_type','position'}
-            if values.keys() & triggers:
-                current_values = self.document.values(self.current)
-                current_values.update(values)
-                position=POSITION_GROUP[current_values['position']] if 'position' in values else self.document.position(self.current)
-                score,code = calculate_overall(position,current_values['player_type'],current_values)
-                if code is not None and score is None:
-                    raise ValueError('Die GES-Berechnung benötigt gültige Attribute von 0 bis 99.')
-                if score is not None:
-                    values['active_overall']=score
-                    self.variables['active_overall'].set(str(score))
-            self.document.stage(self.current, values)
-        except (ValueError, KeyError) as error:
-            messagebox.showerror('Eingabe prüfen', str(error), parent=self.root)
+        if section == 'league' and not self.league_page.stage_inputs():
             return False
-        self.portrait_baseline = form
-        values = self.document.values(self.current)
-        self.variables['birth_year'].set(str(values['birth_year']))
-        self.birthday.set(f"{values['birth_day']:02d}.{values['birth_month']:02d}.{values['birth_year']}")
-        self.birthday_baseline = self.birthday.get()
-        self.form_baseline = {key: var.get() for key, var in self.variables.items()}
+        errors = list(dict.fromkeys(self.apply_form() + self.stats_tabs.apply_inputs()))
+        if errors:
+            messagebox.showerror('Eingabe prüfen', '\n'.join(errors), parent=self.root)
+        return not errors
+
+    def after_reset(self):
+        """Changes were undone or came back (page "Geändert"): draw everything that shows values again."""
+        self.stats_tabs.drop_inputs()
+        if self.current is not None:
+            self.populate()
+        self.team_page.populate()
+        self.league_page.reload_values()
         self.refresh_review()
-        p = self.document.player(self.current)
-        values = self.document.values(self.current)
-        if self.players.exists(str(p.offset)):
-            self.players.item(str(p.offset), values=self.player_row(p.offset,values))
-        self.player_title.configure(text=p.full_name)
-        self.refresh_player_details(values)
-        self.apply_sort()
-        self.status.set('Spieleränderungen vorgemerkt. Export erstellt DATA und INDEX als Paar.')
-        if 'position' in values:self.populate()
-        return True
 
     @staticmethod
     def parse_portrait_id(text):
@@ -916,13 +1189,18 @@ class EditorApp(ExistingEditor):
             pid = self.parse_portrait_id(self.portrait_id.get())
         except ValueError:
             self.preview_info = None
-            self.preview_image = None
-            self.preview_label.configure(image='', text='Ungültige Porträt-ID')
-            self.asset_status.set('Bild im Katalog: —')
+            self.preview_image, self.preview_missing, self.preview_hint = None, None, False
+            self.preview_label.configure(image='', text='Ungültige Porträt-ID', foreground=MUTED)
+            self.asset_status.set('Bild im Spiel: —')
             self.preview_status.set('Eine ganze Zahl von 0 bis 65535 eingeben.')
             return
         p = replace(self.document.player(self.current), portrait_id=pid, portrait_flag=int(self.portrait_enabled.get()))
         self.update_portrait(p)
+
+    def show_player_count(self):
+        """Next to "Spieler zurücksetzen": how many changes that button would undo."""
+        number = nhl27_changes.count(entry for entry in self.change_entries if entry.group == ('player', self.current))
+        self.change_count.set(f'Dieser Spieler: {nhl27_changes.count_text(number)}' if number else '')
 
     def refresh_review(self):
         if not self.is_nhl27:
@@ -947,9 +1225,12 @@ class EditorApp(ExistingEditor):
                     return field.choices.get(value, f'Rohwert {value}')
                 return f'{value:,}'.replace(',', '.') if field.kind == 'salary' else str(value)
             self.review.insert('', 'end', values=(c['player'], c['label'], display(c['before']), display(c['after'])))
-        players={c['record_offset'] for c in changes if c.get('kind') not in ('team','strategy','draft','league')}
-        teams={c['team_id'] for c in changes if c.get('kind') in ('team','strategy')}
-        self.change_count.set(f'{len(changes)} Felder · {len(players)} Spieler · {len(teams)} Teams')
+        self.change_entries=nhl27_changes.entries(self.document) if self.document else []
+        self.show_player_count()
+        number=nhl27_changes.count(self.change_entries)
+        self.section_buttons['changes'].configure(text=f'Geändert ({number})' if number else 'Geändert')
+        if self.changes_page.visible():self.changes_page.refresh()
+        else:self.changes_page.set_busy(self.busy)
 
     def all_99(self):
         if not self.is_nhl27:
@@ -964,6 +1245,7 @@ class EditorApp(ExistingEditor):
         finally:
             self.updating_ratings = False
         self.recalculate_overall()
+        self.apply_form()
 
     def bulk_attributes(self,mode):
         if not self.is_nhl27 or self.busy or self.current is None:return
@@ -995,13 +1277,14 @@ class EditorApp(ExistingEditor):
             for key,value in changes.items():self.variables[key].set(str(value))
         finally:self.updating_ratings=False
         self.recalculate_overall()
+        self.apply_form()
         self.status.set((f'Ziel-GES {target} erzeugt · {model} · Skating-Spanne höchstens {gap}. ' if mode=='target'
-                        else f'{len(changes)} Attribute angepasst. ')+'Änderungen vormerken und exportieren.')
+                        else f'{len(changes)} Attribute angepasst. ')+'Mit „Speichern …“ exportieren.')
         return True
 
     def step_attributes(self,keys,delta):
         """-/+ buttons (user 18.12.2026): shift the given attributes by delta, clamped to the field range 0–99.
-        Empty or invalid entries stay untouched; only the form changes, staging works as before."""
+        Empty or invalid entries stay untouched. Several quick clicks are taken over together."""
         if not self.is_nhl27 or self.busy or self.current is None:return 0
         changed=0
         self.updating_ratings=True
@@ -1015,6 +1298,7 @@ class EditorApp(ExistingEditor):
                 if value!=int(text):self.variables[key].set(str(value));changed+=1
         finally:self.updating_ratings=False
         self.recalculate_overall();self.forms.update_relevance()
+        if changed:self.schedule_apply()
         return changed
 
     def reset_player(self):
@@ -1022,11 +1306,16 @@ class EditorApp(ExistingEditor):
             return super().reset_player()
         if self.busy or self.current is None:
             return
-        self.document.pending = {key: value for key, value in self.document.pending.items() if key[0] != self.current}
+        self.cancel_apply()
+        try:
+            self.document._set_pending({key: value for key, value in self.document.pending.items() if key[0] != self.current})
+        except ValueError as error:
+            messagebox.showerror('Nicht zurückgesetzt', str(error), parent=self.root)
+            return
+        self.stats_tabs.drop_inputs()
         self.league_page.injury_page.load()
         self.populate()
-        self.refresh_review()
-        self.filter_players()
+        self.player_changed(self.current, 'Änderungen für diesen Spieler zurückgesetzt.')
 
     def export(self):
         if not self.is_nhl27:
@@ -1034,7 +1323,7 @@ class EditorApp(ExistingEditor):
         if self.busy or not self.document or not self.stage():
             return
         if not self.document.pending:
-            messagebox.showinfo('Keine Änderungen', 'Zuerst ein Spielerfeld ändern.', parent=self.root)
+            messagebox.showinfo('Keine Änderungen', 'Es ist nichts geändert.', parent=self.root)
             return
         if self.active_section=='teams':
             self.section.set('players');self.change_section()
@@ -1047,6 +1336,7 @@ class EditorApp(ExistingEditor):
             return
         self.remember_setting('last_export_folder', Path(path).parent)
         document = self.document
+        self.exporting = dict(document.pending)
         def task():
             try:
                 return document.export(Path(path), lambda msg: self.events.put(('status', msg)), self.confirm_expand)
@@ -1090,6 +1380,7 @@ class EditorApp(ExistingEditor):
             messagebox.showinfo('Nicht gespeichert', str(result), parent=self.root)
             return
         path, report = result
+        self.saved_pending = self.exporting
         self.status.set(f'Geprüftes Paar exportiert: {path.parent}')
         messagebox.showinfo('Änderungen exportiert', f'{path.parent}\n\n'
                             'DATA und INDEX gemeinsam in denselben Franchise-Slot einsetzen.\n'
@@ -1098,14 +1389,21 @@ class EditorApp(ExistingEditor):
                             'im Spiel anschließend kontrollieren.', parent=self.root)
 
     def close(self):
-        if self.active_section=='teams' and not self.team_page.stage():return
-        if self.is_nhl27 and self.portrait_baseline is not None:
-            dirty = (self.portrait_id.get(), self.portrait_enabled.get()) != self.portrait_baseline
-            dirty = dirty or (self.birthday_baseline is not None and self.birthday.get() != self.birthday_baseline)
-            if dirty and not self.stage():
-                return
+        if self.busy or not self.is_nhl27:
+            if not self.busy:
+                self.save_layout()
+            return super().close()
+        # Inputs that fit still count for the question; one that does not must not keep the window open.
+        self.apply_form()
+        self.stats_tabs.apply_inputs()
+        self.team_page.finish_cells()
+        self.team_page.apply_form()
+        if self.unsaved() and not messagebox.askyesno(
+                'Editor schließen', 'Nicht gespeicherte Änderungen verwerfen?\n'
+                'Bereits gespeicherte Ordner bleiben erhalten.', parent=self.root):
+            return
         self.save_layout()
-        return super().close()
+        self.root.destroy()
 
 
 def main():
@@ -1115,6 +1413,7 @@ def main():
     parser.add_argument('--language', choices=sorted(i18n.LANGUAGES))
     args = parser.parse_args()
     i18n.setup(args.language)
+    HeadTab.auto_read = True
     root = tk.Tk()
     app = EditorApp(root)
     if args.source:

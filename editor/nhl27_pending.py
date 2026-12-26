@@ -22,8 +22,8 @@ import nhl27_leaguerules as rules_mod
 FORMAT = 'NHL27-Editor vorgemerkte Änderungen'
 VERSION = 1
 IDENTITY = ('first_name', 'last_name', 'birth_day', 'birth_month', 'birth_year')
-# Follow automatically from another staged value (position, commentator) and are never stored.
-DERIVED = {'position_group', 'city_audio'}
+# Follow automatically from another staged value (position, commentator, head) and are never stored.
+DERIVED = {'position_group', 'city_audio', 'logo2', 'head_texture'}
 LINE_KEYS = {'goalie', 'year', 'game_type', 'league', 'team'}
 
 
@@ -123,7 +123,7 @@ def write(doc, path):
     """Write through a temporary sibling, so an existing file is never left half written."""
     content = collect(doc)
     if not content['units']:
-        raise ValueError('Keine Änderungen vorgemerkt.')
+        raise ValueError('Es ist nichts geändert.')
     path = Path(path)
     if path.suffix.lower() != '.json':
         # Also keeps DATA, INDEX and save ZIPs safe from being overwritten.
@@ -176,9 +176,9 @@ def _valid(raw):
 
 def _checked_units(content):
     if not isinstance(content, dict) or content.get('format') != FORMAT:
-        raise ValueError('Das ist keine Datei mit vorgemerkten Änderungen.')
+        raise ValueError('Das ist keine Datei mit gesicherten Änderungen.')
     if content.get('version') != VERSION or not isinstance(content.get('units'), list):
-        raise ValueError('Unbekannte Version der Datei mit vorgemerkten Änderungen.')
+        raise ValueError('Unbekannte Version der Datei mit gesicherten Änderungen.')
     seen = set()
     for raw in content['units']:
         if not _valid(raw):

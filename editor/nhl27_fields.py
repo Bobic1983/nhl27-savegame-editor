@@ -1,5 +1,7 @@
 """Version-specific NHL27 field positions; NHL25 offsets are never written directly."""
 from nhl25_editor_core import FIELDS as NHL25_FIELDS, Field
+from nhl27_heads import CHOICES as HEAD_CHOICES
+import nhl27_xfactors as xfactors
 
 POSITIONS = {5:'G',3:'LV',4:'RV',1:'LA',0:'C',2:'RA'}
 POSITION_GROUP = {0:0,1:1,2:2,3:3,4:3,5:4}
@@ -34,9 +36,15 @@ class NHL27Field(Field):
             return 10-raw if 0 <= raw <= 9 else raw
         if self.kind == 'date_part':
             return stream[start+self.offset] + 1
+        if self.kind == 'signed':
+            return int.from_bytes(stream[start+self.offset:start+self.offset+self.size], 'little', signed=True)
         return super().read(stream, start)
 
     def encode(self, value):
+        if self.kind == 'signed':
+            if type(value) is not int or value not in self.choices:
+                raise ValueError(f'{self.label}: Dieser Wert ist nicht zum Schreiben freigegeben.')
+            return value.to_bytes(self.size, 'little', signed=True)
         if self.kind == 'date_part':
             if type(value) is not int or not self.minimum <= value <= self.maximum:
                 raise ValueError(f'{self.label}: ganze Zahl von {self.minimum} bis {self.maximum} eingeben.')
@@ -150,6 +158,24 @@ MORALE_FIELDS = [NHL27Field('morale_overall', 'Gesamtmoral', 0x18B, maximum=99, 
                  NHL27Field('morale_management', 'Management', 0x18F, maximum=99, group='Moral')]
 MORALE_CATEGORIES = [f.key for f in MORALE_FIELDS[1:]]
 FIELDS += MORALE_FIELDS
+# 3D head and appearance (23.12.2026, all fields equal to the game database in 4 saves with 4,156-4,519 players each;
+# diagnostics/KOPF-ID-2026-12-23.md). Lists and rules: nhl27_heads. head_texture always equals head_id and follows it. hair_id
+# 0xFFFF (-1) = own hair of a licensed head. The game reads the model by head_id only. Tab "Kopf": nhl27_head_ui.
+HEAD_FIELDS = [NHL27Field(key, label, offset, size, maximum=256**size-1, choices=HEAD_CHOICES[key], group='Kopf')
+               for key, label, offset, size in (
+                   ('head_id', 'Kopf', 0x78, 4), ('head_texture', 'Kopf (Textur)', 0x7C, 4), ('skin_tone', 'Hautton', 0x1B3, 1),
+                   ('hair_id', 'Frisur', 0xCE, 2), ('hair_color', 'Haarfarbe', 0x15D, 1), ('eye_color', 'Augenfarbe', 0x15B, 1),
+                   ('brow_id', 'Augenbrauen', 0x15A, 1), ('brow_color', 'Brauenfarbe', 0x159, 1),
+                   ('beard_type', 'Bartform', 0x1AB, 1), ('beard_color', 'Bartfarbe', 0x1A7, 1),
+                   ('beard_start', 'Bartlänge zu Beginn', 0x1AA, 1), ('beard_max', 'Bartlänge höchstens', 0x1A9, 1),
+                   ('beard_growth', 'Bartwuchs', 0x1A8, 1))]
+FIELDS += HEAD_FIELDS
+# X-Factors (24.12.2026): equal to the game database for all 348 players with X-Factors of a fresh franchise, for the others -1/0.
+# Goalies have them 0x84 bytes earlier (NHL27Document.field_for). Rules: nhl27_xfactors, tab "X-Factor": nhl27_xfactor_ui.
+FIELDS += [NHL27Field(key, f'X-Factor {place+1}', xfactors.OFFSETS[key], 4, minimum=-1, maximum=127, kind='signed',
+                      choices={xfactors.EMPTY: 'Frei', **xfactors.NAMES}, group='X-Factor') for place, key in enumerate(xfactors.NUMBERS)]
+FIELDS += [NHL27Field(key, f'X-Factor {place+1}: Stufe', xfactors.OFFSETS[key], 4, maximum=3, kind='signed',
+                      choices={0: 'Keine', **xfactors.LEVEL_NAMES}, group='X-Factor') for place, key in enumerate(xfactors.LEVELS)]
 FIELD_MAP = {f.key: f for f in FIELDS}
 
 # Base values ("Grundwerte") of the active skater attributes. The game shows base + a small context bonus and
@@ -178,7 +204,7 @@ SKATER_LIMIT2_OFFSETS = {key: (base - 0x21 if base in _GROUP1_BASE.values() else
 GOALIE_LIMITS = {**{a: (g1, None if a == 0x1C3 else g1 - 0x21) for a, g1 in {**_GROUP1_BASE, 0x1C6: 0x1F0}.items()},
                  **{0x21A + i: (0x250 + i, 0x229 + i) for i in range(5)},
                  **{0x220 + i: (0x255 + i, 0x22E + i) for i in range(8)}}
-FORM_FIELDS = [f for f in FIELDS if f.group not in ('Porträt','Intern','Verletzung','Moral') and f.key not in ('birth_day', 'birth_month')]
+FORM_FIELDS = [f for f in FIELDS if f.group not in ('Porträt','Intern','Verletzung','Moral','Kopf','X-Factor') and f.key not in ('birth_day', 'birth_month')]
 BIRTH_DAY_OFFSET = 0x132
 BIRTH_MONTH_OFFSET = 0x133
 

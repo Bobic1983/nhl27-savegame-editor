@@ -225,7 +225,7 @@ def plan_payroll(doc, pending=None):
             # Only the number gets German thousands dots (18.12.2026: replacing every comma broke the sentence
             # and with it the English translation).
             raise ValueError(f'{doc.team_name(team)}: gespeicherte Kadersumme {old:,} passt nicht zur belegten '
-                             .replace(',', '.')+'Berechnung. Änderung abgebrochen, nichts vorgemerkt.')
+                             .replace(',', '.')+'Berechnung. Änderung abgebrochen, nichts übernommen.')
         delta = after.get(team, 0)-before.get(team, 0)
         if payroll_check(doc)[2] is not None:
             # In season: totals stay untouched. 13.11.2026 BeAGM7: writing them (fPnG with season factor, core

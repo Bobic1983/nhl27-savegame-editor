@@ -3,6 +3,7 @@ from collections import Counter
 from dataclasses import dataclass
 import re
 import struct
+import nhl27_logos as logos
 from nhl27_teams import TEAMS
 
 STRIDE=504
@@ -18,6 +19,11 @@ CITY_AUDIO_WIDTH=12
 ART_BIT=0x194*8+3
 RENDER_ART_BIT=0x1D0*8+4
 ART_WIDTH=15
+# logostyle1/logostyle2 (11 bit): Creation Zone logos of a created team, main and second logo; 0 for all teams of the game.
+# Quebec 70 (igloo), Gatineau 82, 1096 after the edits L2/L3 (game-confirmed 23./24.12.2026). See nhl27_logos.
+LOGO_BIT=0x192*8+4
+LOGO2_BIT=0x1E1*8+2
+LOGO_WIDTH=11
 
 
 def bits(data,offset,width):
@@ -62,6 +68,8 @@ class TeamRecord:
     art:int=0
     render_art:int=0
     city_audio:int=-1
+    logo:int=0
+    logo2:int=0
 
 
 def read_team_records(stream,overrides):
@@ -97,7 +105,8 @@ def read_team_records(stream,overrides):
         result[team]=TeamRecord(team,world,at,city,nickname,display,abbreviation,league,
                                bits(row,AUDIO_BIT,AUDIO_WIDTH),custom,name,
                                bits(row,ART_BIT,ART_WIDTH),bits(row,RENDER_ART_BIT,ART_WIDTH),
-                               bits(row,CITY_AUDIO_BIT,CITY_AUDIO_WIDTH)-1)
+                               bits(row,CITY_AUDIO_BIT,CITY_AUDIO_WIDTH)-1,
+                               bits(row,LOGO_BIT,LOGO_WIDTH),bits(row,LOGO2_BIT,LOGO_WIDTH))
     return result if len(result)>=32 else {}
 
 
@@ -142,21 +151,15 @@ def organisation(doc,parent):
     return farm,source,result
 
 
-def crest_info(art,render,folder):
-    """Read-only crest lookup: (PNG path or None, explanation).
+def crest_info(art,render,logo,images):
+    """Read-only crest lookup: ((kind, number) for nhl27_gamefiles.Images or None, explanation).
 
-    Stock crests store the same game logo number twice (art and render).
-    Created teams store a rendered Creation-Zone crest (render >= 10000);
-    where that selection lives is not mapped yet, so nothing is guessed.
+    Stock crests store the same game logo number twice (art and render). Created teams store a rendered crest
+    (render >= 10000); their Creation Zone logo is a field of its own.
     """
     if render>=10000:
-        return None,(f'Eigenes Wappen (Creation Zone). Wo der Save die Auswahl speichert, ist noch nicht belegt '
-                     f'(gespeichert: Logo {art}, Darstellung {render}).')
-    path=folder/f't{art}.png'
-    if art and path.is_file():return path,f'Wappen aus den Spieldaten · Logo-Nr. {art}'
-    return None,f'Kein exportiertes Wappen zu Logo-Nr. {art}.'
-
-
-def game_logo_ids(folder):
-    """Logo numbers the game ships (exported as t<id>.png)."""
-    return {int(m[1]) for f in folder.glob('t*.png') if (m:=re.fullmatch(r't(\d+)\.png',f.name))}
+        picture=logos.picture(logo)     # the save counts some logos differently from the pictures
+        text=f'Eigenes Wappen (Creation Zone) · Logo-Nr. {logo}'
+        return ('logo',picture) if images.has('logo',picture) else None,text+(f'\n{logos.name(logo)}' if logo in logos.LOGOS else '')
+    if art and images.has('team',art):return ('team',art),f'Wappen aus den Spieldaten · Logo-Nr. {art}'
+    return None,f'Kein Bild zu Logo-Nr. {art}.'

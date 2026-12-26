@@ -1,4 +1,4 @@
-"""League section: league-wide salary limit, with a preview before staging."""
+"""League section: league-wide salary limit, with a preview before anything changes."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -24,7 +24,7 @@ class LeaguePage:
     def __init__(self, app, parent):
         self.app = app
         self.preview = None      # (parameters, changes)
-        self.staged = set()      # player offsets staged by this page
+        self.staged = set()      # player offsets changed by this page
         self.frame = ttk.Frame(parent, padding=(18, 0, 18, 8))
         # Two tabs: salaries (game-confirmed limit mode) and rookies (08.11.2026).
         # Same look as the player and team tabs; no focus ring on the tab labels.
@@ -77,7 +77,7 @@ class LeaguePage:
         actions.pack(fill='x', pady=(0, 6))
         self.preview_button = ttk.Button(actions, text='Vorschau anzeigen', command=self.show_preview)
         self.preview_button.pack(side='left')
-        self.apply_button = ttk.Button(actions, text='Gehälter vormerken', command=self.apply, state='disabled')
+        self.apply_button = ttk.Button(actions, text='Gehälter ändern', command=self.apply, state='disabled')
         self.apply_button.pack(side='left', padx=6)
         self.discard_button = ttk.Button(actions, text='Gehaltsänderungen verwerfen', command=self.discard)
         self.discard_button.pack(side='left')
@@ -131,6 +131,16 @@ class LeaguePage:
         if self.team_choice.get() not in self.team_ids:
             self.team_choice.set(names[0] if names else '')
         self.summary.set(self.HINT)
+
+    def stage_inputs(self):
+        """Before another section is opened or the save is written; False (after a message) if an input does not fit."""
+        return self.rules_page.stage_inputs()
+
+    def reload_values(self):
+        """Something was changed or reset on another page: show the current values again."""
+        self.rules_page.load()
+        self.injury_page.load()
+        self.draft_page.load()
 
     def set_busy(self, busy):
         self.rules_page.set_busy(busy)
@@ -216,13 +226,13 @@ class LeaguePage:
                 notes = []
                 notes.append(f'auf Maximalgehalt {money(c.after)} gesetzt')
                 if c.replaces_pending is not None:
-                    notes.append(f'ersetzt vorgemerkte {money(c.replaces_pending)}')
+                    notes.append(f'ersetzt geänderte {money(c.replaces_pending)}')
                 self.table.insert(parent, 'end', text=doc.players[c.offset].full_name,
                                   values=(money(c.before), money(c.after), money(c.after-c.before), '; '.join(notes)))
         detail = f'{reduced} Gehälter über {money(changes[0].after)} $ werden auf diesen Wert gesetzt'
         self.summary.set(
             f'{len(by_team)} Teams · {detail} · Summe aller Gehälter −{money(saved)} $. '
-            'Teamzeile aufklappen zeigt die Spieler. Noch nichts vorgemerkt.')
+            'Teamzeile aufklappen zeigt die Spieler. Noch nichts geändert.')
 
     def apply(self):
         doc = self.app.document
@@ -233,14 +243,14 @@ class LeaguePage:
         try:
             doc.stage_salaries(changes)
         except ValueError as error:
-            messagebox.showerror('Nicht vorgemerkt', str(error), parent=self.app.root)
+            messagebox.showerror('Nicht übernommen', str(error), parent=self.app.root)
             return
         self.staged |= {c.offset for c in changes}
         self.apply_button.configure(state='disabled')
         count = sum(c.after != c.before for c in changes)
-        self.summary.set(f'{count} Gehaltsänderungen vorgemerkt. Mit „Speichern“ als neues DATA/INDEX-Paar exportieren.')
+        self.summary.set(f'{count} Gehälter geändert. Mit „Speichern …“ exportieren.')
         self.app.status.set(self.summary.get())
-        self.app.refresh_review();self.app.filter_players()
+        self.app.refresh_review()
 
     def discard(self):
         doc = self.app.document
@@ -248,7 +258,7 @@ class LeaguePage:
             return
         offsets = self.staged
         if not offsets:
-            self.summary.set('Keine ligaweiten Gehaltsänderungen vorgemerkt.')
+            self.summary.set('Es gibt keine ligaweiten Gehaltsänderungen.')
             return
         pending = {key: value for key, value in doc.pending.items()
                    if not (key[1] == 'salary' and key[0] in offsets)}
@@ -260,5 +270,5 @@ class LeaguePage:
         self.staged = set()
         self.preview = None
         self.apply_button.configure(state='disabled')
-        self.summary.set('Vorgemerkte Gehaltsänderungen verworfen.')
-        self.app.refresh_review();self.app.filter_players()
+        self.summary.set('Ligaweite Gehaltsänderungen verworfen.')
+        self.app.refresh_review()

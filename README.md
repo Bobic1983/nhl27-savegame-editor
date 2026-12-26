@@ -3,7 +3,7 @@
 A Windows editor for **NHL 27 Franchise Mode** save files. Change players, rosters, contracts,
 created teams and a few league-wide settings, then load the edited save in the game.
 
-**Current version:** [1.1.6](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
+**Current version:** [1.2.0](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
 [Technical documentation](docs/TECHNICAL.md)
 
 > [!WARNING]
@@ -35,13 +35,20 @@ the top switches it (takes effect after a restart).
 
 | Area | Examples |
 |---|---|
-| Players | name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand, all ratings, potential, contract and salary, portrait, commentary name, injuries, season stats |
-| Teams | move players between NHL team and farm team, budget and arena facilities, staff (coaches with training focus, scouts), team strategies, name, city, nickname, commentator name and crest of **created** teams |
+| Players | name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand, all ratings, X-Factors, potential, contract and salary, portrait, 3D head, hair, eyes, eyebrows and beard, commentary name, injuries, season stats |
+| Teams | move players between NHL team and farm team, budget and arena facilities, coaches (names, skills, training focus, portrait and 3D head), scouts, team strategies, name, city, nickname, commentator name and logo of **created** teams |
 | League | salary limit for all players or one team, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix (faces, nations, birthplaces), injury list, draft order |
 
-Changes are collected first and only written when you press **Save**. You can also save the list of pending
-changes to a file and apply it again to another copy of the same save.
+An input counts as soon as you type or click it, but nothing is written until you press **Save**. The page
+**Changed** lists every change with its old and new value; each one can be taken back there. You can also save the
+list of changes to a file and apply it again to another copy of the same save.
 Fields whose effect is not yet confirmed in the game are locked or marked in the editor.
+
+The screenshots on this page were taken without a game, so they show silhouettes and numbers instead of pictures from the game.
+
+![X-Factors](screenshots/xfactors.png)
+
+![Coaches](screenshots/coaches.png)
 
 ![Team view](screenshots/team.png)
 
@@ -50,7 +57,7 @@ Fields whose effect is not yet confirmed in the game are locked or marked in the
 All strategy pages of the game in one view: team strategy, every forward line, defense pair, power play and
 penalty kill unit. Save your settings as named tactics and switch between them with one click.
 Strategies can be changed for **the team you control** in your franchise; the game keeps them no matter which
-coach you have. Needs the optional game database (see below).
+coach you have. Needs the optional [game database](#game-database-optional).
 
 ![Team strategies](screenshots/strategies.png)
 
@@ -72,7 +79,7 @@ You see a preview first, can reroll it, and nothing is written until you save.
 
 After the draft lottery you can reorder the picks of a round, for example the worst team first without a
 lottery. Pick numbers stay; only the teams on them swap. The new order is shown in the game; the draft itself
-has not been fully tested yet. Needs the optional game database (see below).
+has not been fully tested yet. Needs the optional [game database](#game-database-optional).
 
 ![Draft order](screenshots/league.png)
 
@@ -130,24 +137,39 @@ pip install -r requirements.txt
 pythonw editor\nhl_editor.py
 ```
 
-## Portraits, crests and game database (optional)
+## Pictures from your game
 
-The editor itself is complete without them, but then you see no player photos or team crests, and the
-draft order and team strategy pages are not available.
-These files come from the game itself and are therefore **not part of this repository or the download**.
+The download contains **no pictures**. The editor shows portraits, crests, heads and X-Factor icons straight from
+**your own copy of NHL 27**. It only reads there and never changes the game.
 
-We do not provide these files. If you want them, extract them from **your own copy of the game** with the
-usual community tools for NHL 27 and place them like this inside the editor folder:
+- **PC version:** open a save from the port's `_SaveData` folder. The editor then finds the game by itself (the port
+  notes the game folder in `game_path.txt` on its first start).
+- **Otherwise:** press **Select eboot.bin …** next to **Open file …** (or click the hint below a silhouette) and pick the file `eboot.bin` of your game. The folders `Data` and
+  `Patch` must be next to it.
 
-- `portraits/png/<portrait id>.png` – player portraits
-- `teamlogos/png/t<logo no.>.png` – team crests
-- `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_game-meta.xml` – the game database (needed for draft order, strategies and ages by game date)
+The first time, the editor looks up where each picture is. This takes up to a minute and is repeated only after a game
+update. The list of places is kept in the folder `kopfbilder`; the pictures themselves are not copied. If the PC port
+uses a mod folder (`KYTY_MOD_DIR`), its pictures are shown instead of the original ones.
+
+Without the game everything can still be edited; you then see silhouettes, numbers and names instead of pictures. Portraits you
+exported yourself (`portraits/png/<portrait id>.png`, or any folder chosen with the same button) and crests
+(`teamlogos/png/t<logo no.>.png`) still work.
+
+## Game database (optional)
+
+Draft order, team strategies and ages by game date need the game's database. It comes from the game and is **not part of
+this repository or the download**. If you want these pages, extract it from **your own copy of the game** and place both
+files in the editor folder: `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_game-meta.xml`.
 
 `portraits/catalog.csv` in this repository only lists portrait IDs and file hashes, no images.
 
 ## Known limitations
 
 - Tested on the PC version of NHL 27. PS5 saves use the same format but are not tested regularly.
+- Reading pictures was tested with one version of the game (01.003.001). If another version stores them differently, the
+  editor says so and shows numbers instead.
+- The game changes X-Factors by itself too, mainly between two seasons.
+- Name, age, contract years and overall grade of coaches and the eye colour of players are not yet checked in the game.
 - Season stats can be edited, but this is **not yet confirmed in the game**. Career stats are display only.
   Goalie games, wins and losses are locked.
 - The **team store level** cannot be changed: every edited level made the game crash while simulating.

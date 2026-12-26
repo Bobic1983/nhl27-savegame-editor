@@ -7,6 +7,31 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-26
+
+### Added
+- **Pictures straight from your game.** Portraits, crests, heads and X-Factor icons are read from your own copy of NHL 27.
+  Nothing has to be extracted any more. With a save of the PC version the editor finds the game by itself, otherwise pick
+  its `eboot.bin` once: button next to "Open file …", or a click on the hint below the silhouettes. A mod folder set in the PC port is taken into account. The game is only read, never changed.
+- **X-Factors** (player page): all three slots with their levels, separate lists for skaters and goalies. Confirmed in the game.
+- **Appearance** (player page): 3D head, hair, hair colour, eyes, eyebrows and beard, chosen from pictures. 667 made-up
+  heads (men and women) and 1,127 heads of real players. Heads, hair, eyebrows and beards are confirmed in the game.
+- **Coaches:** portrait and 3D head. Confirmed in the game.
+- **Logo of created teams:** a click on the crest opens the 1,087 logos of the game. Logos with fixed colours keep them, all
+  others take over the present logo colours of the team. Confirmed in the game in the menus, on the jersey and on the ice.
+- **Page "Changed":** every change with old and new value, each one can be taken back on its own, with undo.
+
+### Changed
+- **Inputs count at once.** The "Stage changes" buttons are gone. An input that does not fit yet stays where it is, with the
+  reason next to it. Nothing is written until you press Save.
+- Stats, facilities and similar tables are edited in place with a double click instead of an extra window.
+- Coaches and scouts have their own tabs: list on top, card of the person below.
+
+### Fixed
+- Scout table: the column for the assigned region showed the name of the scout.
+- Small windows: the footer and buttons were cut off.
+- English interface: some texts were still shown in German, for example the notes in the rookie preview and a few player types.
+
 ## [1.1.6] – 2026-12-23
 
 ### Added

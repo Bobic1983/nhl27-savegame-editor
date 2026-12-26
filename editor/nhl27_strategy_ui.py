@@ -8,6 +8,8 @@ from pathlib import Path
 from tkinter import ttk, messagebox, simpledialog
 
 import nhl27_strategy as strategy_mod
+from nhl27_cells import no_wheel
+from nhl27_theme import fit_text
 
 TACTIC_FOLDER = Path(__file__).resolve().parents[1]/'saves'/'taktiken'
 
@@ -22,16 +24,16 @@ class StrategySection:
         self.tactic_folder = TACTIC_FOLDER   # tests use a temporary folder
         self.controls = {}   # field -> (widget, variable, mark variable)
         self.frame = ttk.Frame(parent, padding=(10, 10, 10, 4))
-        ttk.Label(self.frame, text='Teamstrategien wie im Spiel (Strategien-Seiten). Eine Auswahl wird sofort vorgemerkt '
-                  'und vom Paar-Export geschrieben; das Spiel übernimmt sie unabhängig vom Trainer (Proben ST1/ST3 im '
-                  'Spiel bestätigt). Bearbeitbar nur für das eigene Franchise-Team. * = vorgemerkt.',
-                  wraplength=1000).pack(anchor='w', pady=(0, 6))
+        fit_text(ttk.Label(self.frame, text='Teamstrategien wie im Spiel (Strategien-Seiten). Eine Auswahl gilt sofort; das Spiel '
+                 'übernimmt sie unabhängig vom Trainer (Proben ST1/ST3 im Spiel bestätigt). Bearbeitbar nur für das eigene '
+                 'Franchise-Team. * = geändert.',
+                 wraplength=1000), 1000).pack(fill='x', pady=(0, 6))
         bar = ttk.Frame(self.frame)
         bar.pack(side='bottom', fill='x', pady=(6, 0))
         self.reset_button = ttk.Button(bar, text='Strategien dieses Teams zurücksetzen', command=self.reset)
         self.reset_button.pack(side='left')
         self.note = tk.StringVar()
-        ttk.Label(bar, textvariable=self.note, wraplength=760).pack(side='left', padx=12)
+        fit_text(ttk.Label(bar, textvariable=self.note, wraplength=760), 760).pack(side='left', fill='x', expand=True, padx=12)
         # Tactics (user 05.12.2026): switch live in the editor between saved tactics (files in saves/taktiken).
         tactics = ttk.Frame(self.frame)
         tactics.pack(fill='x', pady=(0, 8))
@@ -44,7 +46,7 @@ class StrategySection:
         self.save_button.pack(side='left')
         self.delete_button = ttk.Button(tactics, text='Taktik löschen', command=self.delete_tactic)
         self.delete_button.pack(side='left', padx=(6, 0))
-        ttk.Label(tactics, text='Auswahl übernimmt alle Werte sofort (vorgemerkt); im Spiel wirksam nach Export und Laden.',
+        ttk.Label(tactics, text='Eine Taktik setzt alle Werte sofort; im Spiel wirksam nach Export und Laden.',
                   foreground='#9db3c4').pack(side='left', padx=(12, 0))
         body = ttk.Frame(self.frame)
         body.pack(fill='both', expand=True)
@@ -83,6 +85,7 @@ class StrategySection:
                     widget.bind('<FocusOut>', lambda _, f=setting.field: self.commit(f))
                     widget.pack(side='left')
                     ttk.Label(cell, text=f'(0–{setting.maximum})', foreground='#9db3c4').pack(side='left', padx=(6, 0))
+                no_wheel(widget)
                 ttk.Label(box, textvariable=mark, foreground='#ffb067', width=2).grid(row=line, column=2, sticky='w')
                 self.controls[setting.field] = (widget, variable, mark)
                 line += 1
@@ -157,8 +160,16 @@ class StrategySection:
         self.tactic_choice.set('')   # the values no longer match the chosen tactic
         self.show(self.team)
         self.app.refresh_review()
-        self.app.status.set('Strategie vorgemerkt. Der Paar-Export übernimmt sie.')
+        self.app.status.set('Strategie geändert. Mit „Speichern …“ exportieren.')
         return True
+
+    def finish_inputs(self):
+        """Take over numbers that were typed but not confirmed; False (after a message) when one does not fit."""
+        if not self.editable():
+            return True
+        return all([self.commit(field) for field, (_, variable, _) in self.controls.items()
+                    if strategy_mod.SETTINGS[field].choices is None
+                    and variable.get() != str(self.doc.strategy_value(self.team, field))])
 
     def tactic_names(self):
         folder = self.tactic_folder
@@ -211,7 +222,7 @@ class StrategySection:
         self.show(self.team)
         self.tactic_choice.set(name)
         self.app.refresh_review()
-        self.app.status.set(f'Taktik „{name}“ übernommen (vorgemerkt). Der Paar-Export schreibt sie in den Save.')
+        self.app.status.set(f'Taktik „{name}“ übernommen. Mit „Speichern …“ exportieren.')
         return True
 
     def delete_tactic(self):

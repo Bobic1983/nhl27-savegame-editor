@@ -14,13 +14,14 @@ from pathlib import Path
 LANGUAGES = {'de': 'Deutsch', 'en': 'English'}
 SETTINGS_FILE = Path(__file__).resolve().parent/'settings.json'
 TEXT_KEYS = ('text', 'label', 'title', 'message', 'detail')
-SEPARATORS = ('\n', ' · ', ' – ', ' | ', ': ', ' (', ', ')
+SEPARATORS = ('\n', ' · ', ' – ', ' | ', '; ', ' → ', ': ', ' (', ', ')
 
 _active = False
 _exact = {}
 _patterns = []          # (anchor, compiled regex, english template)
 _long = []              # (german, english) of long sentences, longest first
 _upper = {}             # GERMAN IN CAPITALS -> ENGLISH IN CAPITALS (headings written with .upper())
+_counted = {}           # word after a number: '{0} Änderungen' -> 'changes' (the heading 'Änderungen' is 'Changes')
 _cache = {}
 _shown = {}             # english -> german, everything translated so far (for read-back)
 _choices = {}           # english -> german, combobox choices only
@@ -60,7 +61,7 @@ def current():
 
 # ---------------------------------------------------------------- translation
 def _build(table):
-    _exact.clear(); _patterns.clear(); _cache.clear(); _long.clear(); _upper.clear()
+    _exact.clear(); _patterns.clear(); _cache.clear(); _long.clear(); _upper.clear(); _counted.clear()
     table = dict(table)
     for german, english in list(table.items()):
         # Pieces the code glues on with a leading ' · ', ' ' or '\n' also count on their own.
@@ -69,6 +70,8 @@ def _build(table):
             table[bare] = english.strip(' \n·')
     for german, english in table.items():
         if re.search(r'\{\d+\}', german):
+            if german.count('{') == 1 and german.startswith('{0} ') and english.startswith('{0} '):
+                _counted[german[4:]] = english[4:]
             pieces = re.split(r'(\{\d+\})', german)
             regex = ''.join('(?P<g%s>.*?)' % p[1:-1] if re.fullmatch(r'\{\d+\}', p) else re.escape(p) for p in pieces)
             literals = [p for p in pieces if p and not re.fullmatch(r'\{\d+\}', p)]
@@ -105,7 +108,7 @@ def _translate(text, depth=0):
         return _exact[m.group(1)] + m.group(2)
     m = re.fullmatch(r'([-\d]+ )(.+)', text, re.DOTALL)   # '1 leicht', '3 fällt aus'
     if m and m.group(2) in _exact:
-        return m.group(1) + _exact[m.group(2)]
+        return m.group(1) + _counted.get(m.group(2), _exact[m.group(2)])
     if text.isupper() and text in _upper:
         return _upper[text]
     stripped = text.strip()
@@ -193,6 +196,15 @@ def _tr_options(options, ignore=()):
             changed = changed if changed is not None else dict(options)
             changed[key] = new
     return changed if changed is not None else options
+
+
+class PlainVar(tk.StringVar):
+    """Variable of a free text (names, places): shown and read exactly as typed, in English as well.
+    A last name like "Hoch" is also the German text of a choice and would come out as "High"."""
+    set = initialize = tk.Variable.set
+
+    def get(self):
+        return str(self._tk.globalgetvar(self._name))
 
 
 # ---------------------------------------------------------------- Tk patches
