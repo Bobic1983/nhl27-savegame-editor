@@ -1,6 +1,6 @@
 # Technical documentation
 
-How the NHL 27 Savegame Editor reads, changes and writes Franchise Mode saves.
+How the NHL 27 Franchise Savegame Editor reads, changes and writes Franchise Mode saves.
 For users: [README](../README.md). Current state and open work: [PROJECT_STATUS](../PROJECT_STATUS.md).
 For developers and coding agents: [AGENTS](../AGENTS.md).
 

@@ -1,4 +1,4 @@
-# Project status – NHL 27 Savegame Editor
+# Project status – NHL 27 Franchise Savegame Editor
 
 See also: [README](README.md) · [Changelog](CHANGELOG.md) · [Technical documentation](docs/TECHNICAL.md) · [Agent guide](AGENTS.md)
 

@@ -1,7 +1,7 @@
-# NHL 27 Savegame Editor
+# NHL 27 Franchise Savegame Editor
 
-A Windows editor for **NHL 27 Franchise Mode** save files. Change players, rosters, contracts,
-created teams and a few league-wide settings, then load the edited save in the game.
+A Windows editor for **NHL 27 Franchise Mode** saves. Change players, rosters, contracts, coaches,
+created teams and a few league-wide settings, then load the edited franchise in the game.
 
 **Current version:** [1.2.0](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
 [Technical documentation](docs/TECHNICAL.md)
@@ -16,6 +16,15 @@ created teams and a few league-wide settings, then load the edited save in the g
 > No game files are included in this repository or in the download.
 
 ![Player view](screenshots/players.png)
+
+## In short
+
+1. **Open file …** → choose the `DATA` file of your franchise ([where are my saves?](#where-are-my-saves)).
+2. Make your changes and press **Save**. The editor writes a **new folder**; your own save is not touched.
+3. Copy the new `DATA` **and** `INDEX` into your save folder yourself, replacing the old ones, and restart the game.
+
+You replace the files by hand on purpose, purely for safety: nothing happens to your franchise until you decide it, and
+the original files are always kept. Step by step: [How saving works](#how-saving-works--please-read).
 
 ## Which saves work
 
@@ -83,6 +92,20 @@ has not been fully tested yet. Needs the optional [game database](#game-database
 
 ![Draft order](screenshots/league.png)
 
+## Where are my saves?
+
+| Version | Folder |
+|---|---|
+| [nhl27-pc-rc3-plus](https://github.com/Bobic1983/nhl27-pc-rc3-plus) | `_SaveData\PPSA34063\` in the folder with `Play-NHL27.cmd` |
+| [Faceoff](https://github.com/MatusRiedl/nhl27-pc-faceoff) | `_SaveData\PPSA34063\` in the folder with `Faceoff.exe` |
+
+Every franchise has its own folder there: `BeAGM0` is franchise no. 1 in the game, `BeAGM1` is no. 2 and so on. Inside are the
+two files you need, `DATA` and `INDEX`.
+
+- `BeAGM12`, `BeAGM13` and `BeAGM14` are automatic backups of the game. It overwrites them again and again, so do not edit those.
+- `Profile0` and `RosterCustom…` are not franchises and cannot be opened.
+- `PPSA34063` is the ID of the game and may be different for another edition.
+
 ## How saving works – please read
 
 A save consists of **two files that belong together: `DATA` and `INDEX`**. They are in a folder named
@@ -90,15 +113,16 @@ after the save slot, for example `BeAGM1`.
 
 1. Copy the slot folder somewhere safe (backup).
 2. In the editor: **Open file** → choose the `DATA` file.
-3. Make your changes, then press **Save**. The editor **never overwrites your save**. It creates
-   a new folder with a new `DATA` + `INDEX` and puts a copy of your original files next to them.
-4. Copy the new `DATA` **and** `INDEX` back into **the same slot folder they came from**.
+3. Make your changes, then press **Save** and choose a name for the output folder. The editor **never overwrites your save**.
+   It creates a new folder with a new `DATA` + `INDEX` and puts a copy of your original files next to them.
+4. Close the game. Copy the new `DATA` **and** `INDEX` back into **the same slot folder they came from** and replace the old
+   files. This step is done by hand for safety only, so that no click in the editor can damage your franchise.
 
 > [!IMPORTANT]
 > **Stay in the same slot.** A save edited from `BeAGM1` must go back into `BeAGM1`.
 > Moved into another slot, the game will not load it. Always copy both files together.
 
-5. Restart the game completely before loading the edited save. Without a restart the game may keep
+5. Start the game again before loading the edited save. Without a restart the game may keep
    data from the save you loaded before.
 
 If a save is too full or has an unknown layout, the editor stops with a message and writes nothing.
