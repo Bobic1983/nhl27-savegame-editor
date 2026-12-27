@@ -83,7 +83,7 @@ def collect(doc):
         if staff_mod.is_staff_key(offset, key):
             kind, number = staff_mod.parse_staff_key(offset)
             name = key.removeprefix('staff.')
-            person = (doc.staff.coaches if kind == 'coach' else doc.staff.scouts)[number]
+            person = doc.staff.people(kind)[number]
             unit = units.setdefault(('staff', kind, number), dict(
                 kind='staff', staff_kind=kind, staff_id=number, name=person.name, before={}, values={}))
             unit['before'][name] = staff_mod.original_value(doc.staff, kind, number, name)
@@ -163,7 +163,7 @@ def _valid(raw):
         return (isinstance(pick, dict) and pick.keys() == {'year', 'round', 'orig'}
                 and all(type(v) is int for v in pick.values()) and raw['values'].keys() == {'pickoverall'})
     if raw['kind'] == 'staff':
-        return raw.get('staff_kind') in ('coach', 'scout') and type(raw.get('staff_id')) is int
+        return raw.get('staff_kind') in ('coach', 'scout', 'free') and type(raw.get('staff_id')) is int
     if not (type(raw.get('player_id')) is int and isinstance(raw.get('identity'), dict)
             and raw['identity'].keys() == set(IDENTITY)):
         return False
@@ -235,7 +235,7 @@ def _find_team(doc, raw):
 
 def _find_staff(doc, raw):
     kind, number = raw['staff_kind'], raw['staff_id']
-    group = doc.staff.coaches if kind == 'coach' else doc.staff.scouts
+    group = doc.staff.people(kind)
     # A rename from this file that was already exported still counts as the same person.
     person = group.get(number)
     names = {raw['name']}

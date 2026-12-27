@@ -20,8 +20,9 @@ from nhl27_fields import FIELDS
 from nhl27_forms import GOALIE_GROUPS, SKATER_GROUPS
 from nhl27_rosters import MOVEMENT_FIELDS
 
-KINDS = ('player', 'team', 'coach', 'scout', 'draft', 'league')      # order of the groups on the page
-KIND_NAMES = {'player': 'Spieler', 'team': 'Team', 'coach': 'Coach', 'scout': 'Scout', 'draft': 'Draft', 'league': 'Liga'}
+KINDS = ('player', 'team', 'coach', 'scout', 'free', 'draft', 'league')      # order of the groups on the page
+KIND_NAMES = {'player': 'Spieler', 'team': 'Team', 'coach': 'Coach', 'scout': 'Scout', 'free': 'Freier Coach',
+              'draft': 'Draft', 'league': 'Liga'}
 TEAM_LABELS = {'name': 'Teamname', 'city': 'Stadtname', 'nickname': 'Team-Spitzname', 'abbreviation': 'Abkürzung',
                'arena_budget': 'Arena-Budget'}
 TEAM_ORDER = ('name', 'city', 'nickname', 'abbreviation', 'audio', 'city_audio', 'logo', 'logo2', 'crest_art', 'crest_render', 'arena_budget')
@@ -41,7 +42,7 @@ FOLLOWS_ORDER = 'gehört zur Reihenfolge'
 @dataclass(frozen=True)
 class Entry:
     id: str
-    group: tuple            # ('player', record), ('team', id), ('coach', id), ('scout', id), ('draft', year, round), ('league',)
+    group: tuple            # ('player', record), ('team', id), ('coach', id), ('scout', id), ('free', id), ('draft', year, round), ('league',)
     title: str              # name of the group
     label: str
     before: str
@@ -262,12 +263,12 @@ def staff_name(doc, kind, number):
 
 
 def staff_entries(doc, kind, number, own):
-    labels = staff_mod.COACH_FIELDS if kind == 'coach' else staff_mod.SCOUT_FIELDS
+    labels = staff_mod.FIELDS_OF[kind]
     order = list(labels)
-    record = staff_mod.coach_key(number) if kind == 'coach' else staff_mod.scout_key(number)
+    record = staff_mod.staff_key(kind, number)
     return [Entry(f'{kind}{number}.{field}', (kind, number), staff_name(doc, kind, number), labels[field].split(' (')[0],
                   staff_mod.shown_text(kind, field, staff_mod.original_value(doc.staff, kind, number, field)),
-                  staff_mod.shown_text(kind, field, own[field]), ((record, 'staff.'+field),), '', 'Coaches' if kind == 'coach' else 'Scouts')
+                  staff_mod.shown_text(kind, field, own[field]), ((record, 'staff.'+field),), '', staff_mod.PLACES[kind])
             for field in sorted(own, key=order.index)]
 
 
@@ -386,6 +387,8 @@ def reset(doc, chosen):
         for offset in rated:
             follow_overall(doc, offset)
         for record, key in doc.pending:
+            if staff_mod.is_staff_key(record, key) and key.removeprefix('staff.') in staff_mod.TRAINING:
+                doc.check_staff_training(*staff_mod.parse_staff_key(record))
             if rules_mod.is_league_key(record, key):
                 rule = rules_mod.parse_league_key(key)
                 rules_mod.check_value(doc.league_rules, rule, doc.league_value(rule), doc.league_effective())

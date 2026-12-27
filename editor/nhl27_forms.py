@@ -56,8 +56,9 @@ class NHL27Forms:
         for row,key in enumerate(('draft_year','draft_round','draft_pick','draft_team','commentary_name'),11):basic_field(key,row)
         self.name_search=TypeAhead(self.inputs['commentary_name'])
         ttk.Label(self.basic,foreground='#9db3c4',wraplength=620,justify='left',text=(
-            'Kommentarname: Feld anklicken und Anfangsbuchstaben tippen springt zum Namen. Die Liste zeigt alle Namen '
-            'des Spiels; ob der Kommentator jeden davon ausspricht, ist nicht geprüft.')
+            'Kommentarname: Feld anklicken und Anfangsbuchstaben tippen springt zum Namen. ♪ = vom Kommentator aufgenommen, '
+            '(♪) = nur in einzelnen Sätzen. Namen ohne Zeichen haben im Spiel keine Aufnahme (an den Spieldateien geprüft, '
+            'nicht nachgehört).')
                   ).grid(row=16,column=0,columnspan=2,sticky='w',pady=(0,6))
         meta=ttk.Frame(self.attribute_root)
         meta.grid(row=0,column=0,columnspan=3,sticky='ew',pady=(0,12))

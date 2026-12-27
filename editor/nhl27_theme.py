@@ -77,6 +77,10 @@ def apply_theme(root):
     flat(style, 'Accent.TButton', ACCENT, border=ACCENT, relief='flat', foreground=SELECT_TEXT,
          focusthickness=0, font=FONT_BOLD)
     button_map(style, 'Accent.TButton', ACCENT, '#7cc8f0', pressed=SELECT, text=SELECT_TEXT)
+    # Small button in the same colour: a newer version of the editor is out.
+    flat(style, 'Update.TButton', ACCENT, border=ACCENT, relief='flat', foreground=SELECT_TEXT,
+         focusthickness=0, font=('Bahnschrift', 10), padding=(8, 3))
+    button_map(style, 'Update.TButton', ACCENT, '#7cc8f0', pressed=SELECT, text=SELECT_TEXT)
 
     # Entry fields, comboboxes, spinboxes: dark fields, ice-blue border when focused.
     for name in ('TEntry', 'TCombobox', 'TSpinbox', 'Filter.TCombobox'):

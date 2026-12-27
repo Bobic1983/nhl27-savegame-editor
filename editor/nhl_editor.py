@@ -23,6 +23,7 @@ from nhl27_theme import apply_theme, fit_text, MUTED
 from nhl27_generator import generate as generate_ratings
 from nhl27_team_ui import TeamPage
 from nhl27_league_ui import LeaguePage
+from nhl27_personnel_ui import CoachEditor
 from nhl27_stats_ui import PlayerStatsTabs
 from nhl27_head_ui import HeadTab
 from nhl27_xfactor_ui import XFactorTab
@@ -35,6 +36,7 @@ import nhl27_placeholder as placeholder
 import nhl27_staff
 import nhl27_strategy
 import nhl27_i18n as i18n
+from nhl27_update import UpdateCheck
 
 
 class EditorApp(ExistingEditor):
@@ -193,7 +195,7 @@ class EditorApp(ExistingEditor):
         self.progress.master.pack_configure(side='bottom',before=self.player_body)
         self.reset_button.master.pack_configure(side='bottom',before=self.tabs)
         self.active_section='players';self.section=tk.StringVar(value='players')
-        # Section switch lives in the toolbar row: Spieler · Teams · Liga · Geändert · Speichern,
+        # Section switch lives in the toolbar row: Spieler · Teams · Personal · Liga · Geändert · Speichern,
         # shaped like the Speichern button; the active section is shown in teal.
         style=ttk.Style(root)
         style.layout('Section.TRadiobutton',style.layout('Toolbutton'))
@@ -205,7 +207,7 @@ class EditorApp(ExistingEditor):
                   relief=[('selected','sunken')])
         self.section_buttons={}
         toolbar=self.export_button.master
-        for key,title in reversed([('players','Spieler'),('teams','Teams'),('league','Liga'),('changes','Geändert')]):
+        for key,title in reversed([('players','Spieler'),('teams','Teams'),('staff','Personal'),('league','Liga'),('changes','Geändert')]):
             button=ttk.Radiobutton(toolbar,text=title,value=key,variable=self.section,command=self.change_section,
                                    style='Section.TRadiobutton',width=14 if key=='changes' else 9)
             button.pack(side='right',padx=(0,6));self.section_buttons[key]=button
@@ -225,9 +227,11 @@ class EditorApp(ExistingEditor):
         self.language_button=ttk.Button(space_bar,text=i18n.LANGUAGES[other],style='Compact.TButton',
                                         command=lambda:self.switch_language(other))
         self.language_button.pack(side='right',padx=(0,6))
+        self.updates=UpdateCheck(self,space_bar)
         self.space_label=ttk.Label(space_bar,textvariable=self.space_text,font=('Bahnschrift',10,'bold'))
         self.space_label.pack(side='left')
         self.team_page=TeamPage(self,root)
+        self.staff_page=CoachEditor(self,root)
         self.league_page=LeaguePage(self,root)
         self.changes_page=ChangesPage(self,root)
         self.restore_layout()
@@ -279,6 +283,9 @@ class EditorApp(ExistingEditor):
             self.team_page.set_busy(busy)
             self.section_buttons['players'].configure(state='disabled' if busy else 'normal')
             self.section_buttons['teams'].configure(state='normal' if self.team_page.available() and not busy else 'disabled')
+        if hasattr(self,'staff_page'):
+            self.staff_page.set_busy(busy)
+            self.section_buttons['staff'].configure(state='normal' if self.staff_page.available() and not busy else 'disabled')
         if hasattr(self,'league_page'):
             self.league_page.set_busy(busy)
             self.section_buttons['league'].configure(state='normal' if self.league_page.available() and not busy else 'disabled')
@@ -288,20 +295,21 @@ class EditorApp(ExistingEditor):
 
     def show_section(self,name):
         """Put the page of one section into the window."""
-        frames={'players':self.player_body,'teams':self.team_page.frame,'league':self.league_page.frame,
-                'changes':self.changes_page.frame}
+        frames={'players':self.player_body,'teams':self.team_page.frame,'staff':self.staff_page.frame,
+                'league':self.league_page.frame,'changes':self.changes_page.frame}
         for frame in frames.values():frame.pack_forget()
         frames[name].pack(fill='both',expand=True,padx=18 if name=='players' else 0,after=self.progress.master)
         self.active_section=name;self.section.set(name)
 
     def change_section(self):
         desired=self.section.get()
-        page={'teams':self.team_page,'league':self.league_page,'changes':self.changes_page}.get(desired)
+        page={'teams':self.team_page,'staff':self.staff_page,'league':self.league_page,'changes':self.changes_page}.get(desired)
         if self.busy or page is not None and not page.available() or not self.stage():
             self.section.set(self.active_section);return False
         self.show_section(desired)
         if desired=='teams':
             self.team_page.refresh_list();self.team_page.populate()
+        elif desired=='staff':self.staff_page.refresh()
         elif desired=='changes':self.changes_page.refresh()
         elif desired=='league':self.league_page.reload_values()     # names, teams or injuries may have changed
         elif desired=='players':
@@ -331,8 +339,11 @@ class EditorApp(ExistingEditor):
         if kind=='player':
             self.show_player(entry.group[1]);select_tab(self.tabs)
             return
-        self.section.set('league' if kind in ('league','draft') else 'teams')
+        self.section.set('league' if kind in ('league','draft') else 'staff' if kind=='free' else 'teams')
         if not self.change_section():return
+        if kind=='free':
+            self.staff_page.show_person(entry.group[1])
+            return
         if kind in ('league','draft'):
             select_tab(self.league_page.tabs)
             return
@@ -400,7 +411,7 @@ class EditorApp(ExistingEditor):
 
     # Window size/position and divider positions (user 20.12.2026): stored in settings.json on close, restored on start.
     def layout_panes(self):
-        return {'players': self.player_body, 'teams': self.team_page.panes}
+        return {'players': self.player_body, 'teams': self.team_page.panes, 'staff': self.staff_page.panes}
 
     def restore_layout(self):
         self._normal_geometry = None
@@ -427,7 +438,8 @@ class EditorApp(ExistingEditor):
                 if key in self._panes_seen:
                     return
                 self._panes_seen.add(key)
-                position = sashes.get(key)
+                # The coaches begin with the divider of the players.
+                position = sashes.get(key) or (self.player_body.sashpos(0) if key == 'staff' else None)
                 if isinstance(position, int) and position > 0:
                     # After the window got its final size; a position beyond the width is clamped by Tk.
                     self.root.after(120, lambda: panes.sashpos(0, position))
@@ -469,8 +481,11 @@ class EditorApp(ExistingEditor):
             pass  # Convenience only.
 
     def remember_setting(self, key, folder):
+        self.store_setting(key, str(folder))
+
+    def store_setting(self, key, value):
         data = self.read_settings()
-        data[key] = str(folder)
+        data[key] = value
         try:
             self.SETTINGS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding='utf-8')
         except OSError:
@@ -487,7 +502,7 @@ class EditorApp(ExistingEditor):
         self.current=None
         self.listed=None
         self.saved_pending={}
-        self.team_page.close()
+        self.team_page.close();self.staff_page.discard()
         if self.active_section!='players':self.show_section('players')
         self.apply_layout(isinstance(document, NHL27Document))
         for var in self.variables.values():
@@ -1158,7 +1173,8 @@ class EditorApp(ExistingEditor):
             return self.team_page.stage()
         if not self.is_nhl27:
             return super().stage()
-        if section == 'league' and not self.league_page.stage_inputs():
+        page = {'staff': self.staff_page, 'league': self.league_page}.get(section) if section != 'players' else None
+        if page is not None and not page.stage_inputs():
             return False
         errors = list(dict.fromkeys(self.apply_form() + self.stats_tabs.apply_inputs()))
         if errors:
@@ -1171,6 +1187,8 @@ class EditorApp(ExistingEditor):
         if self.current is not None:
             self.populate()
         self.team_page.populate()
+        if self.active_section == 'staff':
+            self.staff_page.refresh()
         self.league_page.reload_values()
         self.refresh_review()
 
@@ -1211,7 +1229,7 @@ class EditorApp(ExistingEditor):
             if c.get('kind') in ('team','stat','draft','league'):
                 self.review.insert('','end',values=(c['player'],c['label'],str(c['before']),str(c['after'])))
                 continue
-            if c.get('kind') in ('coach','scout'):
+            if c.get('kind') in nhl27_staff.FIELDS_OF:
                 shown = lambda v: nhl27_staff.shown_text(c['kind'], c['field'], v)
                 self.review.insert('','end',values=(c['player'],c['label'],shown(c['before']),shown(c['after'])))
                 continue
@@ -1361,9 +1379,8 @@ class EditorApp(ExistingEditor):
                         'Dateivergrößerung nötig',
                         'Diese Änderungen passen komprimiert nicht in den vorhandenen Platz.\n'
                         f'Zum Speichern müsste die DATA-Kopie um {growth} Byte vergrößert werden.\n\n'
-                        'Dieser Weg ist im Spiel nicht bestätigt: Die fehlgeschlagene BeAGM4-Kopie '
-                        'entstand genau so.\n\n'
-                        'Trotzdem speichern? (Bei „Nein“ wird nichts geschrieben. Weniger Änderungen '
+                        'In Spieltests ließen sich so vergrößerte Spielstände normal laden. Dein Original bleibt unverändert.\n\n'
+                        'Vergrößern und speichern? (Bei „Nein“ wird nichts geschrieben. Weniger Änderungen '
                         'auf einmal speichern kann die Vergrößerung vermeiden.)',
                         icon='warning', default='no', parent=self.root)
                 finally:
@@ -1398,6 +1415,7 @@ class EditorApp(ExistingEditor):
         self.stats_tabs.apply_inputs()
         self.team_page.finish_cells()
         self.team_page.apply_form()
+        self.staff_page.apply()
         if self.unsaved() and not messagebox.askyesno(
                 'Editor schließen', 'Nicht gespeicherte Änderungen verwerfen?\n'
                 'Bereits gespeicherte Ordner bleiben erhalten.', parent=self.root):
@@ -1416,6 +1434,7 @@ def main():
     HeadTab.auto_read = True
     root = tk.Tk()
     app = EditorApp(root)
+    root.after(1500, app.updates.at_start)
     if args.source:
         root.after(100, lambda: app.load_source(args.source))
     root.mainloop()

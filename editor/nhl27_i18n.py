@@ -109,6 +109,9 @@ def _translate(text, depth=0):
     m = re.fullmatch(r'([-\d]+ )(.+)', text, re.DOTALL)   # '1 leicht', '3 fällt aus'
     if m and m.group(2) in _exact:
         return m.group(1) + _counted.get(m.group(2), _exact[m.group(2)])
+    m = re.fullmatch(r'(.+?)( ?[▼▲])', text, re.DOTALL)     # heading of the sorted column, narrow ones without a space
+    if m:
+        return _translate(m.group(1), depth + 1) + m.group(2)
     if text.isupper() and text in _upper:
         return _upper[text]
     stripped = text.strip()

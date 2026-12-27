@@ -26,20 +26,19 @@ class LeaguePage:
         self.preview = None      # (parameters, changes)
         self.staged = set()      # player offsets changed by this page
         self.frame = ttk.Frame(parent, padding=(18, 0, 18, 8))
-        # Two tabs: salaries (game-confirmed limit mode) and rookies (08.11.2026).
-        # Same look as the player and team tabs; no focus ring on the tab labels.
+        # Order of the tabs as the user wants it (26.12.2026). Same look as the player and team tabs; no focus ring on the tab labels.
         self.tabs = ttk.Notebook(self.frame, style='Editor.TNotebook', takefocus=False)
         self.tabs.pack(fill='both', expand=True)
-        body = ttk.Frame(self.tabs, padding=(0, 6, 0, 0))
-        self.tabs.add(body, text='Spielergehälter')
         self.rules_page = RulesPage(app, self.tabs)
         self.tabs.add(self.rules_page.frame, text='Gehaltsregeln')
+        body = ttk.Frame(self.tabs, padding=(0, 6, 0, 0))
+        self.tabs.add(body, text='Spielergehälter')
         self.rookie_page = RookiePage(app, self.tabs)
         self.tabs.add(self.rookie_page.frame, text='Rookies')
-        self.injury_page = LeagueInjuryPage(app, self.tabs)
-        self.tabs.add(self.injury_page.frame, text='Verletzungen')
         self.draft_page = DraftPage(app, self.tabs)
         self.tabs.add(self.draft_page.frame, text='Draft-Reihenfolge')
+        self.injury_page = LeagueInjuryPage(app, self.tabs)
+        self.tabs.add(self.injury_page.frame, text='Verletzungen')
         ttk.Label(body, text='Liga · Spielergehälter', font=('Bahnschrift', 18, 'bold')).pack(anchor='w')
         options = ttk.Frame(body)
         options.pack(fill='x', pady=(6, 8))

@@ -3,7 +3,7 @@
 A Windows editor for **NHL 27 Franchise Mode** saves. Change players, rosters, contracts, coaches,
 created teams and a few league-wide settings, then load the edited franchise in the game.
 
-**Current version:** [1.2.0](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
+**Current version:** [1.3.0](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
 [Technical documentation](docs/TECHNICAL.md)
 
 > [!WARNING]
@@ -45,7 +45,8 @@ the top switches it (takes effect after a restart).
 | Area | Examples |
 |---|---|
 | Players | name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand, all ratings, X-Factors, potential, contract and salary, portrait, 3D head, hair, eyes, eyebrows and beard, commentary name, injuries, season stats |
-| Teams | move players between NHL team and farm team, budget and arena facilities, coaches (names, skills, training focus, portrait and 3D head), scouts, team strategies, name, city, nickname, commentator name and logo of **created** teams |
+| Teams | move players between NHL team and farm team, budget and arena facilities, coaches (names, skills, training focus, style, portrait and 3D head), scouts, team strategies, name, city, nickname, commentator name and logo of **created** teams |
+| Staff | all coaches of the league, also those without a contract, in one list; free scouts with all their skills (viewing only) |
 | League | salary limit for all players or one team, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix (faces, nations, birthplaces), injury list, draft order |
 
 An input counts as soon as you type or click it, but nothing is written until you press **Save**. The page
@@ -134,7 +135,7 @@ If a save is too full or has an unknown layout, the editor stops with a message 
 | `DATA`, `INDEX` | the edited save – copy both into the slot folder |
 | `original/DATA`, `original/INDEX` | an untouched copy of the files you opened |
 | `verification.json` | what was changed and which checks passed (checksums, SHA-256 of all files) |
-| `LESEN.txt` | short reminder (German): same slot, both files together |
+| `LESEN.txt` | short reminder: same slot, both files together |
 
 ### Restoring a save
 
@@ -160,6 +161,18 @@ backup) back into the slot folder, restart the game and load again. Always resto
 pip install -r requirements.txt
 pythonw editor\nhl_editor.py
 ```
+
+## Updates
+
+The button with the version number at the top looks for a newer version and opens its page on GitHub. At the start the editor
+does this by itself, at most once a day. Untick **at start** next to the button to switch that off.
+
+- The editor only asks GitHub for the number of the newest version. It sends nothing about you, your PC or your saves. As with
+  every web page, GitHub sees your IP address. This is the only thing the editor does on the internet.
+- It never downloads or installs anything by itself.
+- **With Faceoff:** Faceoff gets new versions of the editor by itself, see its Mods tab.
+- **With the ZIP:** unpack the new version into a new folder. To keep your language and window settings, copy
+  `editor/settings.json` from the old folder to the new one.
 
 ## Pictures from your game
 
@@ -193,7 +206,7 @@ files in the editor folder: `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_g
 - Reading pictures was tested with one version of the game (01.003.001). If another version stores them differently, the
   editor says so and shows numbers instead.
 - The game changes X-Factors by itself too, mainly between two seasons.
-- Name, age, contract years and overall grade of coaches and the eye colour of players are not yet checked in the game.
+- Contract years of coaches and the eye colour of players are not yet checked in the game.
 - Season stats can be edited, but this is **not yet confirmed in the game**. Career stats are display only.
   Goalie games, wins and losses are locked.
 - The **team store level** cannot be changed: every edited level made the game crash while simulating.
@@ -201,7 +214,7 @@ files in the editor folder: `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_g
 - After reordering draft picks, the order is shown in the game; a complete draft has not been tested yet.
 - In the English interface numbers still use German formatting (`3.190`), and a few buttons may be cut off.
 - Ages follow the in-game date only with the optional game database; without it your PC's date is used.
-- The commentary name list is complete, but not every name has been checked for being spoken in the game.
+- Only about 2,000 of the 16,309 commentary names are recorded in the game; the list marks them with ♪.
 - A very full save may not have room for the changes. The editor then stops and writes nothing.
 
 More: [Known issues](PROJECT_STATUS.md#known-issues).

@@ -185,7 +185,7 @@ class CoachPanel:
     @property
     def usable(self):
         staff = getattr(self.app.document, 'staff', None)       # none without a file and in an NHL 25 save
-        return staff is not None and self.coach in staff.coaches
+        return staff is not None and self.coach in self.section.group()
 
     @property
     def ready(self):
@@ -264,7 +264,7 @@ class CoachPanel:
         now = self.values()
         if any(now[field] != value for field, value in values.items()):
             try:
-                self.app.document.stage_staff('coach', self.coach, values)
+                self.app.document.stage_staff(self.section.kind_of(self.coach), self.coach, values)
             except ValueError as error:
                 self.failed = str(error)
                 self.show_note()

@@ -18,6 +18,8 @@ from nhl27_teams import TEAMS,LEAGUES,save_team_names,team_filter_label
 from nhl27_team_records import read_team_records,encode_text,name_header,set_bits,AUDIO_BIT,AUDIO_WIDTH,CITY_AUDIO_BIT,CITY_AUDIO_WIDTH,STRIDE,ART_BIT,RENDER_ART_BIT,ART_WIDTH,LOGO_BIT,LOGO2_BIT,LOGO_WIDTH
 from nhl27_logos import LOGOS
 from nhl27_gamefiles import images
+from nhl27_i18n import tr
+import nhl27_scouts as scouts_mod
 import nhl27_staff as staff_mod
 import nhl27_growth as growth_mod
 import nhl27_heads as heads_mod
@@ -26,7 +28,7 @@ from nhl27_arena import read_arenas, read_facilities, FACILITY_FIELDS, level_lim
 from nhl27_rosters import MOVEMENT_FIELDS, plan_moves, apply_plan, system as roster_system, live_rows
 import nhl27_strategy as strategy_mod  # after nhl27_rosters, which puts tools/ (nhl_db_schema) on sys.path
 import nhl27_draft as draft_mod
-from nhl27_commentary import commentary_name_list, sort_name
+from nhl27_commentary import commentary_name_list, recorded_marks, sort_name
 import nhl27_leaguerules as rules_mod
 from nhl_db_schema import check_header_crcs, check_data_crcs, update_data_crcs
 from nhl27_payroll import plan_payroll, apply_payroll, candidate_pending
@@ -373,20 +375,29 @@ class NHL27Document:
                          else staff_mod.Staff({},{}))
         return self._staff
 
+    @property
+    def free_scouts(self):
+        # ({number: FreeScout}, reason if there are none); worked out like the game does, see nhl27_scouts.
+        if getattr(self,'_free_scouts',None) is None:
+            self._free_scouts=scouts_mod.read_free_scouts(self.inner,self.core_frame,self.staff)
+        return self._free_scouts
+
     def staff_value(self,kind,number,field):
-        key=staff_mod.coach_key(number) if kind=='coach' else staff_mod.scout_key(number)
+        key=staff_mod.staff_key(kind,number)
         return self.pending.get((key,'staff.'+field),staff_mod.original_value(self.staff,kind,number,field))
 
     def stage_staff(self,kind,number,values):
         """Stage coach/scout values as the game shows them. NOT game-confirmed (probes M1-M4)."""
-        group=self.staff.coaches if kind=='coach' else self.staff.scouts if kind=='scout' else None
-        if group is None or number not in group:raise ValueError('Unbekannter Mitarbeiter.')
-        fields=staff_mod.COACH_FIELDS if kind=='coach' else staff_mod.SCOUT_FIELDS
+        group=self.staff.people(kind)
+        if number not in group:raise ValueError('Unbekannter Mitarbeiter.')
+        fields=staff_mod.FIELDS_OF[kind]
         for field,value in values.items():
             if field not in fields:raise ValueError('Unbekanntes Mitarbeiterfeld.')
             staff_mod.check_value(kind,field,value)
             if kind=='scout':staff_mod.check_scout(group[number],field,value)
-        key=staff_mod.coach_key(number) if kind=='coach' else staff_mod.scout_key(number)
+        if kind!='scout':
+            values=staff_mod.complete_training(group[number],values,*(self.staff_value(kind,number,key) for key in staff_mod.TRAINING))
+        key=staff_mod.staff_key(kind,number)
         pending=dict(self.pending)
         for field,value in values.items():
             if value==staff_mod.original_value(self.staff,kind,number,field):pending.pop((key,'staff.'+field),None)
@@ -394,15 +405,27 @@ class NHL27Document:
         self._set_pending(pending)
 
     def reset_staff(self,kind,number):
-        key=staff_mod.coach_key(number) if kind=='coach' else staff_mod.scout_key(number)
+        key=staff_mod.staff_key(kind,number)
         self._set_pending({k:v for k,v in self.pending.items() if k[0]!=key})
+
+    def staff_training(self,kind,number):
+        """Staged ones of the values that are stored together (style and training focus)."""
+        key=staff_mod.staff_key(kind,number)
+        return {f:self.pending[key,'staff.'+f] for f in staff_mod.TRAINING if (key,'staff.'+f) in self.pending}
+
+    def check_staff_training(self,kind,number):
+        """ValueError if the staged style and training focus do not exist together in the game."""
+        coach=self.staff.people(kind)[number]
+        staff_mod.training_write(coach.special,coach.preset,*(self.staff_value(kind,number,key) for key in staff_mod.TRAINING))
 
     def apply_staff_changes(self,streams):
         for (offset,key),value in self.pending.items():
             if not staff_mod.is_staff_key(offset,key):continue
             kind,number=staff_mod.parse_staff_key(offset)
             core=streams.setdefault(self.core_frame,bytearray(self.inner[self.core_frame].decoded))
-            staff_mod.write_value(core,self.staff,kind,number,key.removeprefix('staff.'),value)
+            field=key.removeprefix('staff.')
+            if field in staff_mod.TRAINING:staff_mod.write_training(core,self.staff,kind,number,self.staff_training(kind,number))
+            else:staff_mod.write_value(core,self.staff,kind,number,field,value)
 
     @property
     def strategies(self):
@@ -573,11 +596,12 @@ class NHL27Document:
                 continue
             if staff_mod.is_staff_key(offset,key):
                 kind,number=staff_mod.parse_staff_key(offset);field=key.removeprefix('staff.')
-                person=(self.staff.coaches if kind=='coach' else self.staff.scouts)[number]
-                labels=staff_mod.COACH_FIELDS if kind=='coach' else staff_mod.SCOUT_FIELDS
+                person=self.staff.people(kind)[number]
+                labels=staff_mod.FIELDS_OF[kind]
                 result.append(dict(kind=kind,staff_id=number,player=person.name,
                     record_offset=hex(person.person if kind=='coach' else person.row),field=field,
-                    label=('Coach' if kind=='coach' else 'Scout')+' · '+labels[field]+('' if field in staff_mod.LOOK_OFFSETS else ' (Spieltest offen)'),
+                    label=staff_mod.KIND_LABELS[kind]+' · '+labels[field]+(
+                        '' if field in staff_mod.LOOK_OFFSETS and kind=='coach' else ' (Spieltest offen)'),
                     before=staff_mod.original_value(self.staff,kind,number,field),after=value))
                 continue
             if offset<0:
@@ -928,7 +952,8 @@ class NHL27Document:
         return self._game_date
 
     def commentary_names(self):
-        """Name ids of the game's own list (nhl27_commentary_names.csv), alphabetical. Without the file: the last
+        """Name ids of the game's own list (nhl27_commentary_names.csv), alphabetical, with a mark after the names
+        that have a recording. Without the file: the last
         names most players of the save carry with an id."""
         if getattr(self,'_commentary_names',None) is None:
             names=commentary_name_list()
@@ -939,7 +964,8 @@ class NHL27Document:
                     if number and player.last_name:seen.setdefault(number,Counter())[player.last_name]+=1
                 names={number:count.most_common(1)[0][0] for number,count in seen.items()}
                 names=dict(sorted(names.items(),key=lambda item:(sort_name(item[1]),item[0])))
-            self._commentary_names={0:'Keiner',**names}
+            marks=recorded_marks()
+            self._commentary_names={0:'Keiner',**{number:name+marks.get(number,'') for number,name in names.items()}}
         return self._commentary_names
 
     def field_for(self, offset, key, position=None):
@@ -1287,10 +1313,11 @@ class NHL27Document:
             files = [(original/'DATA', self.data), (original/'INDEX', self.index),
                      (folder/'DATA', data), (folder/'INDEX', index),
                      (folder/'verification.json', (json.dumps(report, indent=2, ensure_ascii=False)+'\n').encode('utf-8')),
-                     (folder/'LESEN.txt', ('Nur in denselben Franchise-Slot einsetzen: '+self.slot_name+'\n'
-                       'DATA und INDEX gemeinsam ersetzen. Originalpaar liegt unter original/.\n'
-                       'Nach dem Hochladen sauber unmounten und Franchise neu laden.\n'
-                       'Export lokal geprüft; diese Änderungen sind im Spiel noch zu testen.\n').encode('utf-8'))]
+                     (folder/'LESEN.txt', ''.join(tr(line)+'\n' for line in (       # in the language of the window
+                       'Nur in denselben Franchise-Slot einsetzen: '+self.slot_name,
+                       'DATA und INDEX gemeinsam ersetzen. Originalpaar liegt unter original/.',
+                       'Nach dem Hochladen sauber unmounten und Franchise neu laden.',
+                       'Export lokal geprüft; diese Änderungen sind im Spiel noch zu testen.')).encode('utf-8'))]
             for path, blob in files:
                 with path.open('xb') as f:
                     created.append(path)

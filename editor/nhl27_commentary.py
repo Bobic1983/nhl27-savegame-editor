@@ -3,7 +3,8 @@
 nhl27_commentary_names.csv (23.12.2026, exported by klod): nhl_game.db, table playernames (BGwe), surnameid;name,
 16,309 names, highest id 16353. 0 = no name. 44 ids in between have no name and are not offered. "Roy" and "Simon"
 exist twice, so the id counts, never the text. Backed: id and shown name (game-confirmed 6892 MacKinnon, 9372
-Reichert). NOT checked: whether the commentator has a recording for every name.
+Reichert). Column "recorded" (27.12.2026, tools/extract_commentary_recorded.py): only 1,893 names are recorded at all
+four levels of the play-by-play voice (2), 211 more in single banks (1). Read from the game files, not checked by ear.
 """
 import csv
 import time
@@ -12,6 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 NAMES_FILE = Path(__file__).resolve().parent/'nhl27_commentary_names.csv'
+MARKS = {'2': ' ♪', '1': ' (♪)'}      # shown after the name in the dropdown
 _PLAIN = str.maketrans({'ø': 'o', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'æ': 'ae', 'œ': 'oe', 'þ': 'th', 'ı': 'i'})
 
 
@@ -31,6 +33,17 @@ def commentary_name_list(path=NAMES_FILE):
         return {}
     return dict(sorted(((n, name) for n, name in names.items() if 0 < n < 1 << 14 and name),
                        key=lambda item: (sort_name(item[1]), item[0])))
+
+
+@lru_cache(maxsize=1)
+def recorded_marks(path=NAMES_FILE):
+    """{id: mark} of the names with a recording; empty when the file or its column is missing."""
+    try:
+        with open(path, encoding='utf-8-sig', newline='') as handle:
+            return {int(row['id']): MARKS[row['recorded']] for row in csv.DictReader(handle, delimiter=';')
+                    if row.get('recorded') in MARKS}
+    except (OSError, KeyError, ValueError, TypeError):
+        return {}
 
 
 class TypeAhead:

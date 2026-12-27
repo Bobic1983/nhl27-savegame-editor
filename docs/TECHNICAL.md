@@ -70,7 +70,9 @@ Exports keep the game's native block split (every block except the last is 64 Ki
 | `nhl27_league_ui.py` | League page: salary limit with preview |
 | `nhl27_leaguerules.py`, `nhl27_rules_ui.py` | NHL salary rules (table `leaguestates`): floor, maximum, minimum, rookie maximum, cap on/off |
 | `nhl27_growth.py` | Player growth rows in the core frame, written with attribute edits |
-| `nhl27_staff.py`, `nhl27_staff_ui.py` | Coaches and scouts (salary, skills, training focus, scout grade) |
+| `nhl27_staff.py`, `nhl27_staff_ui.py` | Coaches and scouts (salary, skills, training focus, style, scout grade) |
+| `nhl27_personnel_ui.py` | Page "Staff": all coaches, with and without a contract |
+| `nhl27_scouts.py`, `nhl27_scouts.json`, `nhl27_free_scouts_ui.py` | Free scouts: name and skills calculated the way the game does it, viewing only |
 | `nhl27_strategy.py`, `nhl27_strategy_ui.py` | Team strategies (table `leagueteamstrategies`), named tactics, controlled-team detection |
 | `nhl27_draft.py`, `nhl27_draft_ui.py` | Draft order after the lottery (table `leaguedraftpick`) |
 | `nhl27_rookies.py`, `nhl27_rookie_ui.py`, `nhl27_rookie_portraits.json` | "Make rookies believable": portraits, nations, birthplaces for generated draft prospects |
@@ -79,6 +81,7 @@ Exports keep the game's native block split (every block except the last is 64 Ki
 | `nhl27_gamedate.py` | Approximate in-game date from the newest transaction or league message (needs the metadata file) |
 | `nhl27_pending.py` | Saves staged changes to a file and applies them again (matched by ids and names, never by offset) |
 | `nhl27_schema.py` | Reads table and column names from the game's metadata file (read-only) |
+| `nhl27_update.py` | Version number of the editor, check for a newer release (the only network access) |
 | `nhl27_i18n.py`, `nhl27_lang_en.py` | Display language German/English |
 | `nhl27_theme.py` | Dark look in the style of the game's menus |
 | `nhl25_*.py`, `compare_nhl25_player.py`, `probe_nhl25_field_1ca.py` | Legacy NHL 25 code the editor grew from. Not reachable from the NHL 27 interface; kept because the main window still builds on it |
@@ -161,6 +164,8 @@ PS5 tiling; a layout that was never checked is refused instead of guessed.
 - **Locked fields:** a field is only writable once its meaning is proven. Fields that crashed the game or are ignored by it
   stay locked (team-store level; goalie games/wins/losses, which the game does not take over). Commentator names of created teams are limited to a known list.
 - **No weakening of checks:** unknown layouts, unknown INDEX metadata or missing space end the export with a message.
+- **Network:** one request to GitHub for the number of the newest release (`nhl27_update.py`), at most once a day or when the button is
+  pressed. Nothing is sent, downloaded or installed.
 - **Roster moves** only touch the documented fields; line/position bits are never set (the game assigns lines itself).
 
 ## 7. Editable data
@@ -173,13 +178,13 @@ PS5 tiling; a layout that was never checked is refused instead of guessed.
 | Portrait | portrait id and enabled flag | yes |
 | Appearance | 3D head, hair, hair colour, eyes, eyebrows, beard | head, hair, eyebrows, beard yes; eye colour not checked separately |
 | X-Factors | three slots with level | yes, also after saving and reloading |
-| Commentary name | name id from the game's list | field yes; not every name checked for being spoken |
+| Commentary name | name id from the game's list, recorded names marked | field yes; the marks come from the sound files, not from listening |
 | Injuries | heal (the game's own healing) | yes |
 | Season stats | skater and goalie season lines (goalie games, wins, losses, OTL locked); playoff lines display only | **no** |
 | Career stats | display only | – |
 | Rosters | NHL team ↔ farm team, player rights | yes (load, simulate, draft) |
 | Facilities | budget, condition, levels (not team store) | yes |
-| Staff | coach names, age, contract years, overall grade, salary, skills, training focus, portrait and 3D head, scout salary and grade | yes, except name, age, contract years and overall grade of coaches (not checked yet) |
+| Staff | coach names, age, contract years, overall grade, salary, skills, training focus, style, portrait and 3D head, scout salary and grade | yes, except contract years (not checked yet) |
 | Created teams | name, city, nickname, commentator name, logo | yes for tested names; logos in menus, on jersey and ice |
 | Strategies | all strategy pages, named tactics | yes for a created team; **not yet** for a standard NHL team |
 | Draft order | pick order of a round after the lottery | order shown in the game; full draft not yet tested |
@@ -194,12 +199,12 @@ Local checks (decoding, checksums, re-import) are not counted as game confirmati
 
 ### Automated
 
-- More than 30 `unittest` modules (276 tests) live in the maintainer's private workspace, not in this repository,
+- More than 30 `unittest` modules (300 tests) live in the maintainer's private workspace, not in this repository,
   because most of them need real save files that are not published.
 - They cover: frame layouts (8/10/11 streams), salary rules, growth table, LZ4 repacking and export space, CRC repair, roster moves, payroll,
   staff, strategies, draft, rookies, stats, pending-change files, overall calculation, filters, crests, portraits, X-Factors, appearance, the archive reader,
   startup layout, the English interface (byte-identical saves in both languages) and franchises with a standard team.
-- Last full run (2026-12-26, before release 1.2.0): 276 tests, all passed.
+- Last full run (2026-12-27, before release 1.3.0): 300 tests, all passed.
 
 ### Manual
 

@@ -18,6 +18,7 @@ from nhl27_theme import fit_text, ACCENT, BG, FONT_FAMILY, MUTED, TEXT
 
 WARNING = '#ffb067'
 GRADES = {letter: value for value, letter in staff_mod.GRADE_LETTERS.items()}      # as in the game, E … A+
+GRADED = 'knowledge.', 'eval.', 'rating.'       # fields shown as a grade
 # Region card of the game in three columns of about the same height: (heading, region indices).
 REGION_COLUMNS = ((('NHL', (0, 1, 2, 3)), ('AHL', (4, 5, 6, 7))),
                   (('CHL', (8, 9, 10)), ('USA', (11, 12, 13)), ('Russland', (21, 22))),
@@ -60,11 +61,20 @@ class ScrollBody:
         self.canvas.bind('<Configure>', lambda _event: self.fit())
         self.body.bind('<Configure>', lambda _event: self.fit())
 
+    def width(self):
+        """Width the content can count on; the same with and without the bar, so that the layout never flickers."""
+        return self.frame.winfo_width()-self.bar.winfo_reqwidth()
+
+    def watch(self):
+        """The content is built: its boxes tell when they get another size (the body keeps the height set in fit)."""
+        for box in self.body.winfo_children():
+            box.bind('<Configure>', lambda _event: self.fit(), add='+')
+
     def fit(self):
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         if width < 50:
             return
-        self.resized(width)
+        self.resized(self.width())
         natural = self.body.winfo_reqheight()
         self.canvas.itemconfigure(self.item, width=width, height=max(natural, height))
         self.canvas.configure(scrollregion=(0, 0, width, max(natural, height)))
@@ -91,6 +101,8 @@ class PersonPage:
     """List of people and the card of the selected one; the two subclasses add their fields."""
     KIND = ''
     NOTE = RESET_ONE = RESET_ALL = ''
+    PADDING = (10, 10, 10, 4)
+    COLUMNS = (('name', 'Name', 200), ('team', 'Team', 200), ('role', 'Rolle', 200))
 
     def __init__(self, app, parent):
         self.app = app
@@ -98,8 +110,21 @@ class PersonPage:
         self.loading = False        # the page fills its own inputs
         self.job = None             # after() job that takes the inputs over
         self.inputs = {}
-        self.frame = ttk.Frame(parent, padding=(10, 10, 10, 4))
-        self.actions = ttk.Frame(self.frame)
+        self.records = set()        # records with changes, for the '*' in the list
+        self.frame = ttk.Frame(parent, padding=self.PADDING)
+        self.build_page()
+
+    def build_page(self):
+        """The list above, the card of the selected person below."""
+        self.make_actions(self.frame)
+        self.make_list(self.frame).pack(fill='x')
+        self.make_head(self.frame)
+        self.make_card(self.frame)
+        self.frame.bind('<Configure>', lambda _event: self.arrange())
+        self.card.body.bind('<Configure>', lambda _event: self.arrange(), add='+')
+
+    def make_actions(self, parent):
+        self.actions = ttk.Frame(parent)
         self.actions.pack(side='bottom', fill='x', pady=(6, 0))
         self.reset_button = ttk.Button(self.actions, text=self.RESET_ONE, command=self.reset_person)
         self.reset_button.pack(side='left')
@@ -107,32 +132,40 @@ class PersonPage:
         self.reset_all_button.pack(side='left', padx=(6, 0))
         self.totals = tk.StringVar()
         ttk.Label(self.actions, textvariable=self.totals).pack(side='left', padx=12)
-        holder = ttk.Frame(self.frame)
-        holder.pack(fill='x')
-        self.people = ttk.Treeview(holder, columns=('name', 'team', 'role'), show='headings', selectmode='browse', height=4)
-        for key, title in (('name', 'Name'), ('team', 'Team'), ('role', 'Rolle')):
-            self.people.heading(key, text=title, anchor='w')
-            self.people.column(key, width=200, minwidth=90, stretch=True)
+
+    def make_list(self, parent):
+        holder = ttk.Frame(parent)
+        self.people = ttk.Treeview(holder, columns=[key for key, *_ in self.COLUMNS], show='headings', selectmode='browse', height=4)
+        for key, title, width in self.COLUMNS:
+            self.people.heading(key, text=title, anchor='w', command=lambda key=key: self.heading_clicked(key))
+            self.people.column(key, width=width, minwidth=min(width, 90), stretch=True)
         bar = ttk.Scrollbar(holder, orient='vertical', command=self.people.yview)
         bar.pack(side='right', fill='y')
         self.people.configure(yscrollcommand=bar.set)
-        self.people.pack(fill='x', expand=True)
+        self.people.pack(fill='both', expand=True)
         self.people.bind('<<TreeviewSelect>>', self.chosen)
-        self.head = ttk.Frame(self.frame)
+        return holder
+
+    def make_head(self, parent):
+        self.head = ttk.Frame(parent)
         self.head.pack(fill='x', pady=(10, 4))
         self.title, self.subtitle, self.problem = PlainVar(), tk.StringVar(), tk.StringVar()
         ttk.Label(self.head, textvariable=self.title, font=(FONT_FAMILY, 15, 'bold')).pack(side='left')
         ttk.Label(self.head, textvariable=self.subtitle, foreground=MUTED).pack(side='left', padx=(10, 0), pady=(4, 0))
         fit_text(ttk.Label(self.head, textvariable=self.problem, foreground=WARNING, wraplength=600, justify='left'), 900).pack(
             side='left', fill='x', expand=True, padx=(16, 0), pady=(4, 0))
-        self.card = ScrollBody(self.frame, self.arrange_card)
+
+    def make_card(self, parent):
+        self.card = ScrollBody(parent, self.arrange_card)
         self.card.frame.pack(fill='both', expand=True)
         self.build(self.card.body)
+        self.card.watch()
         self.card.follow_wheel(self.card.body, self.own_wheel())
-        self.frame.bind('<Configure>', lambda _event: self.arrange())
-        self.card.body.bind('<Configure>', lambda _event: self.arrange(), add='+')
 
     # ------------------------------------------------------------------ building
+    def heading_clicked(self, column):
+        """A few people in a fixed order: nothing to sort."""
+
     def build(self, body):
         raise NotImplementedError
 
@@ -166,11 +199,12 @@ class PersonPage:
         variable.trace_add('write', self.schedule)
         return self.inputs[field]
 
-    def person_fields(self, box, special):
-        """The fields coaches and scouts share; special: (field, title, choices) of the fourth line."""
-        lines = (('first', 'Vorname', None, 18), ('last', 'Nachname', None, 18), ('age', 'Alter', None, 6), (*special, 16),
-                 ('grade', 'Gesamtnote', GRADES, 5), ('years', 'Vertragsjahre', None, 6), ('salary', 'Gehalt ($)', None, 12))
-        for row, (field, title, choices, width) in enumerate(lines):
+    def person_fields(self, box, *special, skip=()):
+        """The fields coaches and scouts share; special: (field, title, choices) of the lines after the age."""
+        lines = (('first', 'Vorname', None, 18), ('last', 'Nachname', None, 18), ('age', 'Alter', None, 6),
+                 *((*line, 16) for line in special),
+                 ('grade', 'Gesamtnote', GRADES, 5), ('salary', 'Gehalt ($)', None, 12), ('years', 'Vertragsjahre', None, 6))
+        for row, (field, title, choices, width) in enumerate(line for line in lines if line[0] not in skip):
             self.add(box, row, 0, field, title, choices, width, plain=field in ('first', 'last'))
             self.inputs[field].widget.grid_configure(sticky='ew' if width > 12 else 'w')
 
@@ -208,11 +242,19 @@ class PersonPage:
         """Why the list is empty."""
         return ''
 
+    def kind_of(self, number):
+        return self.KIND
+
+    def has(self, field):
+        """Whether the save holds this value for the shown person."""
+        return self.person is not None and field in staff_mod.FIELDS_OF[self.kind_of(self.person)]
+
     def value(self, field, number=None):
-        return self.doc.staff_value(self.KIND, self.person if number is None else number, field)
+        number = self.person if number is None else number
+        return self.doc.staff_value(self.kind_of(number), number, field)
 
     def key(self, number):
-        return staff_mod.coach_key(number) if self.KIND == 'coach' else staff_mod.scout_key(number)
+        return staff_mod.staff_key(self.kind_of(number), number)
 
     def marked(self, field):
         return self.person is not None and (self.key(self.person), 'staff.'+field) in self.doc.pending
@@ -221,8 +263,16 @@ class PersonPage:
         return ' '.join(self.value(field, number) for field in ('first', 'last')).strip()
 
     def row(self, person):
-        changed = any(key[0] == self.key(person.id) for key in self.doc.pending)
-        return [self.name(person.id)+(' *' if changed else ''), self.doc.team_name(self.team_of(person)), self.role(person)]
+        mark = ' *' if self.key(person.id) in self.records else ''
+        return [self.cell(person, key)+mark if key == 'name' else self.cell(person, key) for key, *_ in self.COLUMNS]
+
+    def cell(self, person, column):
+        """Text of a person in one column of the list."""
+        return {'name': self.name(person.id), 'team': self.doc.team_name(self.team_of(person)), 'role': self.role(person)}[column]
+
+    def describe(self, person):
+        """Line next to the name."""
+        return f'{self.role(person)} · {self.doc.team_name(self.team_of(person))}'
 
     def selected(self):
         rows = self.people.selection()
@@ -237,6 +287,7 @@ class PersonPage:
         self.team, self.person = team, None
         self.people.delete(*self.people.get_children())
         people = self.shown() if self.doc is not None and team is not None else []
+        self.records = {record for record, _ in self.doc.pending} if people else set()
         for person in people:
             self.people.insert('', 'end', iid=str(person.id), values=self.row(person))
         if people:
@@ -285,9 +336,11 @@ class PersonPage:
         value = self.value(field)
         if field == 'focus':
             return staff_mod.FOCUS.get(value, '')
+        if field == 'style':
+            return staff_mod.STYLE.get(value, '')
         if field == 'region':
             return staff_mod.REGIONS[value] if 0 <= value < len(staff_mod.REGIONS) else f'? ({value})'
-        if field == 'grade' or field.startswith(('knowledge.', 'eval.')):
+        if field == 'grade' or field.startswith(GRADED):
             return grade_text(value)
         return money(value) if field == 'salary' or field.startswith('skill.') else str(value)
 
@@ -295,11 +348,12 @@ class PersonPage:
         text = self.inputs[field].variable.get().strip()
         if field in ('first', 'last'):
             return text
-        if field == 'focus':
-            return next((number for number, name in staff_mod.FOCUS.items() if name == text), None)
+        if field in staff_mod.TRAINING:
+            names = staff_mod.FOCUS if field == 'focus' else staff_mod.STYLE
+            return next((number for number, name in names.items() if name == text), None)
         if field == 'region':
             return staff_mod.REGIONS.index(text)
-        if field == 'grade' or field.startswith(('knowledge.', 'eval.')):
+        if field == 'grade' or field.startswith(GRADED):
             return GRADES[text]
         digits = text.replace('.', '').replace(' ', '')
         if not digits.isascii() or not digits.isdecimal():
@@ -312,7 +366,7 @@ class PersonPage:
         self.loading = True
         try:
             for field, item in self.inputs.items():
-                item.baseline = self.text(field) if self.person is not None else ''
+                item.baseline = self.text(field) if self.has(field) else ''
                 item.variable.set(item.baseline)
         finally:
             self.loading = False
@@ -323,12 +377,12 @@ class PersonPage:
         """Everything that only shows values: heading, '*', grades."""
         person = self.group().get(self.person) if self.person is not None else None
         self.title.set(self.name(person.id) if person else '')
-        self.subtitle.set(f'{self.role(person)} · {self.doc.team_name(self.team_of(person))}' if person else
+        self.subtitle.set(self.describe(person) if person else
                           self.missing() if self.doc is not None and self.team is not None else '')
         for field, item in self.inputs.items():
             item.mark.set('*' if self.marked(field) else '')
             if item.letter is not None:
-                item.letter.set(staff_mod.skill_grade(self.value(field)) if person else '')
+                item.letter.set(staff_mod.skill_grade(self.value(field)) if self.has(field) else '')
 
     def show_problems(self, errors):
         self.problem.set('Noch nicht übernommen: '+' '.join(dict.fromkeys(errors)) if errors else '')
@@ -362,16 +416,26 @@ class PersonPage:
             try:
                 value = self.parse(field)
                 if value != self.value(field):
-                    self.doc.stage_staff(self.KIND, self.person, {field: value})
+                    self.doc.stage_staff(self.kind_of(self.person), self.person, {field: value})
                     taken = True
                 item.baseline = item.variable.get()
             except ValueError as error:
                 errors.append(str(error).replace('Fähigkeit:', f'{item.title}:'))
         if taken:
+            self.follow()
             self.person_changed()
             self.app.status.set('Mitarbeiteränderung übernommen. Mit „Speichern …“ exportieren.')
         self.show_problems(errors)
         return errors
+
+    def follow(self):
+        """The training focus can bring the style along: show it, unless another one was just chosen there."""
+        item = self.inputs.get('style')
+        if item is not None and self.has('style') and item.variable.get() == item.baseline != self.text('style'):
+            self.loading = True
+            item.baseline = self.text('style')
+            item.variable.set(item.baseline)
+            self.loading = False
 
     def tidy(self):
         """A field was left: take it over and show the value the usual way (1000000 becomes 1.000.000)."""
@@ -380,7 +444,7 @@ class PersonPage:
         self.apply()
         self.loading = True
         for field, item in self.inputs.items():
-            if item.variable.get() == item.baseline:
+            if item.variable.get() == item.baseline and self.has(field):
                 item.baseline = self.text(field)
                 if item.variable.get() != item.baseline:
                     item.variable.set(item.baseline)
@@ -390,10 +454,13 @@ class PersonPage:
         """Take everything over before the person or the page is left; False (after a message) if a value does not fit."""
         errors = self.apply()
         if errors:
-            if self.frame.master.select() != str(self.frame):
-                self.frame.master.select(self.frame)
+            self.bring_forward()
             messagebox.showerror('Wert prüfen', '\n'.join(errors), parent=self.app.root)
         return not errors
+
+    def bring_forward(self):
+        if self.frame.master.select() != str(self.frame):
+            self.frame.master.select(self.frame)
 
     def discard(self):
         """Another save is being loaded: no person is open any more."""
@@ -402,6 +469,7 @@ class PersonPage:
 
     def person_changed(self):
         """Values of the shown person changed: list, marks, sums and the change list follow."""
+        self.records = {record for record, _ in self.doc.pending}
         self.people.item(str(self.person), values=self.row(self.group()[self.person]))
         self.show_marks()
         self.show_totals()
@@ -410,7 +478,7 @@ class PersonPage:
     def reset_people(self, numbers, message):
         self.cancel()
         for number in numbers:
-            self.doc.reset_staff(self.KIND, number)
+            self.doc.reset_staff(self.kind_of(number), number)
         self.fill()         # drops inputs that were not taken over
         self.show(self.team)
         self.app.refresh_review()
@@ -432,8 +500,11 @@ class PersonPage:
         on = not busy and self.person is not None
         for button in (self.reset_button, self.reset_all_button):
             button.configure(state='normal' if on else 'disabled')
+        self.set_inputs(on)
+
+    def set_inputs(self, on):
         for field, item in self.inputs.items():
-            state = ('readonly' if isinstance(item.widget, ttk.Combobox) else 'normal') if on and self.usable(field) else 'disabled'
+            state = ('readonly' if isinstance(item.widget, ttk.Combobox) else 'normal') if on and self.has(field) and self.usable(field) else 'disabled'
             if str(item.widget.cget('state')) != state:
                 item.widget.configure(state=state)
 
@@ -441,6 +512,7 @@ class PersonPage:
 class CoachSection(PersonPage):
     KIND = 'coach'
     RESET_ONE, RESET_ALL = 'Coach zurücksetzen', 'Alle Coaches dieses Teams zurücksetzen'
+    TRAINING = ('focus', 'Schwerpunkt', staff_mod.FOCUS.values()), ('style', 'Stil', staff_mod.STYLE.values())
     NOTE = ('Bild anklicken zum Ändern. Im Spiel noch nicht geprüft: Name, Alter, Vertragsjahre und Gesamtnote. '
             'Ältere Spielberichte behalten den alten Namen.')
 
@@ -448,19 +520,27 @@ class CoachSection(PersonPage):
         self.placed = None
         self.panel = CoachPanel(self, body)
         self.info, self.skills = self.box(body, 'Info'), self.box(body, 'Fähigkeiten (EP)')
-        self.person_fields(self.info, ('focus', 'Schwerpunkt', staff_mod.FOCUS.values()))
-        for row, skill in enumerate(staff_mod.SKILLS):
-            item = self.add(self.skills, row, 0, 'skill.'+skill, staff_mod.SKILL_LABELS[skill], width=8)
-            item.letter = tk.StringVar()
-            ttk.Label(self.skills, textvariable=item.letter, width=3).grid(row=row, column=3, sticky='w')
+        self.build_fields()
         self.note_label = fit_text(ttk.Label(body, text=self.NOTE, foreground=MUTED, justify='left', wraplength=700), 1200)
+
+    def build_fields(self):
+        self.person_fields(self.info, *self.TRAINING, skip=('grade',))
+        self.add(self.skills, 0, 0, 'grade', 'Gesamtnote', GRADES, 5)       # belongs to the skills (user, 27.12.2026)
+        self.skill_points(self.skills, 1)
+
+    def skill_points(self, box, first):
+        """The six skills of a coach under contract: points as in the game, next to them the grade."""
+        for row, skill in enumerate(staff_mod.SKILLS, first):
+            item = self.add(box, row, 0, 'skill.'+skill, staff_mod.SKILL_LABELS[skill], width=8)
+            item.letter = tk.StringVar()
+            ttk.Label(box, textvariable=item.letter, width=3).grid(row=row, column=3, sticky='w')
 
     def arrange_card(self, width):
         self.place_card(width)
 
     def place_card(self, width=None):
         """Pictures, info and skills side by side; while a picture is chosen, the choice takes the place of the fields."""
-        width = width or self.card.canvas.winfo_width()
+        width = width or self.card.width()
         fields = self.info.winfo_reqwidth()+self.skills.winfo_reqwidth()+20
         frame = lambda size: self.panel.width(size)+26          # border and padding of the box
         row = int(ttk.Style().lookup('Treeview', 'rowheight') or 24)

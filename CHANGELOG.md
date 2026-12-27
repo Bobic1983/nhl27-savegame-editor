@@ -7,6 +7,30 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+## [1.3.0] – 2026-12-27
+
+### Added
+- **Page "Staff": all coaches of the league**, with and without a contract, with search, filters and sorting. Coaches without a
+  contract can be edited before you hire them in the game. Their edited values, the hiring and the 3D head behind the bench are
+  confirmed in the game.
+- **Free scouts:** the same page also lists the scouts you can hire, with all 14 scouting skills as sortable columns. For viewing
+  only. Names and values are confirmed in the game.
+- **Style of coaches** (balanced, offensive, defensive, physical, teacher): shown, filtered and editable, separate from the
+  training focus. Confirmed in the game. The focus "veterans" only exists with the style "teacher", so the editor changes both.
+- **♪ behind commentary names:** the list has 16,309 names, but only about 2,000 are recorded. ♪ = recorded for all four voice
+  levels of the commentator, (♪) = only for some of them. Read from the sound files of the game, not checked by listening to every name.
+- **Check for updates:** the button with the version number at the top looks for a newer release and opens its page. At the start the
+  editor does this by itself, at most once a day; untick "at start" to switch it off. It only asks GitHub for the number of the
+  newest version, sends nothing about you or your saves, and never downloads or installs anything.
+
+### Changed
+- `LESEN.txt` in the output folder is written in the language of the editor.
+- The question before a save file has to grow says what was tested in the game.
+- New order of the tabs on the page "League".
+
+### Fixed
+- Training focus: some coaches were shown with "?". The table is complete now.
+
 ## [1.2.0] – 2026-12-26
 
 ### Added
@@ -153,7 +177,9 @@ First public version (German interface).
 - Safe export: new output folder, copy of the original pair, independent re-decoding and checksum checks,
   `verification.json` report.
 
-[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.6...HEAD
+[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.6...v1.2.0
 [1.1.6]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.3...v1.1.4

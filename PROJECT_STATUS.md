@@ -4,7 +4,7 @@ See also: [README](README.md) · [Changelog](CHANGELOG.md) · [Technical documen
 
 ## Last Updated
 
-2026-12-26
+2026-12-27
 
 ## Project Overview
 
@@ -15,12 +15,12 @@ of the save into a new folder. Independent fan project, not affiliated with EA S
 ## Development Status
 
 **Published / in development.** Public since 2026-12-08. The code in this repository is the same as the code
-in the maintainer's working copy (checked 2026-12-26). Features are added on request of the maintainer and
+in the maintainer's working copy (checked 2026-12-27). Features are added on request of the maintainer and
 released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.2.0** (2026-12-26), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.2.0) with
+**1.3.0** (2026-12-27), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.3.0) with
 Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled, Pillow's license text included).
 
 ## Technical Architecture
@@ -64,10 +64,10 @@ docs/TECHNICAL.md        technical documentation
 ## Implemented Features
 
 Players (bio, body data, ratings, X-Factors, potential, contract, portrait, 3D head and looks, commentary name, injuries, season stats, career display),
-roster moves NHL ↔ farm team, facilities and budget, coaches (with portrait and 3D head) and scouts, team strategies with named tactics,
+roster moves NHL ↔ farm team, facilities and budget, coaches (with style, portrait and 3D head) and scouts, page with all coaches and free scouts, team strategies with named tactics,
 created-team identity (name, city, nickname, commentator name, logo), pictures from the game folder, list of all changes with undo, salary limit (league or one team) with
 payroll totals, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix, injury list, draft order after the lottery, saving/reapplying pending changes,
-English/German interface. Which of these are confirmed in the game: [docs/TECHNICAL.md §7](docs/TECHNICAL.md#7-editable-data).
+English/German interface, check for a newer release. Which of these are confirmed in the game: [docs/TECHNICAL.md §7](docs/TECHNICAL.md#7-editable-data).
 
 ## Module Status
 
@@ -80,13 +80,15 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 | Salary rules (`nhl27_leaguerules`, `nhl27_rules_ui`) | game-confirmed; cap amount not editable |
 | Growth table (`nhl27_growth`) | written with attribute edits; not game-confirmed |
 | Facilities (`nhl27_arena`) | game-confirmed; team-store level locked |
-| Staff (`nhl27_staff*`, `nhl27_coach_ui`) | game-confirmed, including training focus, portrait and 3D head of coaches; their name, age, contract years and overall grade are not checked yet |
+| Staff (`nhl27_staff*`, `nhl27_coach_ui`, `nhl27_personnel_ui`) | game-confirmed, including training focus, style, portrait and 3D head; coaches without a contract: all values on their card and hiring them; contract years not checked yet |
+| Free scouts (`nhl27_scouts`, `nhl27_free_scouts_ui`) | names and values game-confirmed, viewing only |
 | X-Factors (`nhl27_xfactor*`) | game-confirmed (shown, kept over saving and reloading) |
 | Appearance (`nhl27_head*`) | head, hair, eyebrows and beard game-confirmed; eye colour written the same way, not checked separately |
 | Logos of created teams (`nhl27_logos`) | game-confirmed: fixed colours and team colours, in menus, on jersey and ice |
 | Pictures from the game (`nhl27_gamefiles`, `nhl27_archives`) | all 22,064 pictures of game version 01.003.001 read; other versions not tested |
 | Changes page (`nhl27_changes*`, `nhl27_cells`) | locally tested |
-| Commentary names (`nhl27_commentary`) | field game-confirmed; not every name checked for being spoken |
+| Commentary names (`nhl27_commentary`) | field game-confirmed; recorded names marked from the game's sound files, not checked by listening |
+| Update check (`nhl27_update`) | reads the version number of the newest release, nothing else; can be switched off |
 | Game date (`nhl27_gamedate`) | newest event date of the save, a few days early; needs the game database |
 | Strategies (`nhl27_strategy*`) | game-confirmed for a created team; standard team pending |
 | Draft order (`nhl27_draft*`) | display in game confirmed; full draft pending |
@@ -98,6 +100,7 @@ English/German interface. Which of these are confirmed in the game: [docs/TECHNI
 
 ## Recent Changes
 
+- 1.3.0 – page with all coaches and free scouts, style of coaches, recorded commentary names marked, check for updates.
 - 1.2.0 – pictures from the own game, X-Factors, appearance, coach portraits and heads, logos of created teams, inputs count at once.
 - 1.1.6 – commentary names, training focus of coaches, stats after finished playoffs, rookie origins for the whole class.
 - 1.1.4 – edited attributes keep their values over the season changeover (skaters and goalies), goalie Poise fixed, −/+ buttons.
@@ -154,7 +157,7 @@ None beyond the open tasks above. New features are decided by the maintainer.
 
 - Release ZIP built from the maintainer's workspace (repository content + trimmed Python runtime + Pillow and its
   license). The SHA-256 of each ZIP is listed in its release notes; each ZIP is checked for game files before upload.
-- Automated tests (private, need real saves): last full run 2026-12-26, 276 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
+- Automated tests (private, need real saves): last full run 2026-12-27, 300 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
 - No CI in this repository.
 
 ## Development Decisions
@@ -170,6 +173,8 @@ None beyond the open tasks above. New features are decided by the maintainer.
 - Overall ratings are calculated from fitted formulas; the game lines up players by attributes.
 - English interface is display-only, so both languages write identical saves.
 - No game files (portraits, crests, database, archives) are published or linked.
+- The editor reports updates but does not install them: Faceoff installs the editor itself, and two programs must not replace the same files.
+- Going online is limited to the version number of the newest release.
 
 ## Next Steps
 
