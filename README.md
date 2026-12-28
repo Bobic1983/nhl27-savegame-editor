@@ -3,7 +3,7 @@
 A Windows editor for **NHL 27 Franchise Mode** saves. Change players, rosters, contracts, coaches,
 created teams and a few league-wide settings, then load the edited franchise in the game.
 
-**Current version:** [1.3.0](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
+**Current version:** [1.3.1](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
 [Technical documentation](docs/TECHNICAL.md)
 
 > [!WARNING]

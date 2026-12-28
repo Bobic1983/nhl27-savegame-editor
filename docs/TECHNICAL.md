@@ -19,7 +19,7 @@ A Franchise Mode slot (for example `BeAGM1`) holds two files that always belong 
 
 | File | Role |
 |---|---|
-| `INDEX` | Table of logical records. Each record has a name, a logical size and a list of physical spans (`offset`, `end`, plus 16 bytes of metadata per span) inside `DATA`. |
+| `INDEX` | Table of logical records. Each record has a name, a logical size and a list of physical spans (`offset`, `end`, plus two addresses of the running game: next and previous span of the same record, zero for a record in one span) inside `DATA`. |
 | `DATA` | Container. The franchise record is a small header, an **outer LZ4 frame** (from byte 17) and a 4-byte trailer. |
 
 Inside the decoded outer frame are further LZ4 frames, the **inner streams**. The editor supports the two
@@ -110,10 +110,10 @@ disk, the export stops.
 3. Re-encode each changed inner stream in place (same size, or balanced size).
 4. Re-encode the outer frame. If it no longer fits:
    1. repack unchanged outer blocks more tightly within the verified free space of the slot,
-   2. try an exact same-size encoding,
-   3. only then **grow `DATA`**: insert space after the franchise record and shift every later span in `INDEX`.
-      This step asks the user first. It is refused if any INDEX span carries non-zero 16-byte metadata
-      (meaning unknown). A test-only override exists (`NHL27_TEST_INDEX_EXTRAS=1`); it is not for normal use.
+   2. **grow `DATA`**: insert space after the franchise record and shift every later span in `INDEX`.
+      This step asks the user first. The two addresses of each span are kept as they are; the game ignores old values.
+   3. If the addresses do not follow the known pattern (`index_allows_growth`), growth is refused. Then only an exact
+      same-size encoding is tried, which can take minutes.
 5. Build the new `INDEX` (logical size and span ends only).
 
 ### Verification before anything is written
@@ -199,12 +199,12 @@ Local checks (decoding, checksums, re-import) are not counted as game confirmati
 
 ### Automated
 
-- More than 30 `unittest` modules (300 tests) live in the maintainer's private workspace, not in this repository,
+- More than 30 `unittest` modules (302 tests) live in the maintainer's private workspace, not in this repository,
   because most of them need real save files that are not published.
 - They cover: frame layouts (8/10/11 streams), salary rules, growth table, LZ4 repacking and export space, CRC repair, roster moves, payroll,
   staff, strategies, draft, rookies, stats, pending-change files, overall calculation, filters, crests, portraits, X-Factors, appearance, the archive reader,
   startup layout, the English interface (byte-identical saves in both languages) and franchises with a standard team.
-- Last full run (2026-12-27, before release 1.3.0): 300 tests, all passed.
+- Last full run (2026-12-28, before release 1.3.1): 302 tests, all passed.
 
 ### Manual
 

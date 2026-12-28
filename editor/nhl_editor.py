@@ -718,9 +718,9 @@ class EditorApp(ExistingEditor):
                 values = self.document.values(p.offset)
                 self.players.insert('', 'end', iid=str(p.offset), values=self.player_row(p.offset,values,edited))
         self.counter.set(f'{len(self.players.get_children())} / {len(self.document.players)} Spieler')
-        if not self.players.get_children() and any(self.player_filters.variables[key].get()!='Alle' for key in ('team','pro_team')):
-            self.status.set('Team im Katalog vorhanden; keine passende gespeicherte Spielerzuordnung für diese Filter gefunden.')
-        elif self.status.get().startswith('Team im Katalog vorhanden;'):
+        if not self.players.get_children() and any(variable.get()!='Alle' for variable in self.player_filters.variables.values()):
+            self.status.set('Keine Spieler für diese Filter gefunden.')
+        elif self.status.get().startswith('Keine Spieler für diese Filter'):
             self.status.set('Spielerliste aktualisiert.')
         self.apply_sort()
         if self.current is not None and self.players.exists(str(self.current)):

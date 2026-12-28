@@ -414,12 +414,11 @@ def apply(doc, plan, with_conflicts=False):
 def free_space(doc):
     """(bytes the stored save may grow inside the existing DATA, True when enlarging DATA is locked).
 
-    Same limit and INDEX extra byte rule as NHL27Document.build; the test mode switch is not considered."""
+    Same limit and INDEX rule as NHL27Document.build."""
+    from nhl27_profile import index_allows_growth       # that module imports this one's neighbours, so not at the top
     end = doc.main_record['spans'][-1][1]
     limit = min((a for r in doc.records for a, b in r['spans'] if a >= end), default=len(doc.data))
-    locked = any(any(doc.index[r['index_offset']+48+i*32+16:r['index_offset']+48+(i+1)*32])
-                 for r in doc.records for i in range(len(r['spans'])))
-    return limit-end, locked
+    return limit-end, not index_allows_growth(doc.records, doc.index)
 
 
 def summary(plan):

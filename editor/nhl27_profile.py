@@ -3,7 +3,6 @@ from dataclasses import dataclass, replace
 from collections import Counter
 import hashlib
 import json
-import os
 import re
 import struct
 from pathlib import Path
@@ -144,6 +143,25 @@ def index_records(data, index):
             raise ValueError('Überlappende INDEX-Abschnitte.')
         end = b
     return records
+
+
+def index_allows_growth(records, index):
+    """Whether sections may be moved and enlarged: the 16 extra bytes of each INDEX section are understood.
+
+    They are two addresses of the running game, the next and the previous part of the same record: all zero for a
+    record in one part, otherwise the first part has only a next and the last one only a previous (28.12.2026, 56 saves
+    without exception). The game ignores the old values when it loads. Growth with them kept as they are is
+    game-confirmed (probe Z2, 28.12.2026: loaded, simulated 12.12. to 01.03., saved by the game). Anything else stays locked.
+    """
+    for record in records:
+        count = len(record['spans'])
+        links = [struct.unpack_from('<QQ', index, record['index_offset']+48+i*32+16) for i in range(count)]
+        if any(value % 16 for pair in links for value in pair):
+            return False
+        if any(map(any, links)) and any((bool(after), bool(before)) != (i < count-1, i > 0)
+                                        for i, (after, before) in enumerate(links)):
+            return False
+    return True
 
 
 def unpack(data, index):
@@ -979,7 +997,7 @@ class NHL27Document:
             if key=='secondary_position':choices={255:'Keine',**choices}
             return replace(field,choices=choices)
         if key=='draft_team':
-            choices={255:'Keine Angabe',**{k:v['name'] for k,v in sorted(TEAMS.items()) if k<32}}
+            choices={255:'Keine Angabe',**{k:self.team_name(k) for k in sorted(TEAMS) if k<32}}      # names of the save, the catalogue has old ones
             choices.update({k:self.team_name(k) for k in sorted(self.franchise_teams) if k<255})
             return replace(field,choices=choices)
         if key=='commentary_name':
@@ -1166,36 +1184,29 @@ class NHL27Document:
             growth=len(changed)-len(self.logical)
             outer_method='recompressed_with_verified_free_space'
         if not start < end+growth <= limit:
-            progress('Zusätzlicher Platz reicht nicht: größengetreue Kodierung wird versucht …')
-            compact_changed=changed
-            outer_method = 'same_size'
-            try:
-                changed = patch_frame_decoded_same_size(self.logical, 17, payload)
-            except Lz4Error:
-                try:changed = patch_frame_balanced_size(self.logical, 17, payload)
+            can_grow=index_allows_growth(self.records,self.index)
+            if not can_grow or growth<=0:
+                # Last resort without growth. It can search for minutes, so not when DATA may simply grow (28.12.2026).
+                progress('Zusätzlicher Platz reicht nicht: größengetreue Kodierung wird versucht …')
+                outer_method = 'same_size'
+                try:
+                    changed = patch_frame_decoded_same_size(self.logical, 17, payload)
                 except Lz4Error:
-                    # INDEX already defines physical offsets and logical sizes.
-                    # Insert space after the final main span; shift every later
-                    # span by the same delta while preserving its bytes exactly.
-                    changed=compact_changed
-                    rebase_growth=len(changed)-len(self.logical)
-                    if rebase_growth<=0:
-                        raise ValueError('Keine unterstützte Platzaufteilung für diesen Export.')
-                    # Die 16 Zusatzbytes je Abschnitt werden beim Verschieben nie geschrieben (nur a,b).
-                    # Standard: Sperre, solange ihre Bedeutung nicht belegt ist. Testmodus nur per
-                    # Umgebungsvariable (Probe Z2, 09.11.2026): Zusatzbytes bleiben unverändert erhalten.
-                    extras_test=os.environ.get('NHL27_TEST_INDEX_EXTRAS')=='1'
-                    for record in self.records:
-                        for i in range(len(record['spans'])):
-                            if any(self.index[record['index_offset']+48+i*32+16:record['index_offset']+48+(i+1)*32]):
-                                if not extras_test:
-                                    raise ValueError('Unbekannte INDEX-Abschnittsmetadaten; Dateierweiterung abgebrochen.')
-                                self.index_extras_preserved=True
-                    if confirm_expand is not None and not confirm_expand(rebase_growth):
-                        raise ExportCancelled('Speichern abgebrochen: Die Änderungen hätten eine Dateivergrößerung erfordert. '
-                                              'Es wurde nichts geschrieben.')
-                    progress(f'Ausgabekopie wird um {rebase_growth} Byte erweitert; INDEX-Positionen werden angepasst …')
-                    outer_method='expanded_data_with_rebased_index'
+                    try:changed = patch_frame_balanced_size(self.logical, 17, payload)
+                    except Lz4Error:
+                        raise ValueError('Keine unterstützte Platzaufteilung für diesen Export.' if growth<=0 else
+                                         'Unbekannte INDEX-Abschnittsmetadaten; Dateierweiterung abgebrochen.') from None
+            else:
+                # INDEX already defines physical offsets and logical sizes.
+                # Insert space after the final main span; shift every later
+                # span by the same delta while preserving its bytes exactly.
+                # The 16 extra bytes of each section are never written.
+                rebase_growth=growth
+                if confirm_expand is not None and not confirm_expand(rebase_growth):
+                    raise ExportCancelled('Speichern abgebrochen: Die Änderungen hätten eine Dateivergrößerung erfordert. '
+                                          'Es wurde nichts geschrieben.')
+                progress(f'Ausgabekopie wird um {rebase_growth} Byte erweitert; INDEX-Positionen werden angepasst …')
+                outer_method='expanded_data_with_rebased_index'
             growth = len(changed)-len(self.logical)
         if changed[8:17] != self.logical[8:17] or changed[-4:] != self.logical[-4:]:
             raise ValueError('Logischer Header oder Trailer unbeabsichtigt verändert.')
@@ -1294,7 +1305,6 @@ class NHL27Document:
                   'frame_roles': self.frame_roles,
                   'outer_compressed_growth': growth, 'data_size_unchanged': len(result)==len(self.data),
                   'physical_data_growth':rebase_growth, 'index_positions_rebased':bool(rebase_growth),
-                  'test_mode_index_extras_preserved': bool(getattr(self,'index_extras_preserved',False)),
                   'other_records_unchanged': True, 'independent_decode_verified': True,
                   'in_game_test': 'pending', 'uploaded': False}
         return bytes(result), bytes(new_index), report

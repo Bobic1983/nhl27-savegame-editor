@@ -1,7 +1,7 @@
 """Combined player-list filters; values follow staged edits."""
 import tkinter as tk
 from tkinter import ttk
-from nhl27_teams import TEAMS,team_filter_label,team_filter_sort_key
+from nhl27_teams import team_filter_sort_key
 
 FILTERS=(('nation','Nationalität'),('team','Aktuelle Mannschaft'),('pro_team','Pro-Team'),
          ('position','Position'),('player_type','Spielertyp'),('draft_year','Draftjahr'))
@@ -75,11 +75,9 @@ class PlayerFilters:
 
     def update_options(self,rows):
         for key,_ in FILTERS:
+            # Only what players of this save have: the game's catalogue adds All-Star teams without players
+            # and old names of teams that are listed already (Utah Hockey Club, St.Louis Blues).
             options={row[key] for row in rows}
-            if key in ('team','pro_team'):
-                doc=self.app.document
-                options.update(team_filter_label(team,entry['name']) for team,entry in TEAMS.items())
-                options.update(doc.team_filter_label(team) for team in doc.team_records.keys() | doc.franchise_teams.keys())
             selected=self.variables[key].get()
             if selected!='Alle':options.add(selected)
             if key=='draft_year':

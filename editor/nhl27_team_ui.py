@@ -206,7 +206,7 @@ class TeamPage:
         try:
             self.teams.delete(*self.teams.get_children())
             active={team for p in doc.players.values() for team in doc.team_ids(p.offset) if team>=0}
-            records=[r for r in doc.team_records.values() if r.id in active or r.custom or r.league in (0,1)]
+            records=[r for r in doc.team_records.values() if r.id in active or r.custom]      # leaves out the All-Star teams, they have no players
             for r in sorted(records,key=lambda r:team_filter_sort_key(doc.team_filter_label(r.id))):
                 name=doc.team_name(r.id);league=LEAGUES.get(r.league,'Weitere')
                 if all(word in f'{league} {name}'.casefold() for word in query):
@@ -402,7 +402,7 @@ class TeamPage:
             tree.delete(*tree.get_children())
             for offset in sorted(groups[key],key=lambda o:doc.player(o).full_name.casefold()):
                 p=doc.player(offset);v=doc.values(offset);current,owner=doc.team_ids(offset)
-                draft=(doc.team_name(v['draft_team']) if v['draft_team'] in doc.franchise_teams
+                draft=(doc.team_name(v['draft_team']) if v['draft_team']<32 or v['draft_team'] in doc.franchise_teams
                        else TEAMS.get(v['draft_team'],{}).get('name','Keine Angabe'))
                 tree.insert('','end',iid=str(offset),values=(p.full_name,POSITIONS.get(v['position'],'?'),v['active_overall'],
                             doc.team_name(current),doc.team_name(owner),v['term'],f"{v['salary']:,}".replace(',','.'),draft))

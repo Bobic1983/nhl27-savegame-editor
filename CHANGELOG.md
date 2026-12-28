@@ -7,6 +7,17 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+## [1.3.1] – 2026-12-28
+
+### Fixed
+- **"Unknown INDEX section metadata; file growth cancelled."** The game sometimes stores a save in two parts. For these saves the editor
+  refused to make the file bigger, so only a few changes fitted. The 16 extra bytes that caused this are now understood (addresses of
+  the running game: next and previous part), and such saves may grow like all others. Confirmed in the game with one save: loaded,
+  simulated for almost three months with trades on deadline day, saved. Anything the editor does not recognise is still refused.
+- In these cases saving no longer searches for minutes for an encoding of exactly the same size before the file may grow.
+- Team lists and filters: every team is listed once, with the name from your save. Empty All-Star teams and old names
+  (Utah Hockey Club, a second St. Louis) are gone.
+
 ## [1.3.0] – 2026-12-27
 
 ### Added
@@ -177,7 +188,8 @@ First public version (German interface).
 - Safe export: new output folder, copy of the original pair, independent re-decoding and checksum checks,
   `verification.json` report.
 
-[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.6...v1.2.0
 [1.1.6]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.5...v1.1.6

@@ -11,7 +11,7 @@ Read first: [PROJECT_STATUS.md](PROJECT_STATUS.md) (state, open tasks, decisions
    metadata is unknown, stop cleanly and write nothing.
 4. **Do not unlock fields on your own.** A field becomes writable only when its mapping is proven and the
    maintainer agrees. Current locks: team-store level (`LOCKED_LEVELS`), goalie games/wins/losses/OTL, commentator
-   list for created teams, DATA growth with occupied INDEX span metadata.
+   list for created teams, DATA growth with INDEX span metadata in an unknown pattern (`index_allows_growth`).
 5. **No absolute offsets** for tables or frames; they move between saves. Locate by structure and ids.
 6. **Update DB08 CRCs** (header and data) for every changed table; the export verifies all of them.
 7. **Roster moves:** never set line/position bits.

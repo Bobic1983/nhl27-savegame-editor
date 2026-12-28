@@ -15,12 +15,12 @@ of the save into a new folder. Independent fan project, not affiliated with EA S
 ## Development Status
 
 **Published / in development.** Public since 2026-12-08. The code in this repository is the same as the code
-in the maintainer's working copy (checked 2026-12-27). Features are added on request of the maintainer and
+in the maintainer's working copy (checked 2026-12-28). Features are added on request of the maintainer and
 released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.3.0** (2026-12-27), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.3.0) with
+**1.3.1** (2026-12-28), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.3.1) with
 Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled, Pillow's license text included).
 
 ## Technical Architecture
@@ -100,6 +100,7 @@ English/German interface, check for a newer release. Which of these are confirme
 
 ## Recent Changes
 
+- 1.3.1 – saves stored in two parts may grow, no more minutes of searching before that, clean team lists.
 - 1.3.0 – page with all coaches and free scouts, style of coaches, recorded commentary names marked, check for updates.
 - 1.2.0 – pictures from the own game, X-Factors, appearance, coach portraits and heads, logos of created teams, inputs count at once.
 - 1.1.6 – commentary names, training focus of coaches, stats after finished playoffs, rookie origins for the whole class.
@@ -122,7 +123,7 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 - English interface: German number format, some buttons cut off.
 - A nationality code without a known name is shown as its number (seen: code 80).
 - Ages use the PC date when the optional game database is missing; with it, the newest event date in the save.
-- Export can stop when a save has no free space and its INDEX carries span metadata of unknown meaning.
+- Export can stop when a save has no free space and its INDEX carries span metadata in an unknown pattern (none seen so far).
 - The game must be restarted between loading different saves, otherwise it carries over data from the previous one.
 - Release ZIPs up to 1.1.2 do not include Pillow's license text (included from 1.1.3, see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)).
 
@@ -136,8 +137,6 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 
 ## Paused Tasks
 
-- **DATA growth with occupied INDEX span metadata:** a test switch exists; the lock stays until tests on PC and
-  console are complete.
 - **Percentage salary reduction:** removed after game crashes; only the maximum-salary mode remains.
 - **Team-store level:** locked; a test of a complete row change as the game does it is pending.
 - **Investment value** of facilities: not mapped in the save.
@@ -157,7 +156,7 @@ None beyond the open tasks above. New features are decided by the maintainer.
 
 - Release ZIP built from the maintainer's workspace (repository content + trimmed Python runtime + Pillow and its
   license). The SHA-256 of each ZIP is listed in its release notes; each ZIP is checked for game files before upload.
-- Automated tests (private, need real saves): last full run 2026-12-27, 300 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
+- Automated tests (private, need real saves): last full run 2026-12-28, 302 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
 - No CI in this repository.
 
 ## Development Decisions
