@@ -19,7 +19,7 @@ import nhl27_gamefiles as gamefiles
 import nhl27_heads as heads
 import nhl27_logos as logos
 import nhl27_placeholder as placeholder
-import nhl27_rookies as rookies
+import nhl27_portraits as portraits
 from nhl27_fields import FIELD_MAP
 from nhl27_theme import (fit_text, ACCENT, ACCENT_DARK, BG, DISABLED_FG, FIELD, FONT_FAMILY, LINE, LINE_STRONG, MUTED, RAISED,
                          SURFACE, TEXT)
@@ -33,7 +33,8 @@ PICTURES = {'portrait_id': 'portrait', 'crest': 'team', 'logo': 'logo', 'head_id
             'brow_id': 'brow', 'beard_type': 'beard', 'beard_color': 'beard_color', 'beard_start': 'beard_length',
             'beard_max': 'beard_length', 'coach': 'coach'}         # field of the save -> kind of picture
 MEN, WOMEN, REAL = 'Männer', 'Frauen', 'Echte Spieler'
-EVERY, FREE, OWN = 'Alle', 'Unbenutzt', 'Eigene Gesichter'     # portraits; the last ones are in the mod of the user
+EVERY, FREE, OWN = 'Alle', 'Unbenutzt', 'Eigene Gesichter'     # portraits; the last ones are added to the game
+ADDED = range(portraits.NUMBERS.start, portraits.OWN_NUMBERS.stop)
 SKINS = {'Alle': (0, 99), 'Hell': (1, 2), 'Mittel': (3, 5), 'Dunkel': (6, 99)}
 WARNING = '#ffb067'
 
@@ -255,6 +256,7 @@ class HeadTab:
         self.skin = tk.StringVar(value='Alle')
         self.search = tk.StringVar()
         self.group_box = ttk.Combobox(self.filters, textvariable=self.group, values=(MEN, WOMEN, REAL), state='readonly', width=16)
+        self.own_button = ttk.Button(self.filters, text='Eigenes Bild …', command=self.own_picture)
         self.group_box.pack(side='left')
         self.skin_label = ttk.Label(self.filters, text='Haut', style='Filter.TLabel')
         self.skin_label.pack(side='left', padx=(8, 4))
@@ -299,6 +301,7 @@ class HeadTab:
         on = not busy and self.offset is not None
         for widget, state in ((self.group_box, 'readonly'), (self.skin_box, 'readonly'), (self.search_entry, 'normal')):
             widget.configure(state=state if on else 'disabled')
+        self.own_button.configure(state='normal' if on else 'disabled')
         self.app.folder_button.configure(state='disabled' if self.child else 'normal')
         if self.gallery.enabled != on:
             self.gallery.enabled = on
@@ -417,10 +420,18 @@ class HeadTab:
         if self.portrait_group.get() == FREE:
             numbers = numbers-used-{0}
         elif self.portrait_group.get() == OWN:
-            numbers = numbers & {number for number, _ in rookies.load_ai_pool()}
+            numbers = self.added_portraits()
         words = self.search.get().casefold().split()
         found = [(number, names.get(number) or str(number)) for number in sorted(numbers)]
         return [(number, text) for number, text in found if all(word in f'{text} {number}'.casefold() for word in words)]
+
+    def added_portraits(self):
+        """Portraits that are not from the game itself: of a mod, of the portrait pack, or pictures of the user."""
+        return {number for number in self.app.images.numbers('portrait') if number in ADDED}
+
+    def own_picture(self):
+        if not self.busy and self.offset is not None:
+            self.app.league_page.portrait_page.add_for(self.offset)
 
     def items(self, now):
         if self.key == 'portrait_id':
@@ -455,8 +466,12 @@ class HeadTab:
             return
         if not self.filters.winfo_manager():
             self.filters.pack(side='right')
-        groups = (EVERY, FREE, *((OWN,) if rookies.load_ai_pool() else ())) if portraits else (MEN, WOMEN, REAL)
+        groups = (EVERY, FREE, *((OWN,) if self.added_portraits() else ())) if portraits else (MEN, WOMEN, REAL)
         self.group_box.configure(textvariable=self.portrait_group if portraits else self.group, values=groups)
+        if not portraits:
+            self.own_button.pack_forget()
+        elif not self.own_button.winfo_manager():
+            self.own_button.pack(side='left', padx=(0, 8), before=self.group_box)
         for widget, space in ((self.skin_label, (8, 4)), (self.skin_box, 0)):
             if portraits:
                 widget.pack_forget()

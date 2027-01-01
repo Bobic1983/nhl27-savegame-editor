@@ -14,7 +14,7 @@ import urllib.request
 import webbrowser
 from tkinter import ttk
 
-VERSION = '1.4.0'
+VERSION = '1.5.0'
 REPOSITORY = 'Bobic1983/nhl27-savegame-editor'
 API = f'https://api.github.com/repos/{REPOSITORY}/releases/latest'
 PAGE = f'https://github.com/{REPOSITORY}/releases/latest'

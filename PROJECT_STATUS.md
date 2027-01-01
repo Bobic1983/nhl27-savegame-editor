@@ -20,7 +20,7 @@ released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.4.0** (2027-01-01), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.4.0) with
+**1.5.0** (2027-01-01), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.5.0) with
 Windows ZIP (Python 3.12.10, Pillow 13.0.0 and zstandard 0.26.0 bundled, with their license texts).
 
 ## Technical Architecture
@@ -87,6 +87,7 @@ English/German interface, check for a newer release. Which of these are confirme
 | Appearance (`nhl27_head*`) | head, hair, eyebrows and beard game-confirmed; eye colour written the same way, not checked separately |
 | Logos of created teams (`nhl27_logos`) | game-confirmed: fixed colours and team colours, in menus, on jersey and ice |
 | Pictures from the game (`nhl27_gamefiles`, `nhl27_archives`) | all 22,064 pictures of game version 01.003.001 read; other versions not tested |
+| Added portraits (`nhl27_portraits*`, `nhl27_bc3`) | portrait pack and own pictures game-confirmed in an unpacked game folder with Faceoff v0.70.2; packed game folders only tested locally |
 | Changes page (`nhl27_changes*`, `nhl27_cells`) | locally tested |
 | Commentary names (`nhl27_commentary`) | field game-confirmed; recorded names marked from the game's sound files, not checked by listening |
 | Update check (`nhl27_update`) | reads the version number of the newest release, nothing else; can be switched off |
@@ -106,6 +107,7 @@ English/German interface, check for a newer release. Which of these are confirme
 
 ## Recent Changes
 
+- 1.5.0 – portrait pack and own pictures can be installed into the game.
 - 1.4.0 – Be a Pro, transfers, captain and alternates, injuries, records, putting the save into the PC version.
 - 1.3.1 – saves stored in two parts may grow, no more minutes of searching before that, clean team lists.
 - 1.3.0 – page with all coaches and free scouts, style of coaches, recorded commentary names marked, check for updates.

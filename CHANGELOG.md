@@ -7,6 +7,15 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+## [1.5.0] – 2027-01-01
+
+### Added
+- **More portraits:** new tab under League. Installs the portrait pack (1,525 invented faces for generated players, separate download) into
+  your game; the rookies page then gives the faces out to match the nation. The original files are kept, one click brings them back.
+  Confirmed in the game with an unpacked game folder and Faceoff.
+- **Your own pictures:** install PNG or JPG files as new portraits, in the same tab or directly for one player (Appearance → Portrait →
+  Own picture). The editor brings them to the right size. No picture of the game is replaced. Confirmed in the game.
+
 ## [1.4.0] – 2027-01-01
 
 ### Added
@@ -248,7 +257,8 @@ First public version (German interface).
 - Safe export: new output folder, copy of the original pair, independent re-decoding and checksum checks,
   `verification.json` report.
 
-[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.2.0...v1.3.0

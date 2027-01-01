@@ -3,7 +3,7 @@
 A Windows editor for **NHL 27 Franchise Mode** and **Be a Pro** saves. Change players, rosters, contracts, trades, coaches,
 created teams, league-wide settings and your own pro, then load the edited save in the game.
 
-**Current version:** [1.4.0](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
+**Current version:** [1.5.0](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
 [Technical documentation](docs/TECHNICAL.md)
 
 > [!WARNING]
@@ -107,6 +107,23 @@ You see a preview first, can reroll it, and nothing is written until you save.
 
 ![Rookies](screenshots/rookies.png)
 
+## More portraits
+
+The tab **League → Portraits** puts additional faces into your game:
+
+- **[Portrait pack](https://github.com/Bobic1983/nhl27-portraits):** 1,525 invented faces for generated players, a separate download. Once it is installed, **Make rookies believable**
+  gives them out to match the nation.
+- **Your own pictures:** pick PNG or JPG files, the editor brings them to the right size and installs them. A PNG with a transparent
+  background looks best. You can also do this for one player: **Player → Appearance → Portrait → Own picture**.
+
+No picture of the game is replaced. For this the editor changes six files in your game folder (or in the mod folder of the PC port, if you
+use one). It builds them from your own game, checks them and keeps the originals; **Remove all** brings them back. Close the game first
+and keep about 600 MB free on that drive. After an update or a new copy of the game, install them again. The pictures are in your game,
+not in the save: somebody else who loads your save does not see them.
+
+Portrait IDs: the pack uses 40000 to 44109 ([list by nation](https://github.com/Bobic1983/nhl27-portraits#portrait-ids)), your own pictures
+get 45000 to 49999. The tab shows the ranges that are installed.
+
 ## Draft order
 
 After the draft lottery you can reorder the picks of a round, for example the worst team first without a
@@ -202,7 +219,7 @@ does this by itself, at most once a day. Untick **at start** next to the button 
 ## Pictures from your game
 
 The download contains **no pictures**. The editor shows portraits, crests, heads and X-Factor icons straight from
-**your own copy of NHL 27**. It only reads there and never changes the game.
+**your own copy of NHL 27**. It only reads there. The one exception is the tab **Portraits** (see above), and only when you install something there.
 
 - **PC version:** open a save from the port's `_SaveData` folder. The editor then finds the game by itself (the port
   notes the game folder in `game_path.txt` on its first start).
@@ -210,7 +227,7 @@ The download contains **no pictures**. The editor shows portraits, crests, heads
   `Patch` must be next to it.
 
 **Packed game folders** (with files like `ampr_zstd.index` and `ampr_zstd-000.pak`) work since version 1.4.0, you do not have to unpack
-them. Not tested with a real one yet, please tell me if it works for you.
+them. Confirmed by a user with a real packed folder.
 
 The first time, the editor looks up where each picture is. This takes up to a minute and is repeated only after a game
 update. The list of places is kept in the folder `kopfbilder`; the pictures themselves are not copied. If the PC port
@@ -261,6 +278,8 @@ personal data, and say which editor version you used.
 - **Matus Riedl** for making NHL 27 playable on PC ([Faceoff](https://github.com/MatusRiedl/nhl27-pc-faceoff)).
 - Save format research, editor and testing: Bobic1983, with a lot of help from AI assistants
   (Claude, Codex). Features were tried in the game wherever possible; risky fields stay locked.
+- **Tery** and **RocknRolla** ([FM.Zweierkette](https://fm.zweierkette.de/)) for the Football Manager faces behind 1,000 portraits of the
+  portrait pack, used with their kind permission.
 - The download bundles Python, Pillow and zstandard, see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## License

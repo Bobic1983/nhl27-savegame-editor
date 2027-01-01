@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from nhl27_rookie_ui import RookiePage
+from nhl27_portraits_ui import PortraitPage
 from nhl27_stats_ui import LeagueInjuryPage
 from nhl27_draft_ui import DraftPage
 from nhl27_records_ui import RecordsPage
@@ -36,6 +37,8 @@ class LeaguePage:
         self.tabs.add(body, text='Spielergehälter')
         self.rookie_page = RookiePage(app, self.tabs)
         self.tabs.add(self.rookie_page.frame, text='Rookies')
+        self.portrait_page = PortraitPage(app, self.tabs)
+        self.tabs.add(self.portrait_page.frame, text='Porträts')
         self.draft_page = DraftPage(app, self.tabs)
         self.tabs.add(self.draft_page.frame, text='Draft-Reihenfolge')
         self.injury_page = LeagueInjuryPage(app, self.tabs)
@@ -113,6 +116,7 @@ class LeaguePage:
     def load(self):
         self.rules_page.load()
         self.rookie_page.load()
+        self.portrait_page.reload()
         self.injury_page.load()
         self.draft_page.load()
         self.records_page.load()
@@ -149,6 +153,7 @@ class LeaguePage:
     def set_busy(self, busy):
         self.rules_page.set_busy(busy)
         self.rookie_page.set_busy(busy)
+        self.portrait_page.set_busy(busy)
         self.draft_page.set_busy(busy)
         self.records_page.set_busy(busy)
         state = 'disabled' if busy else 'normal'

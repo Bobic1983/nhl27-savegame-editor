@@ -20,11 +20,14 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+import nhl27_portraits as portraits
+
 HERE = Path(__file__).resolve().parent
 POOL_FILE = HERE/'nhl27_rookie_portraits.json'
 CATALOG_FILE = HERE.parent/'portraits/catalog.csv'
 # Face pool of the portrait mod (NewGAN principle, 06.12.2026): invented faces per nation group, served by the
 # port's mod. Only entries with "im_mod": true are assigned; they exist in the game only with the mod active.
+# Everybody else has the portrait pack (nhl27_portraits, 01.01.2027), which names the groups itself.
 AI_POOL_FILE = HERE.parent/'auftraege/portraet-mod/pool.json'
 MOD_PORTRAITS = 40_000
 FIRST_CLASS = 2026      # the last real draft before the franchise; older draft years are players of the real NHL
@@ -237,13 +240,13 @@ def city_nations(doc):
 
 
 def load_ai_pool(path=AI_POOL_FILE):
-    """Mod faces ready in the game: [(portrait id, group)]. Missing or broken file -> empty pool."""
+    """Made-up faces ready in the game: [(portrait id, group)], from the list of our own mod, otherwise the installed portrait pack."""
     try:
         data = json.loads(Path(path).read_text(encoding='utf-8'))
         return [(int(entry['id']), entry['gruppe']) for entry in data.get('bilder', [])
                 if entry.get('im_mod') is True and entry.get('gruppe') in AI_GROUPS]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return []
+        return [(number, group) for number, group in portraits.faces_in_game().items() if group in AI_GROUPS]
 
 
 def ai_group(nation):
