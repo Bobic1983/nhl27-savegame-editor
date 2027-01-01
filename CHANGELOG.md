@@ -48,7 +48,7 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
   them draft prospects. The new button "Missing pictures: gray silhouette" under League → Rookies switches these portraits off in the whole
   league, faces of a portrait mod stay. The game should then show the gray silhouette, not yet confirmed in the game.
 - **Packed game folders** (`ampr_zstd.index` and `ampr_zstd-….pak`): the editor reads pictures straight from them. Until now it said that this
-  was not a game folder. Checked with a folder packed by ourselves, not yet with a real one.
+  was not a game folder. Confirmed by a user with a real packed folder.
 - **Colour of the window:** blue for a franchise, brown for Be a Pro, like the menus of the game. The editor changes it by itself.
 
 ### Changed
