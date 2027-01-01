@@ -6,6 +6,13 @@ from nhl27_relevance import LEVELS,relevance
 from nhl27_commentary import TypeAhead
 from nhl27_i18n import PlainVar
 
+RATING_FIELDS=('position','secondary_position','player_type','potential','precision','fighting_tendency')   # above the attributes
+# Info page of the own player, two columns of PRO_ROWS cells. Numbers: rows of the single column, None: one of RATING_FIELDS.
+# Left the person, right the player; the draft stands below both.
+PRO_ROWS=11
+PRO_ORDER=(0,1,15,5,6,7,8,9,10,11,12, 2,3,4,None,None,None,None,None,None,13,14)
+OWN_PLACES=dict(zip(RATING_FIELDS,(place for place,row in enumerate(PRO_ORDER) if row is None)))
+
 SKATER_GROUPS = [
     ('Puckkontrolle',[('active_deking','Deking'),('active_hand_eye','Hand-Auge-Koord.'),('active_passing','Passen'),('active_puck_control','Puckkontrolle')]),
     ('Sinne',[('active_discipline','Disziplin'),('active_offensive_awareness','Off. Bewusstsein'),('active_poise','Fassung')]),
@@ -41,7 +48,10 @@ class NHL27Forms:
         basic_field('first_name',0);basic_field('last_name',1)
         ttk.Label(self.basic,text='Teamzugehörigkeit').grid(row=2,column=0,sticky='w',pady=5,padx=(0,12))
         self.team=tk.StringVar()
-        ttk.Entry(self.basic,textvariable=self.team,state='readonly').grid(row=2,column=1,sticky='ew',pady=5)
+        # Another club is a transfer (01.01.2027, user request: in both modes). Players who cannot be traded have nothing to choose.
+        self.team_choice=ttk.Combobox(self.basic,textvariable=self.team,state='readonly',height=20)
+        self.team_choice.grid(row=2,column=1,sticky='ew',pady=5)
+        self.team_choice.bind('<<ComboboxSelected>>',app.club_chosen)
         ttk.Label(self.basic,text='Trikotnummer im Team').grid(row=3,column=0,sticky='w',pady=5,padx=(0,12))
         self.team_jersey=tk.StringVar()  # read-only: writing +0x176 has no in-game effect
         ttk.Entry(self.basic,textvariable=self.team_jersey,state='readonly').grid(row=3,column=1,sticky='ew',pady=5)
@@ -55,11 +65,19 @@ class NHL27Forms:
         for row,key in enumerate(('shoots','height','weight'),8):basic_field(key,row)
         for row,key in enumerate(('draft_year','draft_round','draft_pick','draft_team','commentary_name'),11):basic_field(key,row)
         self.name_search=TypeAhead(self.inputs['commentary_name'])
-        ttk.Label(self.basic,foreground='#9db3c4',wraplength=620,justify='left',text=(
+        self.name_note=ttk.Label(self.basic,foreground='#9db3c4',wraplength=620,justify='left',text=(
             'Kommentarname: Feld anklicken und Anfangsbuchstaben tippen springt zum Namen. ♪ = vom Kommentator aufgenommen, '
             '(♪) = nur in einzelnen Sätzen. Namen ohne Zeichen haben im Spiel keine Aufnahme (an den Spieldateien geprüft, '
-            'nicht nachgehört).')
-                  ).grid(row=16,column=0,columnspan=2,sticky='w',pady=(0,6))
+            'nicht nachgehört).'))
+        self.name_note.grid(row=16,column=0,columnspan=2,sticky='w',pady=(0,6))
+        # The own player of Be a Pro: everything in two columns, together with the fields above the attributes (user 01.01.2027).
+        # Widgets cannot move to another page, so these six exist twice; self.inputs names the ones in use (layout_info).
+        self.own_labels=[];self.own_inputs={}
+        for key in RATING_FIELDS:
+            self.own_labels.append(ttk.Label(self.basic,text=FIELD_MAP[key].label))
+            self.own_inputs[key]=self.widget(key,self.basic)
+        self.own_inputs['position'].bind('<<ComboboxSelected>>',app.position_changed)
+        self.two_columns=False
         meta=ttk.Frame(self.attribute_root)
         meta.grid(row=0,column=0,columnspan=3,sticky='ew',pady=(0,12))
         for col in range(3):
@@ -74,6 +92,7 @@ class NHL27Forms:
                 widget.configure(width=20 if key=='potential' else 10 if 'position' in key else 22)
                 widget.pack(anchor='w')
         self.inputs['position'].bind('<<ComboboxSelected>>',app.position_changed)
+        self.list_inputs={key:self.inputs[key] for key in RATING_FIELDS}
         self.action_buttons=[]
         # User 18.12.2026: -/+ per attribute (step 1) and per block (whole group at once).
         ttk.Style(app.root).configure('Step.TButton',padding=(3,1),font=('Bahnschrift',11,'bold'))
@@ -208,6 +227,33 @@ class NHL27Forms:
         app.attribute_widgets=self.attributes if enabled else self.legacy_attributes
         app.birthday_entry=self.birthday if enabled else self.legacy_birthday
         app.birthday_grid=self.birthday_grid if enabled else self.legacy_birthday_grid
+
+    def layout_info(self,own):
+        """own: the player of a Be a Pro career, with two columns and the position; otherwise one column."""
+        if own==self.two_columns:return
+        self.two_columns=own
+        places={row:(place%PRO_ROWS,place//PRO_ROWS*2) for place,row in enumerate(PRO_ORDER) if row is not None}
+        if not own:places={place:(row,0) for row,place in places.items()}
+        # Whole cells move, with whatever else stands in them.
+        moves=[(widget,target[0],target[1]+side) for source,target in places.items() for side in (0,1)
+               for widget in self.basic.grid_slaves(*((source,side) if own else (source[0],source[1]+side)))]
+        for widget,row,column in moves:widget.grid_configure(row=row,column=column)
+        for label,(key,widget) in zip(self.own_labels,self.own_inputs.items()):
+            if own:
+                row,column=divmod(OWN_PLACES[key],PRO_ROWS)[::-1]
+                label.grid(row=row,column=column*2,sticky='w',pady=5,padx=(0,12))
+                widget.grid(row=row,column=column*2+1,sticky='ew',pady=5)
+            else:label.grid_remove();widget.grid_remove()
+        for column in (2,3):
+            self.basic.columnconfigure(column,weight=column-2 if own else 0,uniform='info' if own and column==3 else '')
+        self.basic.columnconfigure(1,uniform='info' if own else '')
+        for row in range(PRO_ROWS):
+            for widget in self.basic.grid_slaves(row,2):widget.grid_configure(padx=(32,12))
+            for widget in self.basic.grid_slaves(row,0):widget.grid_configure(padx=(0,12))
+        self.name_note.grid_configure(columnspan=4 if own else 2)
+        self.name_note.configure(wraplength=1000 if own else 620)
+        self.birthday_grid.update({k:v for k,v in self.birthday.grid_info().items() if k!='in'})
+        self.inputs.update(self.own_inputs if own else self.list_inputs)
 
     def layout_attributes(self,goalie):
         for key,(label,widget) in self.attributes.items():

@@ -5,7 +5,7 @@ see diagnostics/STATISTIK-2026-11-26.md. Season lines (frame 0) are editable sin
 NOT game-confirmed): edits are staged in doc.pending under 'stat.<G|S><index>.<field>' and written by
 apply_stat_changes() during export. Career stays display-only; only the record's career games/goals follow
 NHL regular-season edits by the same delta. Healing injuries goes through NHL27Document.stage() with the
-INJURY_FIELDS (game-confirmed, probe V1).
+INJURY_FIELDS (game-confirmed, probe V1). Assigning injuries (30.12.2026, user request, goalies first) is NOT game-confirmed yet.
 """
 import struct
 from dataclasses import dataclass, field
@@ -22,9 +22,66 @@ GAME_TYPES = {0: 'Saison', 4: 'Playoffs Runde 1', 5: 'Playoffs Runde 2', 6: 'Pla
 PLAYOFFS = 4        # first round
 PLAYOFF_TYPES = (4, 5, 6, 7)
 LEAGUES = {0: 'NHL', 1: 'AHL'}
+# Tournaments before the draft of a Be a Pro career (01.01.2027, six saves): all teams of league 6 consist of one nation, the four of
+# league 2 are Kelowna, Edmonton, Kitchener and Chicoutimi, as in the news of the save about the Memorial Cup.
+# Franchises use these numbers for simulated leagues, so the names count for Be a Pro only.
+TOURNAMENTS = {2: 'Memorial Cup', 6: 'U20-WM'}
+TOURNAMENT_ROUNDS = {(2, 7): 'Turnier', (6, 6): 'Halbfinale', (6, 7): 'Finalspiel'}
 # 46401 = 16.01.2027 in the save (in-game injury report); i.e. Excel serial - 2.
 DAY_ZERO = date(2027, 1, 16) - timedelta(days=46401)
-INJURY_TYPES = {7: 'Oberkörperverletzung', 17: 'Muskelfaserriss', 20: 'Hüftschmerzen', 38: 'Gebrochener Zeh'}
+# Injuries of the game (30.12.2026): 1-29 skaters, 30-44 goalies, in 402 injuries of five saves never mixed.
+# type: (part of the body, names light/medium/severe, medium and severe from this many days, severity 2, 3 and 4 from this many days)
+# Order: list INJ_SKATER_... / INJ_GOALIE_... in the eboot. Names: loc/ger_de.db. Days: tables 109 and 111 of enhancedkernel.brk,
+# rows 6 and 1. The game picks the name by the whole length of the injury, not by the severity or the days left (read in game: 7 of 7).
+_INJURIES = {
+    1: ('Bauch', ('Bauchverletzung', 'Bauchmuskelzerrung', 'Leistenbruch'), (8, 22), (8, 15, 22)),
+    2: ('Rippen', ('Rippenverletzung', 'Rippenprellung', 'Rippenbruch'), (15, 31), (8, 15, 42)),
+    3: ('Rücken', ('Rückenverletzung', 'Rückenkrämpfe', 'Bandscheibenvorfall'), (7, 31), (8, 15, 90)),
+    4: ('Schulter links', ('Schulterverletzung', 'Schulterschmerzen', 'Schultereckgelenksprengung'), (8, 21), (8, 15, 42)),
+    5: ('Schulter rechts', ('Schulterverletzung', 'Schulterschmerzen', 'Schultereckgelenksprengung'), (8, 21), (8, 15, 42)),
+    6: ('Nacken', ('Nackenverletzung', 'Nackenzerrung', 'Schlüsselbeinbruch'), (8, 22), (8, 15, 31)),
+    7: ('Gehirnerschütterung', ('Oberkörperverletzung', 'Oberkörperverletzung', 'Oberkörperverletzung'), (14, 41), (7, 25, 50)),
+    8: ('Nase', ('Nasenbruch', 'Nasenbruch', 'Nasenbruch'), (8, 25), (8, 15, 22)),
+    9: ('Kiefer', ('Kieferbruch', 'Kieferbruch', 'Kieferbruch'), (6, 28), (8, 15, 22)),
+    10: ('Grippe', ('Grippe', 'Grippe', 'Grippe'), (6, 21), (3, 5, 9)),
+    11: ('Fuß links', ('Fußverletzung', 'Fußschmerzen', 'Fußbruch'), (8, 22), (8, 15, 30)),
+    12: ('Fuß rechts', ('Fußverletzung', 'Fußschmerzen', 'Gebrochener rechter Fuß'), (8, 22), (8, 15, 30)),
+    13: ('Knöchel links', ('Knöchelverletzung', 'Knöchelverstauchung', 'Knöchelbruch'), (6, 22), (8, 15, 42)),
+    14: ('Knöchel rechts', ('Knöchelverletzung', 'Knöchelverstauchung', 'Knöchelbruch'), (6, 22), (8, 15, 42)),
+    15: ('Knie links', ('Knieverletzung', 'Knieschmerzen', 'Innenbandzerrung'), (8, 15), (8, 28, 42)),
+    16: ('Knie rechts', ('Knieverletzung', 'Knieschmerzen', 'Innenbandzerrung'), (8, 15), (8, 28, 42)),
+    17: ('Bein links', ('Beinverletzung', 'Muskelfaserriss', 'Beinbruch'), (7, 14), (8, 11, 70)),
+    18: ('Bein rechts', ('Beinverletzung', 'Muskelfaserriss', 'Beinbruch'), (7, 14), (8, 11, 70)),
+    19: ('Leiste', ('Leistenverletzung', 'Leistenzerrung', 'Leistenzerrung'), (8, 18), (8, 15, 22)),
+    20: ('Hüfte links', ('Hüftverletzung', 'Hüftschmerzen', 'Hüftgelenkprellung'), (7, 17), (8, 15, 22)),
+    21: ('Hüfte rechts', ('Hüftverletzung', 'Hüftschmerzen', 'Hüftgelenkprellung'), (7, 17), (8, 15, 22)),
+    22: ('Arm links', ('Armverletzung', 'Armprellung', 'Armverletzung'), (8, 31), (8, 15, 60)),
+    23: ('Arm rechts', ('Armverletzung', 'Armprellung', 'Armverletzung'), (8, 31), (8, 15, 60)),
+    24: ('Handgelenk links', ('Handgelenksverletzung', 'Handgelenksverstauchung', 'Handgelenksbruch'), (8, 31), (8, 15, 60)),
+    25: ('Handgelenk rechts', ('Handgelenksverletzung', 'Handgelenksverstauchung', 'Handgelenksbruch'), (8, 31), (8, 15, 60)),
+    26: ('Ellbogen links', ('Ellbogenverletzung', 'Ellbogenfraktur links', 'Ellbogen-OP'), (15, 31), (8, 25, 60)),
+    27: ('Ellbogen rechts', ('Ellbogenverletzung', 'Ellbogenfraktur', 'Ellbogen-OP'), (15, 31), (8, 25, 60)),
+    28: ('Hand links', ('Handverletzung', 'Handprellung', 'Handbruch'), (8, 22), (8, 15, 30)),
+    29: ('Hand rechts', ('Handverletzung', 'Handprellung', 'Handbruch'), (8, 22), (8, 15, 30)),
+    30: ('Leiste', ('Leistenverletzung', 'Leistenzerrung', 'Leistenzerrung'), (8, 35), (5, 14, 28)),
+    31: ('Hüfte', ('Hüftverletzung', 'Geprellte Hüfte', 'Hüftgelenkprellung'), (8, 37), (5, 14, 28)),
+    32: ('Schlüsselbein', ('Armverletzung', 'Schlüsselbeinbruch', 'Gebrochenes Schlüsselbein'), (8, 35), (6, 14, 28)),
+    33: ('Rücken', ('Rückenverletzung', 'Rückenkrämpfe', 'Bandscheibenvorfall'), (8, 35), (6, 14, 28)),
+    34: ('Gehirnerschütterung', ('Oberkörperverletzung', 'Oberkörperverletzung', 'Oberkörperverletzung'), (8, 30), (4, 14, 28)),
+    35: ('Schulter', ('Schulterverletzung', 'Geprellte Schulter', 'Schultereckgelenksprengung'), (8, 35), (6, 14, 28)),
+    36: ('Knie', ('Knieverletzung', 'Geschwollenes Knie', 'Innenbandzerrung'), (8, 35), (5, 14, 28)),
+    37: ('Knöchel', ('Knöchelverletzung', 'Knöchelverstauchung', 'Gebrochener Knöchel'), (8, 35), (4, 14, 28)),
+    38: ('Zeh', ('Zehenverletzung', 'Gebrochener Zeh', 'Gebrochener Zeh'), (8, 32), (4, 14, 28)),
+    39: ('Fuß', ('Fußverletzung', 'Geprellter Fuß', 'Gebrochener Fuß'), (8, 33), (6, 14, 28)),
+    40: ('Oberschenkel', ('Kniesehnenverletzung', 'Muskelfaserriss', 'Oberschenkelverletzung'), (8, 35), (5, 14, 28)),
+    41: ('Finger', ('Fingerverletzung', 'Verstauchter Finger', 'Fingerbruch'), (8, 31), (5, 14, 28)),
+    42: ('Handgelenk', ('Handgelenksverletzung', 'Verstauchtes Handgelenk', 'Handgelenksbruch'), (8, 35), (4, 14, 28)),
+    43: ('Daumen', ('Daumenverletzung', 'Verstauchter Daumen', 'Gebrochener Daumen'), (8, 30), (5, 14, 28)),
+    44: ('Hand', ('Handverletzung', 'Handprellung', 'Handbruch'), (8, 34), (5, 14, 28)),
+}
+SKATER_INJURIES = {kind: row[0] for kind, row in _INJURIES.items() if kind < 30}
+GOALIE_INJURIES = {kind: row[0] for kind, row in _INJURIES.items() if kind >= 30}
+INJURY_TYPES = {**SKATER_INJURIES, **GOALIE_INJURIES}
 SEVERITY = {1: 'leicht', 2: 'spielt verletzt', 3: 'fällt aus', 4: 'schwer'}
 
 SKATER_COLUMNS = [('gp', 'SP'), ('goals', 'T'), ('assists', 'A'), ('points', 'P'), ('plus_minus', '+/-'),
@@ -41,6 +98,10 @@ COLUMN_EN = {'gp': 'GP', 'goals': 'G', 'points': 'P', 'pim': 'PIM', 'shots': 'S'
              'hits': 'HITS', 'blocks': 'BLK', 'giveaways': 'GVA', 'takeaways': 'TKA', 'fights': 'FIGHTS',
              'wins': 'W', 'losses': 'L', 'otl': 'OTL', 'save_pct': 'SV%', 'gaa': 'GAA', 'saves': 'SV',
              'shots_against': 'SA', 'goals_against': 'GA'}
+
+
+def date_to_day(when):
+    return (when-DAY_ZERO).days
 
 
 def day_to_date(day):
@@ -220,7 +281,7 @@ def stat_table(doc):
     cached = getattr(doc, '_stat_table', None)
     if cached is None:
         try:
-            cached = (parse_stat_lines(doc.inner[STATS_FRAME].decoded), None)
+            cached = (parse_stat_lines(doc.inner[STATS_FRAME].decoded, stats_start(doc)), None)
         except (ValueError, struct.error, IndexError) as exc:
             cached = ([], str(exc))
         doc._stat_table = cached
@@ -362,12 +423,18 @@ def derive(values, goalie):
     return v
 
 
-def parse_stat_lines(decoded):
-    """Frame 0: 4-byte prefix, then four sections: goalie playoffs, goalie season, skater playoffs, skater season.
+def stats_start(doc):
+    """First section in frame 0. Blocks with their length in front follow each other there: the statistics are the first block of a
+    franchise and the second one of a Be a Pro career (01.01.2027, the first one holds the numbers of the career)."""
+    return 8 + struct.unpack_from('<I', doc.inner[STATS_FRAME].decoded)[0] if getattr(doc, 'be_a_pro', False) else 4
+
+
+def parse_stat_lines(decoded, start=4):
+    """Frame 0: 4-byte prefix (length of the block), then four sections: goalie playoffs, goalie season, skater playoffs, skater season.
     Each section: u32 count, 4 bytes, then count entries (48 resp. 52 bytes). Before the playoffs both playoff
     sections are empty (8 zero bytes). A team part follows (not mapped). Raises on a broken layout.
     index numbers the lines of one kind (goalies / skaters) across both of its sections."""
-    lines, at = [], 4
+    lines, at = [], start
     for goalie, size in ((True, GOALIE_SIZE), (False, SKATER_SIZE)):
         index = 0
         for playoffs in (True, False):
@@ -391,6 +458,26 @@ def parse_stat_lines(decoded):
 
 def season_label(year):
     return f'{year}/{year+1}'
+
+
+def is_tournament(doc, line):
+    return getattr(doc, 'be_a_pro', False) and line.league in TOURNAMENTS
+
+
+def type_name(doc, line):
+    """Kind of game of a line: season, preseason, playoff round or round of a tournament."""
+    return ((TOURNAMENT_ROUNDS.get((line.league, line.game_type)) if is_tournament(doc, line) else None)
+            or GAME_TYPES.get(line.game_type, f'Typ {line.game_type}'))
+
+
+def league_name(doc, league):
+    if getattr(doc, 'be_a_pro', False) and league in TOURNAMENTS:
+        return TOURNAMENTS[league]
+    return LEAGUES.get(league, f'Liga {league}')
+
+
+def line_name(doc, line):
+    return f'Statistik {season_label(line.year)} {type_name(doc, line)} {league_name(doc, line.league)}'
 
 
 def format_value(key, value):
@@ -494,7 +581,7 @@ def _stock_values(r, goalie):
 
 def stock_career(game_id, kind, goalie):
     """Rows of the shipped career before the franchise: list of (season label, league, team, values)."""
-    rows = _stock_rows().get((kind, goalie, game_id), [])
+    rows = _stock_rows().get((kind, goalie, game_id), []) if game_id >= 0 else []      # -1: the own player of Be a Pro
     result = []
     for r in sorted(rows, key=lambda r: r['year'], reverse=True):
         end = 1900 + r['year']
@@ -503,12 +590,75 @@ def stock_career(game_id, kind, goalie):
 
 
 # ---------------------------------------------------------------- injuries
+LONGEST_INJURY = 255        # one byte; the game itself hands out up to 100 days
+LONGEST_SEEN = 100
+
+
+def injury_names(kind):
+    """Names of the game for a type and the first day each of them counts from: [(name, days)], light to severe."""
+    if kind not in _INJURIES:
+        return [(f'Art {kind}', 0)]
+    _, names, starts, _ = _INJURIES[kind]
+    return [(name, start) for i, (name, start) in enumerate(zip(names, (0, *starts))) if not i or name != names[i-1]]
+
+
+def injury_name(kind, days):
+    return [name for name, start in injury_names(kind) if start <= days][-1]
+
+
+def injury_types(doc, offset):
+    return GOALIE_INJURIES if doc.position(offset) == 4 else SKATER_INJURIES
+
+
+def usual_severity(kind, days):
+    """Severity the game gives an injury of this type and length (true for 201 of 205 injuries in 33 saves, the others miss by a day)."""
+    return 1+sum(start <= days for start in _INJURIES.get(kind, ((),)*4)[3])
+
+
+def injure(doc, offset, kind, days, severity=None):
+    """Stage an injury or change the one of the save (type, length in days, severity 1-4; None = the usual one).
+
+    A new injury starts on the date of the save. One that is already there keeps its first day, and the days left change by as
+    many days as its length."""
+    if kind not in injury_types(doc, offset):
+        raise ValueError('Diese Verletzung gibt es im Spiel nur für Torhüter.' if kind in GOALIE_INJURIES else
+                         'Diese Verletzung gibt es im Spiel nur für Feldspieler.' if kind in SKATER_INJURIES else
+                         'Unbekannte Verletzungsart.')
+    if type(days) is not int or not 1 <= days <= LONGEST_INJURY:
+        raise ValueError(f'Ausfall: 1 bis {LONGEST_INJURY} Tage.')
+    severity = usual_severity(kind, days) if severity is None else severity
+    if severity not in SEVERITY:
+        raise ValueError('Unbekannter Schweregrad.')
+    old = {key: doc.original(offset, key) for key in HEAL_VALUES}
+    if old['injury_date'] and old['injury_type']:
+        first, extra = old['injury_date'], old['injury_extra']
+        left = max(1, min(255, old['injury_days']+days-old['injury_duration']))
+    else:
+        if doc.game_date is None:
+            raise ValueError('Das Datum dieses Spielstands ist nicht lesbar. Eine neue Verletzung ist deshalb nicht möglich.')
+        first, left, extra = date_to_day(doc.game_date), days, 0
+    doc.stage(offset, {'injury_date': first, 'injury_return': first+days, 'injury_days': left, 'injury_extra': extra,
+                       'injury_duration': days, 'injury_severity': severity, 'injury_type': kind})
+
+
+def injury_start(doc, offset):
+    """First day of the injury: the one of the save, otherwise the date of the save (None = unknown)."""
+    return day_to_date(doc.original(offset, 'injury_date')) or doc.game_date
+
+
+def reset_injury(doc, offset):
+    doc._set_pending({(o, key): value for (o, key), value in doc.pending.items() if o != offset or key not in HEAL_VALUES})
+
+
+def healthy_goalies(doc, team):
+    return [o for o in doc.players if doc.position(o) == 4 and doc.registered_team(o) == team and not injury(doc, o)]
+
 
 def injury(doc, offset):
     v = doc.values(offset)
     if not v['injury_date'] and not v['injury_type']:
         return None
-    return dict(type=v['injury_type'], type_name=INJURY_TYPES.get(v['injury_type'], f"Art {v['injury_type']}"),
+    return dict(type=v['injury_type'], type_name=injury_name(v['injury_type'], v['injury_duration']),
                 severity=v['injury_severity'], severity_name=SEVERITY.get(v['injury_severity'], str(v['injury_severity'])),
                 date=day_to_date(v['injury_date']), back=day_to_date(v['injury_return']),
                 days=v['injury_days'], duration=v['injury_duration'])

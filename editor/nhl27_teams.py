@@ -9,7 +9,7 @@ TEAMS = {int(k):v for k,v in json.loads(Path(__file__).with_name('teams.json').r
 LEAGUES={0:'NHL',1:'AHL',2:'SHL',3:'Liiga',4:'DEL',5:'Extraliga',6:'National League',
          7:'ICE Hockey League',8:'HockeyAllsvenskan',9:'Champions Hockey League',
          10:'Nationalteams',11:'OHL',12:'QMJHL',13:'WHL',14:'Top Prospects',15:'ECHL',
-         20:'Spengler Cup',21:'Alumni',22:'All-Time',27:'PWHL'}
+         20:'Spengler Cup',21:'Alumni',22:'All-Time',24:'U20-Nationalteams',27:'PWHL'}
 
 
 def team_filter_label(team,name):

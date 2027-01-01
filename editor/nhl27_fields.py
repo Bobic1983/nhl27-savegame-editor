@@ -3,6 +3,14 @@ from nhl25_editor_core import FIELDS as NHL25_FIELDS, Field
 from nhl27_heads import CHOICES as HEAD_CHOICES
 import nhl27_xfactors as xfactors
 
+# As at the ice hockey tournaments (IIHF/IOC), for narrow lists; the same in every language. Keys: field "nationality".
+NATION_CODES = {
+    0: 'CAN', 14: 'USA', 66: 'DEN', 67: 'FIN', 68: 'NOR', 69: 'SWE', 70: 'BLR', 71: 'EST', 72: 'KAZ', 73: 'KGZ', 74: 'LAT', 75: 'LTU', 76: 'RUS',
+    77: 'UKR', 78: 'AUT', 79: 'BEL', 80: 'BIH', 81: 'CRO', 82: 'CZE', 83: 'GBR', 84: 'FRA', 85: 'GER', 86: 'HUN', 87: 'ITA', 88: 'MNE', 89: 'NED',
+    90: 'NIR', 91: 'POL', 92: 'ROU', 93: 'SCO', 94: 'SRB', 95: 'SVK', 96: 'SLO', 97: 'SUI', 98: 'AUS', 99: 'BAH', 100: 'BRA', 101: 'BRU', 102: 'MYA',
+    103: 'CHN', 104: 'COL', 105: 'COD', 106: 'FIJ', 107: 'IND', 108: 'ISR', 109: 'JPN', 110: 'LBR', 111: 'NZL', 112: 'NGR', 113: 'PRK', 114: 'PHI',
+    115: 'PUR', 116: 'SGP', 117: 'RSA', 118: 'KOR', 119: 'TAN', 127: '—',
+}
 POSITIONS = {5:'G',3:'LV',4:'RV',1:'LA',0:'C',2:'RA'}
 POSITION_GROUP = {0:0,1:1,2:2,3:3,4:3,5:4}
 

@@ -2,7 +2,11 @@
 
 The save holds no plain "current date" field that is mapped. The newest event date is close to it: league transactions
 (jnbu.date) and league tweets (DkWG.createdate), Excel day numbers (base 1899-12-30). User save 08.07.2027: newest
-event 05.07.2027, i.e. a few days early. None when neither table is found.
+event 05.07.2027, i.e. a few days early.
+
+Better (01.01.2027): leaguegmdata.salarydatecalculated, the day up to which the game has worked out the salaries, the same for all clubs.
+It is in every save, also in a new franchise (14.09.2026) and a new Be a Pro career (01.01.2026), where there are no events yet. In 16 saves it
+was never older than the newest event, after the season up to 19 days newer. The newest of the three counts. None when nothing is found.
 """
 import sys
 from datetime import date, timedelta
@@ -13,15 +17,12 @@ sys.path.insert(0, str(HERE.parent / 'tools'))
 from nhl_db_schema import tables  # noqa: E402
 import nhl27_schema as schema
 
-SOURCES = (('jnbu', 'date'), ('DkWG', 'createdate'))
+SOURCES = (('jnbu', 'date'), ('DkWG', 'createdate'), ('MuLx', 'salarydatecalculated'))
 EXCEL_BASE = date(1899, 12, 30)
 
 
 def game_date(inner):
-    try:
-        meta = schema.load_meta()
-    except OSError:
-        return None
+    meta = schema.editor_meta()
     newest = None
     for frame in inner:
         if frame.decoded[:4] != b'DB\0\x08':

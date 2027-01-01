@@ -1,0 +1,57 @@
+id;category;name;english;price;yearly;effects
+1;Fahrzeuge;Stadtkreuzer;Urban Cruiser;1500;0;legacy:5 management:5 brand:5
+2;Fahrzeuge;Geländefahrzeug;All-Terrain Cruiser;1500;0;agility:1 fighting_skill:-1 balance:1
+4;Fahrzeuge;Elite-Fahrzeuge;Elite Wheels;7000;0;acceleration:1 speed:1 puck_control:2
+9;Fahrzeuge;Jachtparty;Yacht Bash;70000;0;brand:7 teammates:7
+11;Fahrzeuge;Vintage-Klassiker;Vintage Classic;5000;0;durability:1 deking:1 slap_shot_power:1
+12;Fahrzeuge;Klassischer Straßenkreuzer;Classic Cruiser;12500;0;brand:5 follower:5 teammates:5
+16;Fahrzeuge;Retro-Chopper;Retro Chopper;3000;0;speed:1 puck_control:1 endurance:-1
+17;Fahrzeuge;Straßenkrieger;Road Warrior;7500;0;shot_blocking:1 slap_shot_accuracy:1 passing:-1
+100;Eigentum;Stadtwohnung;City Dwelling;3500;0;legacy:5 management:5 brand:5
+101;Eigentum;Strandhaus;Beach Getaway;8000;0;brand:10
+105;Eigentum;Heimstudio;Home Studio;15000;0;follower:5 balance:1 agility:1
+106;Eigentum;Behagliches Haus am See;Cozy Lakeside Home;12500;0;passing:1 durability:1 slap_shot_accuracy:1
+108;Eigentum;Luxussuite;Luxury Suite;5000;0;endurance:1 deking:1 faceoffs:1
+200;Dinge;Akustikensemble;Acoustic Ensemble;1500;0;legacy:5 management:5 brand:5
+201;Dinge;Kreative Werke;Creative Works;10000;0;fighting_skill:1 defensive_awareness:1 acceleration:-1
+202;Dinge;Extravagante Kunst;Extravagant Art;50000;0;slap_shot_power:2 fighting_skill:3
+204;Dinge;Luxusuhren;Luxury Timepieces;25000;0;shot_blocking:1 durability:1
+208;Dinge;Trainingsraum;Training Space;6500;0;speed:1 puck_control:1
+300;Personal;Executive Assistant;Executive Assistant;2500;0;hand_eye:2 acceleration:1 fighting_skill:1
+301;Personal;Finanzspezialist;Financial Specialist;3500;0;hand_eye:1 offensive_awareness:1 passing:-1
+302;Personal;Gourmetkoch;Gourmet Chef;6500;0;puck_control:1 offensive_awareness:1 balance:2
+304;Personal;Rechtsratgeber;Legal Advisor;20000;0;defensive_awareness:2 endurance:3
+306;Personal;Sicherheitsspezialist;Security Specialist;25000;0;passing:1 fighting_skill:1 aggressiveness:2
+307;Personal;Eigener Internet-Troll;Personal Internet Troll;4000;0;fans:1000 brand:5 teammates:-5
+400;Medien;Community-Bindung;Community Liaison;7500;0;legacy:5 management:5 brand:5
+401;Medien;Foto-Profi;Photo Pro;10000;0;follower:5 brand:5
+402;Medien;Fernsehagent;Small Screen Agent;20000;0;follower:7 brand:5 legacy:5
+403;Medien;Garderobengenie;Wardrobe Wizard;10000;0;brand:7 teammates:7 legacy:5
+500;Finanzen;Trade-Trends;Trading Trends;40000;0;legacy:5 management:5 brand:5
+501;Finanzen;Rechtsexperten;Legal Experts;100000;0;defensive_awareness:2 endurance:3
+502;Finanzen;Finanzverwalter;Money Mentor;25000;0;management:5 legacy:10
+503;Finanzen;Finanzguru;Finance Guru;40000;0;legacy:10 follower:5 management:7
+504;Finanzen;Kreditkarten-Boost;Credit Card Boost;50000;0;management:7 teammates:7
+600;Investitionen;Stil-Odyssee;Style Odyssey;50000;0;legacy:5 management:5 brand:5
+601;Investitionen;Wohlstandsreise;Wealth Journey;150000;1;xfactor:1 management:5 legacy:7
+603;Investitionen;Duftschöpfer;Scent Creator;175000;1;follower:7 xfactor:2 brand:7
+604;Investitionen;Kulinarisches Imperium;Culinary Empire;150000;1;traits:1 brand:7 legacy:10
+605;Investitionen;App-Visionär;App Visionary;200000;1;xfactor:2 brand:10 legacy:10
+700;Spenden;Klinikunterstützung;Hospital Support;240000;1;legacy:5 management:5 brand:5
+701;Spenden;Flüchtlingshilfe;Refuge Aid;210000;1;legacy:5 follower:5
+702;Spenden;Tierheim-Unterstützung;Animal Haven Support;1500000;1;brand:7 legacy:7 follower:7
+703;Spenden;Medizinische Hilfe;Medical Aid;2100000;1;brand_points:150 legacy_points:150 xfactor:2
+704;Spenden;Großzügige Spende;Generous Donation;3600000;1;brand_points:150 legacy_points:150 traits:1
+800;Dienstleistungen;Wellness-Ratgeber;Wellness Guide;270000;1;legacy:5 management:5 brand:5
+805;Dienstleistungen;Stil-Skulpteur;Style Sculptor;30000;1;teammates:5 brand:5
+806;Dienstleistungen;Zahnplaner;Smile Architect;210000;1;brand:7 legacy:5
+807;Dienstleistungen;Tattoos;Inked Impressions;30000;1;brand:5 follower:5
+808;Dienstleistungen;Frustshoppen;Retail Therapy;120000;1;durability:1 deking:1
+809;Dienstleistungen;Prestigezirkel;Prestige Circle;1020000;1;management:7 brand:10 legacy:7
+810;Dienstleistungen;Kunstliebhaber;Art Connoisseur;1260000;1;traits:2 xfactor:2
+901;Freizeit;Glamouröse Gala;Glam Gala;200000;0;agility:1 endurance:-1
+904;Freizeit;Kontinental-Quest;Continental Quest;100000;0;hand_eye:2 acceleration:1 fighting_skill:1
+1001;Legendär;Meeresmajestät;Ocean Majesty;1000000;1;teammates:10 brand:10 traits:3
+1003;Legendär;Villa am See;Seaside Villa;1000000;1;fans:10000 xfactor:2 traits:1
+1004;Legendär;Geheime Insel;Secret Isle;4000000;1;traits:6 xfactor:6 follower:10
+1006;Legendär;Prächtiges Anwesen;Grand Estate;1300000;1;xfactor:3 traits:3

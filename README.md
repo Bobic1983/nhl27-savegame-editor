@@ -1,9 +1,9 @@
-# NHL 27 Franchise Savegame Editor
+# NHL 27 Savegame Editor
 
-A Windows editor for **NHL 27 Franchise Mode** saves. Change players, rosters, contracts, coaches,
-created teams and a few league-wide settings, then load the edited franchise in the game.
+A Windows editor for **NHL 27 Franchise Mode** and **Be a Pro** saves. Change players, rosters, contracts, trades, coaches,
+created teams, league-wide settings and your own pro, then load the edited save in the game.
 
-**Current version:** [1.3.1](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
+**Current version:** [1.4.0](../../releases/latest) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) ·
 [Technical documentation](docs/TECHNICAL.md)
 
 > [!WARNING]
@@ -19,12 +19,12 @@ created teams and a few league-wide settings, then load the edited franchise in 
 
 ## In short
 
-1. **Open file …** → choose the `DATA` file of your franchise ([where are my saves?](#where-are-my-saves)).
+1. **Open file …** → choose the `DATA` file of your franchise or Be a Pro career ([where are my saves?](#where-are-my-saves)).
 2. Make your changes and press **Save**. The editor writes a **new folder**; your own save is not touched.
-3. Copy the new `DATA` **and** `INDEX` into your save folder yourself, replacing the old ones, and restart the game.
+3. **PC version:** **Save** asks whether the new save should go straight into the game. Or copy the new `DATA` **and** `INDEX` into your
+   save folder yourself, replacing the old ones. Then load the save in the game.
 
-You replace the files by hand on purpose, purely for safety: nothing happens to your franchise until you decide it, and
-the original files are always kept. Step by step: [How saving works](#how-saving-works--please-read).
+Nothing happens to the save in the game until you say yes, and the original files are always kept. Step by step: [How saving works](#how-saving-works--please-read).
 
 ## Which saves work
 
@@ -33,8 +33,8 @@ the original files are always kept. Step by step: [How saving works](#how-saving
 - **NHL 27 on PS5** – the save format is the same, but only if you can copy save files off and back onto your
   console. That needs extra tools and a modified console and is not covered here.
 
-Only **Franchise Mode** saves are supported (a save slot folder such as `BeAGM1` with the two files `DATA` and
-`INDEX`). Other game modes, roster files and other NHL versions are not supported. Saves with an unknown internal
+**Franchise Mode** (folders `BeAGM…`) and **Be a Pro** (folders `BeAPro…`) are supported, each with the two files `DATA` and
+`INDEX`. Other game modes, roster files and other NHL versions are not supported. Saves with an unknown internal
 layout are refused before anything is written. Details: [Savegame format compatibility](PROJECT_STATUS.md#savegame-format-compatibility).
 
 The interface is available in **English and German**. It starts in the language of your Windows; the button at
@@ -45,9 +45,11 @@ the top switches it (takes effect after a restart).
 | Area | Examples |
 |---|---|
 | Players | name, jersey number, nationality, birthday, birthplace, height, weight, shooting hand, all ratings, X-Factors, potential, contract and salary, portrait, 3D head, hair, eyes, eyebrows and beard, commentary name, injuries, season stats |
-| Teams | move players between NHL team and farm team, budget and arena facilities, coaches (names, skills, training focus, style, portrait and 3D head), scouts, team strategies, name, city, nickname, commentator name and logo of **created** teams |
+| Pro (Be a Pro) | your own player, skater or goalie: attributes and experience points, traits, X-Factors, activities, likability, purchases, money, points, contract, stats |
+| Teams | move players between NHL team and farm team, captain and alternates, budget and arena facilities, coaches (names, skills, training focus, style, portrait and 3D head), scouts, team strategies, name, city, nickname, commentator name and logo of **created** teams |
 | Staff | all coaches of the league, also those without a contract, in one list; free scouts with all their skills (viewing only) |
-| League | salary limit for all players or one team, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix (faces, nations, birthplaces), injury list, draft order |
+| Trades | trade players, signing rights and draft picks between two clubs, also farm team players |
+| League | salary limit for all players or one team, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix (faces, nations, birthplaces), injury list, draft order, records of the league and of every team |
 
 An input counts as soon as you type or click it, but nothing is written until you press **Save**. The page
 **Changed** lists every change with its old and new value; each one can be taken back there. You can also save the
@@ -62,12 +64,29 @@ The screenshots on this page were taken without a game, so they show silhouettes
 
 ![Team view](screenshots/team.png)
 
+## Trades
+
+Pick two clubs, double-click players, unsigned prospects or draft picks to put them into the offer, and make the trade. Both offers change
+clubs in one step, and the page **Changed** can take it back. Confirmed in the game for the franchise; in Be a Pro swapping players is confirmed, signing rights and draft picks not yet.
+
+![Trades](screenshots/trades.png)
+
+## Be a Pro
+
+Open a save from a `BeAPro…` folder and the editor turns brown, like the menus of that mode. The page **Pro** holds your own player:
+attributes with their experience points, trait trees, X-Factors, activities, likability, purchases, money and points. Goalies get their own
+attributes, traits and purchases.
+
+![Be a Pro: attributes](screenshots/pro.png)
+
+![Be a Pro: traits](screenshots/pro-traits.png)
+
 ## Team strategies
 
 All strategy pages of the game in one view: team strategy, every forward line, defense pair, power play and
 penalty kill unit. Save your settings as named tactics and switch between them with one click.
 Strategies can be changed for **the team you control** in your franchise; the game keeps them no matter which
-coach you have. Needs the optional [game database](#game-database-optional).
+coach you have.
 
 ![Team strategies](screenshots/strategies.png)
 
@@ -81,6 +100,9 @@ does not fit the name at all. **Make rookies believable** fixes that in one go:
   fills in a real birthplace from that country,
 - optionally also gives a face to the draft prospects that came with the game but have no picture.
 
+Some players show no face at all in the game, not even the gray one: their portrait is switched on, but the game has no picture for it. The
+button **Missing pictures: gray silhouette** switches these portraits off in the whole league (not yet confirmed in the game).
+
 You see a preview first, can reroll it, and nothing is written until you save.
 
 ![Rookies](screenshots/rookies.png)
@@ -89,7 +111,7 @@ You see a preview first, can reroll it, and nothing is written until you save.
 
 After the draft lottery you can reorder the picks of a round, for example the worst team first without a
 lottery. Pick numbers stay; only the teams on them swap. The new order is shown in the game; the draft itself
-has not been fully tested yet. Needs the optional [game database](#game-database-optional).
+has not been fully tested yet.
 
 ![Draft order](screenshots/league.png)
 
@@ -100,11 +122,11 @@ has not been fully tested yet. Needs the optional [game database](#game-database
 | [nhl27-pc-rc3-plus](https://github.com/Bobic1983/nhl27-pc-rc3-plus) | `_SaveData\PPSA34063\` in the folder with `Play-NHL27.cmd` |
 | [Faceoff](https://github.com/MatusRiedl/nhl27-pc-faceoff) | `_SaveData\PPSA34063\` in the folder with `Faceoff.exe` |
 
-Every franchise has its own folder there: `BeAGM0` is franchise no. 1 in the game, `BeAGM1` is no. 2 and so on. Inside are the
-two files you need, `DATA` and `INDEX`.
+Every franchise has its own folder there: `BeAGM0` is franchise no. 1 in the game, `BeAGM1` is no. 2 and so on. Be a Pro careers are in
+`BeAPro0` (no. 1), `BeAPro1` (no. 2) and so on. Inside are the two files you need, `DATA` and `INDEX`.
 
-- `BeAGM12`, `BeAGM13` and `BeAGM14` are automatic backups of the game. It overwrites them again and again, so do not edit those.
-- `Profile0` and `RosterCustom…` are not franchises and cannot be opened.
+- `BeAGM12` to `BeAGM14` and `BeAPro12` to `BeAPro14` are automatic backups of the game. It overwrites them again and again, so do not edit those.
+- `Profile0` and `RosterCustom…` cannot be opened.
 - `PPSA34063` is the ID of the game and may be different for another edition.
 
 ## How saving works – please read
@@ -114,10 +136,13 @@ after the save slot, for example `BeAGM1`.
 
 1. Copy the slot folder somewhere safe (backup).
 2. In the editor: **Open file** → choose the `DATA` file.
-3. Make your changes, then press **Save** and choose a name for the output folder. The editor **never overwrites your save**.
-   It creates a new folder with a new `DATA` + `INDEX` and puts a copy of your original files next to them.
-4. Close the game. Copy the new `DATA` **and** `INDEX` back into **the same slot folder they came from** and replace the old
-   files. This step is done by hand for safety only, so that no click in the editor can damage your franchise.
+3. Make your changes, then press **Save** and choose a name for the output folder. The editor always
+   creates a **new folder** with a new `DATA` + `INDEX` and puts a copy of your original files next to them.
+4. Put the new save into the game:
+   - **PC version, save opened straight from `_SaveData`:** **Save** asks once: **Yes** replaces the save in the game, **No** only
+     writes a folder. It only replaces a save that is still the one you opened. Load it again in the game afterwards.
+   - **By hand (always works):** close the game, copy the new `DATA` **and** `INDEX` back into **the same slot folder they came from** and
+     replace the old files.
 
 > [!IMPORTANT]
 > **Stay in the same slot.** A save edited from `BeAGM1` must go back into `BeAGM1`.
@@ -150,10 +175,10 @@ backup) back into the slot folder, restart the game and load again. Always resto
 
 - Windows 10 or 11, 64-bit
 - About 70 MB of disk space for the unpacked download
-- From source only: Python 3.12 or newer with Tkinter, and Pillow 10 or newer
+- From source only: Python 3.12 or newer with Tkinter, and Pillow 10 or newer; for packed game folders also `zstandard`
 
 **Easy way:** download the ZIP from [Releases](../../releases), unpack it and double-click
-`NHL Editor.bat`. Python and Pillow are included, nothing else to install.
+`NHL Editor.bat`. Python, Pillow and zstandard are included, nothing else to install.
 
 **From source:** install [Python 3.12](https://www.python.org/) or newer, then run
 
@@ -184,6 +209,9 @@ The download contains **no pictures**. The editor shows portraits, crests, heads
 - **Otherwise:** press **Select eboot.bin …** next to **Open file …** (or click the hint below a silhouette) and pick the file `eboot.bin` of your game. The folders `Data` and
   `Patch` must be next to it.
 
+**Packed game folders** (with files like `ampr_zstd.index` and `ampr_zstd-000.pak`) work since version 1.4.0, you do not have to unpack
+them. Not tested with a real one yet, please tell me if it works for you.
+
 The first time, the editor looks up where each picture is. This takes up to a minute and is repeated only after a game
 update. The list of places is kept in the folder `kopfbilder`; the pictures themselves are not copied. If the PC port
 uses a mod folder (`KYTY_MOD_DIR`), its pictures are shown instead of the original ones.
@@ -194,9 +222,10 @@ exported yourself (`portraits/png/<portrait id>.png`, or any folder chosen with 
 
 ## Game database (optional)
 
-Draft order, team strategies and ages by game date need the game's database. It comes from the game and is **not part of
-this repository or the download**. If you want these pages, extract it from **your own copy of the game** and place both
-files in the editor folder: `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_game-meta.xml`.
+Since version 1.4.0 all pages work without it. Only one thing still comes from the game's database: the career stats of players **before**
+the start of your franchise. The database comes from the game and is **not part of this repository or the download**. If you want to see
+these seasons, extract it from **your own copy of the game** and place both files in the editor folder:
+`diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_game-meta.xml`.
 
 `portraits/catalog.csv` in this repository only lists portrait IDs and file hashes, no images.
 
@@ -207,13 +236,16 @@ files in the editor folder: `diagnostics/nhl27-datenbank/nhl_game.db` and `nhl_g
   editor says so and shows numbers instead.
 - The game changes X-Factors by itself too, mainly between two seasons.
 - Contract years of coaches and the eye colour of players are not yet checked in the game.
+- **Be a Pro:** trades with signing rights or draft picks and changed season stats are **not yet confirmed in the game**. During a season
+  the editor fills the lines of both teams after a trade or move (confirmed), because the game does not do it in this mode. Players moved up or down stay there until training camp, then the game sorts the rosters itself. The menus of the mode only show it for your own pro. Keep a copy of your save.
+- Goalies who played for two clubs in one season: the stats list of the game shows save percentage and goals-against average of only one
+  club. The game does this after its own trades too; the player card and the career page are right.
 - Season stats can be edited, but this is **not yet confirmed in the game**. Career stats are display only.
   Goalie games, wins and losses are locked.
 - The **team store level** cannot be changed: every edited level made the game crash while simulating.
 - Strategy changes for a **standard NHL team** (not a created team) are not yet confirmed in the game.
 - After reordering draft picks, the order is shown in the game; a complete draft has not been tested yet.
 - In the English interface numbers still use German formatting (`3.190`), and a few buttons may be cut off.
-- Ages follow the in-game date only with the optional game database; without it your PC's date is used.
 - Only about 2,000 of the 16,309 commentary names are recorded in the game; the list marks them with ♪.
 - A very full save may not have room for the changes. The editor then stops and writes nothing.
 
@@ -229,7 +261,7 @@ personal data, and say which editor version you used.
 - **Matus Riedl** for making NHL 27 playable on PC ([Faceoff](https://github.com/MatusRiedl/nhl27-pc-faceoff)).
 - Save format research, editor and testing: Bobic1983, with a lot of help from AI assistants
   (Claude, Codex). Features were tried in the game wherever possible; risky fields stay locked.
-- The download bundles Python and Pillow, see [third-party notices](THIRD_PARTY_NOTICES.md).
+- The download bundles Python, Pillow and zstandard, see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## License
 

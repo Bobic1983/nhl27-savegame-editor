@@ -47,8 +47,8 @@ class CoachEditor(CoachSection):
         self.panes = ttk.Panedwindow(self.frame, orient='horizontal')
         self.panes.pack(fill='both', expand=True)
         left, right = ttk.Frame(self.panes, padding=(0, 0, 14, 0)), ttk.Frame(self.panes)
-        self.panes.add(left, weight=2)
-        self.panes.add(right, weight=4)
+        self.panes.add(left, weight=0)
+        self.panes.add(right, weight=1)
         self.make_filters(left)
         self.counter = tk.StringVar()
         ttk.Label(left, textvariable=self.counter).pack(side='bottom', anchor='w', pady=7)
@@ -331,7 +331,7 @@ class CoachEditor(CoachSection):
 
     # ------------------------------------------------------------------ the section of the window
     def available(self):
-        return self.app.is_nhl27 and self.app.document is not None
+        return self.app.is_nhl27 and self.app.document is not None and not self.app.document.be_a_pro     # no staff in Be a Pro
 
     def refresh(self):
         """The section was opened, or values were changed elsewhere."""

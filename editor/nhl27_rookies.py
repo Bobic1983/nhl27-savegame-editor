@@ -26,6 +26,8 @@ CATALOG_FILE = HERE.parent/'portraits/catalog.csv'
 # Face pool of the portrait mod (NewGAN principle, 06.12.2026): invented faces per nation group, served by the
 # port's mod. Only entries with "im_mod": true are assigned; they exist in the game only with the mod active.
 AI_POOL_FILE = HERE.parent/'auftraege/portraet-mod/pool.json'
+MOD_PORTRAITS = 40_000
+FIRST_CLASS = 2026      # the last real draft before the franchise; older draft years are players of the real NHL
 AI_GROUPS = {'nordamerika': {0, 14}, 'skandinavien': {69, 68, 66}, 'finnland_baltikum': {67, 71, 74, 75},
              'osteuropa': {76, 77, 70, 72, 91}, 'mitteleuropa': {82, 95, 97, 85, 78, 96, 86, 84}}
 
@@ -75,6 +77,12 @@ def is_premade_without_image(values, portrait_id, catalog):
     User-created players ('$' birthplace) never qualify. Only the portrait may change (user, 10.11.2026)."""
     place = values['birthplace'].strip()
     return bool(place) and not place.startswith('$') and portrait_id not in catalog
+
+
+def has_picture(values, catalog):
+    """Portrait switched on and there is a picture: one of the game, or a number of a portrait mod. Such a face is never replaced; the
+    faces of the Quebec team are not in the pool of the rookie fix and would have been lost (01.01.2027)."""
+    return values['portrait_flag'] == 1 and (values['portrait_id'] in catalog or values['portrait_id'] >= MOD_PORTRAITS)
 
 
 def load_catalog(path=CATALOG_FILE):
@@ -179,6 +187,7 @@ class Proposal:
     values: dict = field(default_factory=dict)   # field -> new value
     before: dict = field(default_factory=dict)   # field -> old value
     reasons: list = field(default_factory=list)
+    premade: bool = False                        # shipped prospect: only the portrait changes
 
 
 def draft_classes(doc):
@@ -190,6 +199,18 @@ def draft_classes(doc):
         if is_generated(values, player.portrait_id, catalog):
             years[values['draft_year']] += 1
     return sorted((y for y in years if y != 2155), reverse=True), years
+
+
+def classes_without_pictures(doc):
+    """Draft year -> number of shipped prospects without a picture. They are still there when all generated players are done."""
+    catalog = load_catalog()
+    years = Counter()
+    for offset, player in doc.players.items():
+        values = doc.values(offset)
+        if (FIRST_CLASS <= values['draft_year'] != 2155 and is_premade_without_image(values, player.portrait_id, catalog)
+                and not has_picture(values, catalog)):
+            years[values['draft_year']] += 1
+    return years
 
 
 def class_ranking(doc, year):
@@ -260,7 +281,8 @@ def plan(doc, year, portraits=33, names=100, seed=0, catalog=None, pool=None, pr
         player = doc.player(offset)
         values = doc.values(offset)
         if not is_generated(values, player.portrait_id, catalog):
-            if premade and rank <= portraits and is_premade_without_image(values, player.portrait_id, catalog):
+            if (premade and rank <= portraits and is_premade_without_image(values, player.portrait_id, catalog)
+                    and not has_picture(values, catalog)):
                 proposal = Proposal(offset, rank, f"{values['first_name']} {values['last_name']}")
                 proposal.nation_for_portrait = values['nationality']
                 proposal.premade = True
@@ -314,7 +336,6 @@ def plan(doc, year, portraits=33, names=100, seed=0, catalog=None, pool=None, pr
     owners = [(entry, owner_nation(entry)) for entry in free]
     taken = set()
     ai_pool = load_ai_pool() if ai_pool is None else ai_pool
-    ai_ids = {pid for pid, _ in ai_pool}
     ai_free = [(pid, group) for pid, group in ai_pool if pid not in used_portraits]
     # Mixed over all series; in pool order everybody got a face of the first series (user, 23.12.2026). Own generator, so
     # the nation and birthplace draws above do not depend on the pool.
@@ -324,7 +345,7 @@ def plan(doc, year, portraits=33, names=100, seed=0, catalog=None, pool=None, pr
         if nation is None:
             continue
         values = doc.values(proposal.offset)
-        if values['portrait_flag'] == 1 and (values['portrait_id'] in ai_ids or values['portrait_id'] in catalog):
+        if has_picture(values, catalog):
             continue   # already has a mod face or a game portrait
         # Generated (invented) players get a mod face of their nation group first. Real prospects never do.
         if not getattr(proposal, 'premade', False):
@@ -351,6 +372,34 @@ def plan(doc, year, portraits=33, names=100, seed=0, catalog=None, pool=None, pr
         proposal.reasons.append('Porträt ergänzt (mitgeliefertes Talent ohne Bild)'
                                 if getattr(proposal, 'premade', False) else 'Porträt zugeordnet')
     return [p for p in proposals if p.values]
+
+
+def faceless(doc, known=(), catalog=None):
+    """Players whose portrait is switched on although there is no picture for it: the game then shows nothing at all (01.01.2027).
+
+    The game itself ships about 190 of them in every franchise, 52 in the class of 2027. known: further pictures, those of a mod.
+    Numbers from MOD_PORTRAITS on that the game does not have are the ones of portrait mods; they stay as they are, because the
+    mod may just not be found."""
+    catalog = load_catalog() if catalog is None else catalog
+    found = []
+    for offset in doc.players:
+        values = doc.values(offset)
+        number = values['portrait_id']
+        if values['portrait_flag'] == 1 and number < MOD_PORTRAITS and number not in catalog and number not in known:
+            found.append(offset)
+    return found
+
+
+def show_silhouettes(doc, offsets):
+    """Switch these portraits off; the number stays. All or nothing."""
+    before = dict(doc.pending)
+    try:
+        for offset in offsets:
+            doc.stage(offset, {'portrait_flag': 0})
+    except ValueError:
+        doc._set_pending(before)
+        raise
+    return set(offsets)
 
 
 def stage(doc, proposals):

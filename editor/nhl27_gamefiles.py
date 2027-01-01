@@ -24,6 +24,7 @@ import time
 from pathlib import Path
 
 import nhl27_archives as archives
+import nhl27_packed as packed
 
 HERE = Path(__file__).resolve().parent
 BASE = HERE.parent
@@ -51,7 +52,11 @@ EBOOT = 'eboot.bin'
 # ---------------------------------------------------------------- game folder
 def missing(game):
     """Why this folder cannot be read, or None."""
-    if not all((Path(game)/toc).is_file() for toc in (LISTS_TOC, MAPPING_TOC, *UI_TOCS)):
+    try:
+        found = all(packed.locate(game, toc) for toc in (LISTS_TOC, MAPPING_TOC, *UI_TOCS))
+    except (OSError, ValueError) as error:          # a packed folder that is damaged or new to the editor
+        return str(error)
+    if not found:
         return 'Das ist kein Spielordner von NHL 27 (erwartet: der Ordner mit „Data“, „Patch“ und eboot.bin).'
     return None
 
@@ -80,7 +85,7 @@ def guess(save_folder):
     parts = Path(save_folder).relative_to(port/'_SaveData').parts
     if parts:
         found.append(port/parts[0])
-    return next((game for game in found if game.is_absolute() and (game/UI_TOCS[0]).is_file()), None)
+    return next((game for game in found if game.is_absolute() and missing(game) is None), None)
 
 
 def mod_folder(game, port=None):
@@ -100,7 +105,7 @@ def mod_folder(game, port=None):
 
 def signature(game, port=None):
     """Changes when the game gets an update or another mod: size and time of the directories read here."""
-    paths, mod = {toc: Path(game)/toc for toc in (LISTS_TOC, MAPPING_TOC, *UI_TOCS)}, mod_folder(game, port)
+    paths, mod = {toc: packed.locate(game, toc) or Path(game)/toc for toc in (LISTS_TOC, MAPPING_TOC, *UI_TOCS)}, mod_folder(game, port)
     if mod:
         paths.update({f'{mod}: {name}': mod/name for name in (LISTS_TOC, MAPPING_TOC, *UI_TOCS, MOD_LIST) if (mod/name).is_file()})
     result = {}
@@ -166,7 +171,7 @@ class Game:
     def path(self, name):
         """File of the game, or the one the mod puts over it."""
         over = self.mod/name if self.mod else None
-        return over if over is not None and over.is_file() else self.folder/name
+        return over if over is not None and over.is_file() else packed.locate(self.folder, name) or self.folder/name
 
     def read(self, place, decode=True):
         name, start, size = place
@@ -230,9 +235,9 @@ class Game:
     def bundle_names(self):
         names = set()
         for layer in ('Patch', 'Data'):
-            for path in sorted((self.folder/layer/'Ps5').glob('*.toc')):
+            for toc in packed.names(self.folder, f'{layer}/Ps5', '.toc'):
                 try:
-                    names |= {name.lower() for name, _ in self.index(f'{layer}/Ps5/{path.name}')}
+                    names |= {name.lower() for name, _ in self.index(f'{layer}/Ps5/{toc}')}
                 except ValueError:      # globalsfull.toc of the patch has no readable bundle table
                     pass
         return names

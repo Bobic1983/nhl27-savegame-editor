@@ -226,15 +226,18 @@ def encode_block_exact_size(data: bytes, target_size: int) -> bytes | None:
     return block
 
 
-def patch_frame_balanced_size(data: bytes, offset: int, expected: bytes) -> bytes:
+def patch_frame_balanced_size(data: bytes, offset: int, expected: bytes, longer: bool = False) -> bytes:
     """Balance block sizes while retaining the frame's total encoded length.
 
     Decoded block sizes and frame boundaries stay fixed. Encoded sizes may
     shift between blocks; one changed block can borrow compression savings
     from another block whose decoded content remains identical.
+
+    longer: expected may have another length; the last block takes the difference. The
+    encoded length stays the same all the same.
     """
     original = decode_frame(data, offset)
-    if len(expected) != len(original.decoded):
+    if len(expected) != len(original.decoded) and not longer:
         raise ValueError("decoded frame length must remain fixed")
     if not original.block_independent or original.block_checksum:
         raise Lz4Error("balanced patch requires independent blocks without block checksums")
@@ -255,7 +258,12 @@ def patch_frame_balanced_size(data: bytes, offset: int, expected: bytes) -> byte
         block = data[pos:pos + size]
         pos += size
         decoded = block if stored else decode_block(block)
-        wanted = expected[decoded_base:decoded_base + len(decoded)]
+        last = data[pos:pos + 4] == b"\0\0\0\0"
+        wanted = expected[decoded_base:None if last else decoded_base + len(decoded)]
+        if len(wanted) > maximum:
+            raise Lz4Error("last block has no room for the additional bytes")
+        if not wanted or not last and len(wanted) != len(decoded):
+            raise Lz4Error("only the last block may get shorter")
         changed = wanted != decoded
         encoded = block
         if changed:
@@ -274,8 +282,9 @@ def patch_frame_balanced_size(data: bytes, offset: int, expected: bytes) -> byte
         decoded_base += len(decoded)
     delta = sum(len(block["encoded"]) - block["size"] for block in blocks)
     if delta > 0:
-        for block in blocks:
-            if block["changed"] or block["stored"]:
+        # Changed blocks come last: their encoding may still be looser than needed (31.12.2026).
+        for block in sorted(blocks, key=lambda block: block["changed"]):
+            if block["stored"]:
                 continue
             dense = encode_block_dense(block["wanted"])
             savings = len(block["encoded"]) - len(dense)

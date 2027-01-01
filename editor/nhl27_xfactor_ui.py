@@ -4,10 +4,15 @@ its menu, each with its three levels as pictures.
 A click on a level counts at once and can be undone on the page "Geändert". It goes to the next free place or replaces the one
 marked on top; for an X-Factor the player already has it changes the level. Rules and names: nhl27_xfactors; pictures:
 nhl27_gamefiles, without a game folder plain signs in the same colours.
+
+For the own player of Be a Pro every level also shows its price in the game, in orange when his attributes are too low: the game takes such a
+level away when it loads the save. Pointing at a level tells what it needs (31.12.2026, rules: nhl27_career).
 """
 import tkinter as tk
 from tkinter import font as tkfont, ttk
 
+import nhl27_career as career
+import nhl27_changes as changes
 import nhl27_i18n as i18n
 import nhl27_xfactors as xfactors
 from nhl27_head_ui import WARNING
@@ -19,6 +24,8 @@ SIGNS = {1: 'I', 2: 'II', 3: 'III'}
 
 class XFactorTab:
     NOTE = 'Das Spiel ändert X-Factors auch selbst, vor allem zwischen zwei Saisons.'
+    OWN_NOTE = ('Zahl: Preis in X-Factor-Punkten im Spiel, hier kostet es nichts. Orange: Attribut zu niedrig, das Spiel entfernt die Stufe '
+                'beim Laden.')
     FULL = 'Alle drei Plätze sind belegt. Klicke oben zuerst den an, der ersetzt werden soll.'
     PLACE_HEIGHTS = (78, 48)        # the places on top, normal and for a low window
     SYMBOLS = (56, 48, 40, 34)      # sizes for the pictures of the levels, the largest that fits is taken
@@ -54,7 +61,7 @@ class XFactorTab:
             canvas.bind('<Configure>', lambda _event: self.draw())
             canvas.bind('<Button-1>', self.clicked)
             canvas.bind('<Motion>', self.moved)
-            canvas.bind('<Leave>', lambda event: event.widget.itemconfigure('hover', outline=''))
+            canvas.bind('<Leave>', self.left)
         for event in ('<MouseWheel>', '<Button-4>', '<Button-5>'):
             self.canvas.bind(event, self.wheel)
         self.frame.bind('<Map>', lambda _event: self.refresh() if self.stale else None)
@@ -85,6 +92,17 @@ class XFactorTab:
         doc = self.app.document
         return xfactors.chosen({key: doc.pending.get((self.offset, key), doc.original(self.offset, key)) for key in xfactors.KEYS})
 
+    def own_player(self):
+        """The document if the rules of Be a Pro count for this player, else None."""
+        doc = self.app.document
+        return doc if career.available(doc) and doc.own_player(self.offset) else None
+
+    def needs(self, number, level):
+        """What a level needs, as text; empty if nothing."""
+        return ' · '.join('hängt an der Karriere, siehe Voraussetzungen im Spiel' if name in career.COUNTERS else
+                          f"{changes.RATING_LABELS[self.app.document.career.role.goalie]['active_'+name]} ab {least} (jetzt {now})"
+                          for name, least, now in career.needs(self.app.document, number, level))
+
     def target(self, items):
         """Place the next X-Factor goes to, or None when all are taken and none is marked."""
         if self.place is not None and self.place < len(items):
@@ -112,8 +130,22 @@ class XFactorTab:
         self.draw_choices(dict(items), self.app.document.position(self.offset) == 4)
         for canvas in (self.bar, self.canvas):
             canvas.create_rectangle(0, 0, 0, 0, outline='', width=2, tags='hover')
+        self.tell()
+
+    def tell(self, choice=None):
+        """The line above the levels; choice: (number, level) under the mouse."""
+        items, own = self.items(), self.own_player()
+        target = self.target(items)
+        lost = next((item for item in items if own and not career.allowed(own, *item)), None)
+        warning = bool(self.failed)
         if self.failed:
             text = self.failed
+        elif own and choice:
+            number, level = choice
+            text = f'{xfactors.name(number)} · {xfactors.LEVEL_NAMES[level]} · {self.needs(number, level) or "keine Voraussetzungen"}'
+            warning = not career.allowed(own, number, level)
+        elif lost:
+            text, warning = f'Das Spiel wird {xfactors.name(lost[0])} entfernen · {self.needs(*lost)}', True
         elif target is None:
             text = 'Stufe unten anklicken. Zum Ersetzen zuerst oben den Platz wählen.'
         elif target < len(items):
@@ -121,7 +153,7 @@ class XFactorTab:
         else:
             text = f'Platz {target+1} ist frei: Klicke unten auf eine Stufe.'
         self.caption.set(text)
-        self.caption_label.configure(foreground=WARNING if self.failed else TEXT)
+        self.caption_label.configure(foreground=WARNING if warning else TEXT)
 
     def fitting(self, text, width):
         """The largest font size with which the text fits into one line."""
@@ -148,7 +180,7 @@ class XFactorTab:
         card = (bar.winfo_width()-(xfactors.PLACES-1)*self.GAP)//xfactors.PLACES
         if card < 100:
             return
-        size = 38 if low else 62 if card >= 250 else 46
+        size, own = 38 if low else 62 if card >= 250 else 46, self.own_player()
         first, second = (16, 34) if low else (36, 59)
         for place in range(xfactors.PLACES):
             x, used, marked = place*(card+self.GAP), place < len(items), place == target
@@ -169,7 +201,8 @@ class XFactorTab:
             self.symbol(bar, number, level, middle, height//2, size)
             text = xfactors.name(number)
             bar.create_text(left, first, anchor='w', text=text, fill=TEXT, font=(FONT_FAMILY, self.fitting(text, right-left), 'bold'))
-            bar.create_text(left, second, anchor='w', text=xfactors.LEVEL_NAMES.get(level, f'Stufe {level}'), fill=COLOURS.get(level, MUTED),
+            lost = own is not None and not career.allowed(own, number, level)
+            bar.create_text(left, second, anchor='w', text=xfactors.LEVEL_NAMES.get(level, f'Stufe {level}'), fill=WARNING if lost else COLOURS.get(level, MUTED),
                             font=(FONT_FAMILY, 10, 'bold'))
             remove = bar.create_text(right, second, anchor='e', text='Entfernen', fill=TEXT if marked else MUTED, font=(FONT_FAMILY, 9, 'underline'))
             x1, y1, x2, y2 = bar.bbox(remove)
@@ -204,12 +237,14 @@ class XFactorTab:
             bottoms.append(y)
         # The note fills the space below the shortest group; for goalies there is only one, it goes below everything.
         column = bottoms.index(min(bottoms))
-        note = canvas.create_text(1 if goalie else column*(cell+gap)+1, max(bottoms) if goalie else bottoms[column], anchor='nw', text=self.NOTE,
+        note = canvas.create_text(1 if goalie else column*(cell+gap)+1, max(bottoms) if goalie else bottoms[column], anchor='nw',
+                                  text=self.OWN_NOTE if self.own_player() else self.NOTE,
                                   width=(width if goalie else cell)-4, fill=MUTED, font=(FONT_FAMILY, 9))
         canvas.configure(scrollregion=(0, 0, width, max(max(bottoms)-gap, canvas.bbox(note)[3])))
 
     def draw_cell(self, x, y, width, size, number, has):
         canvas, step, centre, half = self.canvas, size+4, y+size//2+2, size//2+1
+        own = self.own_player()
         canvas.create_rectangle(x+1, y, x+width-2, y+size+4, fill=ACCENT_DARK if has else SURFACE, outline=ACCENT if has else LINE)
         space = width-3*step-14
         canvas.create_text(x+8, centre, anchor='w', text=self.label(number, space), width=space, fill=TEXT, font=(FONT_FAMILY, 9, 'bold'))
@@ -219,6 +254,11 @@ class XFactorTab:
             if level == has:
                 canvas.create_rectangle(*box, fill=FIELD, outline=SELECT, width=2)
             self.symbol(canvas, number, level, middle, centre, size)
+            if own and (number, level) in own.career.role.rules:
+                price = canvas.create_text(middle+half-2, centre+half-1, anchor='se', text=str(own.career.role.rules[number, level][0]), tags='price',
+                                           fill=TEXT if career.allowed(own, number, level) else WARNING, font=(FONT_FAMILY, 9, 'bold'))
+                x1, y1, x2, y2 = canvas.bbox(price)
+                canvas.tag_lower(canvas.create_rectangle(x1-2, y1, x2+1, y2, fill=BG, outline=''), price)
             self.spots[canvas].append((*box, ('choose', number, level)))
 
     # -------------------------------------------------------- mouse
@@ -234,6 +274,13 @@ class XFactorTab:
         if spot:
             event.widget.coords('hover', *spot[:4])
         event.widget.itemconfigure('hover', outline=SELECT if spot else '')
+        if self.ready() and self.own_player():
+            self.tell(spot[4][1:] if spot and spot[4][0] == 'choose' else None)
+
+    def left(self, event):
+        event.widget.itemconfigure('hover', outline='')
+        if self.ready() and self.own_player():
+            self.tell()
 
     def clicked(self, event):
         spot = self.spot_at(event)

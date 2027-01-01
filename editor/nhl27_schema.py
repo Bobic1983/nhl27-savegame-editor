@@ -7,6 +7,7 @@ nie angenommen, sondern mit compare_tables() gegen die Deskriptoren im Save selb
 Gespeicherter Rohwert = Wert - rangelow (aus NHL-24-Doku übernommen; für Felder mit rangelow != 0
 ist das im Save einzeln zu belegen). decode() liefert deshalb immer beide Werte.
 """
+import csv
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -15,6 +16,11 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 META_PATH = ROOT/'diagnostics'/'nhl27-datenbank'/'nhl_game-meta.xml'
 STOCK_DB_PATH = ROOT/'diagnostics'/'nhl27-datenbank'/'nhl_game.db'
+# The tables the editor itself reads, as a list that comes with it. The metadata file is not public, so editor modules use editor_meta()
+# only; what works here then works for everybody (01.01.2027). Written by tools/export_schema.py.
+LIST_PATH = Path(__file__).resolve().parent/'nhl27_schema.csv'
+LIST_COLUMNS = ('table', 'table_name', 'field', 'name', 'type', 'depth', 'low', 'high', 'key', 'update')
+EDITOR_TABLES = ('JbDs', 'jnbu', 'DkWG', 'MuLx', 'IGRW', 'JUfQ')    # draft picks, transactions, tweets, club finances, league states, strategies
 
 # Deskriptor-Typcodes im DB08-Kopf (aus nhl_game.db gegen die Metadatei belegt, siehe Report).
 KIND_NAMES = {0: 'FIELDTYPE_STRING', 3: 'FIELDTYPE_INTEGER'}
@@ -71,6 +77,17 @@ def load_meta(path=META_PATH):
         if meta.short in result:
             raise ValueError('Doppelter Tabellenkurzname in der Metadatei: '+meta.short)
         result[meta.short] = meta
+    return result
+
+
+@lru_cache(maxsize=1)
+def editor_meta():
+    result = {}
+    with open(LIST_PATH, encoding='utf-8', newline='') as source:
+        for r in csv.DictReader(source, delimiter=';'):
+            meta = result.setdefault(r['table'], TableMeta(r['table'], r['table_name'], (), None))
+            meta.fields[r['field']] = FieldMeta(r['field'], r['name'], r['type'], int(r['depth']), int(r['low']), int(r['high']),
+                                                r['key'] == '1', r['update'] == '1')
     return result
 
 

@@ -1,10 +1,11 @@
-"""League section: league-wide salary limit, with a preview before anything changes."""
+"""League section: rules, league-wide salary limit (with a preview before anything changes), rookies, draft, injuries, records."""
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 from nhl27_rookie_ui import RookiePage
 from nhl27_stats_ui import LeagueInjuryPage
 from nhl27_draft_ui import DraftPage
+from nhl27_records_ui import RecordsPage
 from nhl27_rules_ui import RulesPage
 from nhl27_payroll import (salary_cap, preview_payroll, stored_totals, scope_teams,
                            LEAGUE_MINIMUM, MAX_SALARY, SALARY_STEP)
@@ -39,6 +40,8 @@ class LeaguePage:
         self.tabs.add(self.draft_page.frame, text='Draft-Reihenfolge')
         self.injury_page = LeagueInjuryPage(app, self.tabs)
         self.tabs.add(self.injury_page.frame, text='Verletzungen')
+        self.records_page = RecordsPage(app, self.tabs)
+        self.tabs.add(self.records_page.frame, text='Rekorde')
         ttk.Label(body, text='Liga · Spielergehälter', font=('Bahnschrift', 18, 'bold')).pack(anchor='w')
         options = ttk.Frame(body)
         options.pack(fill='x', pady=(6, 8))
@@ -105,13 +108,14 @@ class LeaguePage:
             'spielbestätigt, ebenso das Maximalgehalt (11 und 15 Mio.).')).pack(anchor='w', pady=(6, 0))
 
     def available(self):
-        return self.app.team_page.available() and bool(stored_totals(self.app.document))
+        return self.app.team_page.available() and not self.app.document.be_a_pro and bool(stored_totals(self.app.document))
 
     def load(self):
         self.rules_page.load()
         self.rookie_page.load()
         self.injury_page.load()
         self.draft_page.load()
+        self.records_page.load()
         self.preview = None
         self.staged = set()
         self.table.delete(*self.table.get_children())
@@ -133,18 +137,20 @@ class LeaguePage:
 
     def stage_inputs(self):
         """Before another section is opened or the save is written; False (after a message) if an input does not fit."""
-        return self.rules_page.stage_inputs()
+        return self.rules_page.stage_inputs() and self.records_page.stage_inputs()
 
     def reload_values(self):
         """Something was changed or reset on another page: show the current values again."""
         self.rules_page.load()
         self.injury_page.load()
         self.draft_page.load()
+        self.records_page.refresh()
 
     def set_busy(self, busy):
         self.rules_page.set_busy(busy)
         self.rookie_page.set_busy(busy)
         self.draft_page.set_busy(busy)
+        self.records_page.set_busy(busy)
         state = 'disabled' if busy else 'normal'
         for widget in (self.preview_button, self.discard_button, self.cap_entry):
             widget.configure(state=state)

@@ -1,31 +1,31 @@
-# Project status – NHL 27 Franchise Savegame Editor
+# Project status – NHL 27 Savegame Editor
 
 See also: [README](README.md) · [Changelog](CHANGELOG.md) · [Technical documentation](docs/TECHNICAL.md) · [Agent guide](AGENTS.md)
 
 ## Last Updated
 
-2026-12-27
+2027-01-01
 
 ## Project Overview
 
-A Windows desktop editor for NHL 27 Franchise Mode saves (`DATA` + `INDEX`). It edits players, rosters,
-contracts, staff, facilities, strategies, created teams and a few league-wide settings, and writes a verified copy
+A Windows desktop editor for NHL 27 Franchise Mode and Be a Pro saves (`DATA` + `INDEX`). It edits players, rosters, transfers,
+contracts, staff, facilities, strategies, created teams, league-wide settings and the own pro of Be a Pro, and writes a verified copy
 of the save into a new folder. Independent fan project, not affiliated with EA SPORTS or the NHL.
 
 ## Development Status
 
 **Published / in development.** Public since 2026-12-08. The code in this repository is the same as the code
-in the maintainer's working copy (checked 2026-12-28). Features are added on request of the maintainer and
+in the maintainer's working copy (checked 2027-01-01). Features are added on request of the maintainer and
 released only after local checks; game confirmation follows by playing.
 
 ## Current Version
 
-**1.3.1** (2026-12-28), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.3.1) with
-Windows ZIP (Python 3.12.10 and Pillow 13.0.0 bundled, Pillow's license text included).
+**1.4.0** (2027-01-01), [release](https://github.com/Bobic1983/nhl27-savegame-editor/releases/tag/v1.4.0) with
+Windows ZIP (Python 3.12.10, Pillow 13.0.0 and zstandard 0.26.0 bundled, with their license texts).
 
 ## Technical Architecture
 
-- Python 3.12, Tkinter GUI, Pillow for images; no other dependencies.
+- Python 3.12, Tkinter GUI, Pillow for images, zstandard for packed game folders; no other dependencies.
 - Own LZ4 decoder and exact-size encoder; own DB08 table parser with CRC-32/MPEG-2 header and data checksums.
 - Own read-only reader for the game archives (pictures and lists of heads), no other tools or libraries needed.
 - Staged editing → independent rebuild and re-decode of the whole save → output into a new folder with the
@@ -43,7 +43,7 @@ tools/nhl_db_schema.py   DB08 table parsing and CRC handling
 portraits/catalog.csv    portrait ids + hashes (no images); portraits/png/ is empty, optional own pictures
 teamlogos/png/           empty, optional own pictures
 kopfbilder/              created by the editor: where each picture is in the game (no images, not in the repository)
-diagnostics/nhl27-datenbank/  empty, optional game database supplied by the user
+diagnostics/nhl27-datenbank/  empty, optional game database supplied by the user (career stats before the franchise only)
 saves/exporte/           default output location for exports
 screenshots/             README images
 docs/TECHNICAL.md        technical documentation
@@ -53,7 +53,7 @@ docs/TECHNICAL.md        technical documentation
 
 | Item | Status |
 |---|---|
-| Game | NHL 27, Franchise Mode only |
+| Game | NHL 27, Franchise Mode and Be a Pro |
 | Platform | PC version: tested regularly. PS5: same format, used in earlier tests; needs a way to copy saves |
 | Container | slot folder with `DATA` + `INDEX`, outer LZ4 frame with nested LZ4 streams |
 | Layouts | 8, 10 and 11 inner streams (all known layouts). Others are refused |
@@ -67,6 +67,7 @@ Players (bio, body data, ratings, X-Factors, potential, contract, portrait, 3D h
 roster moves NHL ↔ farm team, facilities and budget, coaches (with style, portrait and 3D head) and scouts, page with all coaches and free scouts, team strategies with named tactics,
 created-team identity (name, city, nickname, commentator name, logo), pictures from the game folder, list of all changes with undo, salary limit (league or one team) with
 payroll totals, NHL salary rules (floor, maximum, minimum, rookie maximum, cap on/off), rookie fix, injury list, draft order after the lottery, saving/reapplying pending changes,
+transfers of players, signing rights and draft picks, captain and alternates, adding injuries, records, Be a Pro (own pro and rosters), putting the save into the PC version,
 English/German interface, check for a newer release. Which of these are confirmed in the game: [docs/TECHNICAL.md §7](docs/TECHNICAL.md#7-editable-data).
 
 ## Module Status
@@ -89,17 +90,23 @@ English/German interface, check for a newer release. Which of these are confirme
 | Changes page (`nhl27_changes*`, `nhl27_cells`) | locally tested |
 | Commentary names (`nhl27_commentary`) | field game-confirmed; recorded names marked from the game's sound files, not checked by listening |
 | Update check (`nhl27_update`) | reads the version number of the newest release, nothing else; can be switched off |
-| Game date (`nhl27_gamedate`) | newest event date of the save, a few days early; needs the game database |
+| Game date (`nhl27_gamedate`) | day of the last salary calculation or newest event of the save, at most a few days early; works without the game database since 1.4.0 |
 | Strategies (`nhl27_strategy*`) | game-confirmed for a created team; standard team pending |
 | Draft order (`nhl27_draft*`) | display in game confirmed; full draft pending |
 | Rookies (`nhl27_rookies*`) | load and portraits confirmed; rule for borrowed English names (1.1.6) not yet |
 | Stats (`nhl27_stats*`) | injuries/healing confirmed; season stat edits not confirmed; playoff lines (one per round) display only |
+| Transfers (`nhl27_transfer_ui`, `nhl27_rosters`, `nhl27_draft`) | franchise: players, signing rights, draft picks and farm team players game-confirmed; Be a Pro: players game-confirmed, rights and picks not yet |
+| Be a Pro (`nhl27_career`, `nhl27_pro_ui`) | attributes, traits, X-Factors, activities, likeability, purchases, money and points game-confirmed, skater and goalie; roster moves kept by the game but not shown there; season stats and the end of a purchase not yet |
+| Captains and injuries | game-confirmed |
+| Records (`nhl27_records*`) | career records and single game records of a team game-confirmed; season and rookie records not yet |
+| Put into the game (`nhl27_install`) | used on the PC version; asks first, default answer No |
 | Pending-change files (`nhl27_pending`) | locally tested |
 | Language (`nhl27_i18n`, `nhl27_lang_en`) | released 1.1.0; some layout and number-format gaps |
 | NHL 25 modules | legacy, not maintained, not in the interface |
 
 ## Recent Changes
 
+- 1.4.0 – Be a Pro, transfers, captain and alternates, injuries, records, putting the save into the PC version.
 - 1.3.1 – saves stored in two parts may grow, no more minutes of searching before that, clean team lists.
 - 1.3.0 – page with all coaches and free scouts, style of coaches, recorded commentary names marked, check for updates.
 - 1.2.0 – pictures from the own game, X-Factors, appearance, coach portraits and heads, logos of created teams, inputs count at once.
@@ -117,18 +124,20 @@ Full list: [CHANGELOG.md](CHANGELOG.md).
 ## Known Issues
 
 - Strategy changes for a standard NHL team are not yet confirmed in the game.
+- Be a Pro: transfers, moving players up and down, changed season stats and the end of a purchase are not confirmed in the game.
+- The stats list of the game shows save percentage and goals-against average of only one club for goalies with two clubs in one season (bug of the game).
 - Season stat edits are not confirmed in the game; goalie games/wins/losses/OTL are locked.
 - Team-store facility level is locked (every edited level crashed the game while simulating).
 - Draft order: complete draft after a reorder not yet tested.
 - English interface: German number format, some buttons cut off.
 - A nationality code without a known name is shown as its number (seen: code 80).
-- Ages use the PC date when the optional game database is missing; with it, the newest event date in the save.
 - Export can stop when a save has no free space and its INDEX carries span metadata in an unknown pattern (none seen so far).
 - The game must be restarted between loading different saves, otherwise it carries over data from the previous one.
 - Release ZIPs up to 1.1.2 do not include Pillow's license text (included from 1.1.3, see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md)).
 
 ## Open Tasks
 
+- Game test: transfers and roster moves in Be a Pro.
 - Game test: strategy change for a standard NHL team.
 - Season-end statistics.
 - Remaining deviations of the calculated overall rating for some older records.
@@ -151,12 +160,13 @@ None beyond the open tasks above. New features are decided by the maintainer.
 |---|---|---|
 | Python | 3.12+ (3.12.10 bundled) | with Tkinter |
 | Pillow | ≥ 10 (13.0.0 bundled) | `requirements.txt` |
+| zstandard | ≥ 0.22 (0.26.0 bundled) | `requirements.txt`, packed game folders only |
 
 ## Build & Test Status
 
 - Release ZIP built from the maintainer's workspace (repository content + trimmed Python runtime + Pillow and its
   license). The SHA-256 of each ZIP is listed in its release notes; each ZIP is checked for game files before upload.
-- Automated tests (private, need real saves): last full run 2026-12-28, 302 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
+- Automated tests (private, need real saves): last full run 2027-01-01, 443 tests, all passed. Details: [docs/TECHNICAL.md §8](docs/TECHNICAL.md#8-tests).
 - No CI in this repository.
 
 ## Development Decisions

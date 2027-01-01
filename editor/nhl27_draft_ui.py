@@ -100,7 +100,7 @@ class DraftPage:
             now = doc.draft_overall(row)
             self.table.insert('', 'end', iid=str(row), values=(
                 now+1, now-first+1, doc.team_name(pick.orig) + (' *' if now != pick.overall else ''),
-                doc.team_name(pick.owner), pick.overall+1 if now != pick.overall else ''))
+                doc.team_name(doc.pick_owner(row)), pick.overall+1 if now != pick.overall else ''))
         if selected is not None and self.table.exists(str(selected)):
             self.table.selection_set(str(selected))
             self.table.see(str(selected))

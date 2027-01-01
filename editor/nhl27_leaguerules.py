@@ -83,11 +83,8 @@ class LeagueRules:
 
 def read_rules(inner):
     """Locate the NHL rows of IGRW once; None when the table is missing or doubled, or a needed row is missing or
-    doubled (or the game metadata is absent)."""
-    try:
-        meta = schema.load_meta()
-    except OSError:
-        return None
+    doubled."""
+    meta = schema.editor_meta()
     found = []
     for index, frame in enumerate(inner):
         if frame.decoded[:4] != b'DB\0\x08':

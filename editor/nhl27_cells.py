@@ -7,7 +7,7 @@ cell(row, column)          None = nothing to edit, a text = why not (shown as no
 commit(row, column, text)  takes the new text over and refreshes the table; only called when the text changed
 """
 import tkinter as tk
-from tkinter import ttk
+from tkinter import font as tkfont, ttk
 
 WHEEL = ('<MouseWheel>', '<Button-4>', '<Button-5>')
 
@@ -17,6 +17,71 @@ def no_wheel(*widgets):
     for widget in widgets:
         for event in WHEEL:
             widget.bind(event, lambda _event: 'break')
+
+
+class NameMarks:
+    """Small coloured marks behind the text of one column, for example (C) and (A) behind the player names.
+
+    A Treeview only knows one colour per row, so each mark is a label laid over its cell. It follows scrolling, sorting,
+    selection and column width and hands the mouse on to the table."""
+
+    def __init__(self, tree, column, bars=(), normal=('#1a3449', '#eef3f6'), selected=('#e4e8eb', '#0f1e2b'), font=None):
+        """bars: (vertical, horizontal) scrollbar; normal, selected: background and text colour of the rows."""
+        self.tree, self.column, self.normal, self.selected = tree, column, normal, selected
+        self.root = tree.nametowidget('.')      # jobs belong to the window, which cancels them when it closes
+        self.font = tkfont.Font(root=tree, font=font or 'TkDefaultFont')
+        self.marks = {}         # row -> (text, colour, colour on a selected row)
+        self.labels = {}        # row -> label
+        self.waiting = None
+        for event in ('<<TreeviewSelect>>', '<Configure>', '<Map>', '<B1-Motion>', '<ButtonRelease-1>'):
+            tree.bind(event, lambda _event: self.later(), add='+')
+        tree.bind('<Destroy>', lambda _event: self.forget(), add='+')
+        for option, bar in zip(('yscrollcommand', 'xscrollcommand'), bars):
+            tree.configure(**{option: lambda first, last, bar=bar: (bar.set(first, last), self.later())})
+
+    def show(self, marks):
+        self.marks = dict(marks)
+        for row in set(self.labels)-set(self.marks):
+            self.labels.pop(row).destroy()
+        self.later()
+
+    def forget(self):
+        if self.waiting is not None:
+            self.root.after_cancel(self.waiting)
+            self.waiting = None
+
+    def later(self):
+        if self.waiting is None and (self.marks or self.labels):
+            self.waiting = self.root.after_idle(self.place)
+
+    def place(self):
+        self.waiting = None
+        chosen = self.tree.selection()
+        for row, (text, colour, dark) in self.marks.items():
+            box = self.tree.bbox(row, self.column) if self.tree.exists(row) else ''
+            label = self.labels.get(row)
+            if not box:
+                if label is not None:
+                    label.place_forget()
+                continue
+            if label is None:
+                label = self.labels[row] = tk.Label(self.tree, bd=0, padx=0, pady=0, font=self.font)
+                for event in ('<Button-1>', '<Double-1>', '<Button-3>', *WHEEL):
+                    label.bind(event, lambda e, name=event: self.pass_on(e, name))
+            back = (self.selected if row in chosen else self.normal)[0]
+            label.configure(text=text, background=back, foreground=dark if row in chosen else colour)
+            x, y, width, height = box
+            size = self.font.measure(text)
+            at = min(4+self.font.measure(self.tree.set(row, self.column))+6, width-size-2)     # 4 = inner margin of a cell
+            label.place(x=x+max(0, at), y=y+1, width=size, height=height-2)
+
+    def pass_on(self, event, name):
+        x, y = event.x+event.widget.winfo_x(), event.y+event.widget.winfo_y()
+        options = {'x': x, 'y': y, 'rootx': event.x_root, 'rooty': event.y_root}
+        if name == '<MouseWheel>':
+            options['delta'] = event.delta
+        self.tree.event_generate(name, **options)
+        return 'break'
 
 
 class CellEditor:

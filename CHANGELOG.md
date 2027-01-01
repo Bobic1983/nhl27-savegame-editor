@@ -7,6 +7,66 @@ See also: [README](README.md) · [Project status](PROJECT_STATUS.md)
 
 ## [Unreleased]
 
+## [1.4.0] – 2027-01-01
+
+### Added
+- **Trades:** new tab between Staff and League. Pick two clubs, put players, signing rights and draft picks of both sides into the offer and
+  carry it out in one go. Filter by position, unsigned players or draft picks; farm team players can be traded too. Swapping players,
+  signing rights, draft picks and farm team players is confirmed in the game for the franchise (also past deadline day).
+  In Be a Pro swapping players is confirmed too, signing rights and draft picks not yet.
+- **Captain and alternates:** right-click a player in the roster of a team (NHL or farm team) to give or remove the C and the A.
+  One captain and two alternates per team, shown in colour behind the name. Confirmed in the game.
+- **Injuries:** add and edit injuries of skaters and goalies: type, days out, return date and severity, also long-term injuries.
+  Goalies have their own list of injuries, as in the game. Names and usual severity follow the tables of the game. Confirmed in the game,
+  also with 200 days (the game itself gives at most 100).
+- **Records:** new tab under League with all records of the NHL (top five) and of every team: career, season, rookie season and single
+  game. Change holder, value and date, or remove an entry. Career records of the league and career and
+  single game records of a team are confirmed in the game, season and rookie records not yet.
+- **Wrong career records:** after some games the game enters the career numbers of another player, for example 1,623 goalie games for a
+  skater. The editor marks these entries and replaces them all with one click. The bug is in the game itself, so without a patch
+  it can happen again.
+- **Be a Pro saves** can be opened (folders `BeAPro…`), for skaters and goalies. The editor recognises a goalie by itself and shows the
+  attributes, traits, X-Factors and purchases of goalies.
+- **Page "Pro"** for your own player, built like the menus of the game:
+  - *Pro attributes:* type a value or the experience points, one follows the other, and the overall is worked out. The game derives the
+    attributes from the points, so the editor changes the points. Each player type has its own curve. Confirmed in the game.
+  - *Traits:* all trait trees with cost and effect. Double-click buys a trait together with the ones it needs, or takes it back. Confirmed in the game.
+  - *X-Factor:* choose and upgrade X-Factors up to Elite, with price and requirements of each level. Confirmed in the game.
+  - *Activities* and *likability:* brand, management, teammates, health and the two training bars. Confirmed in the game.
+  - *Purchases:* all purchases with price, duration and effect, switch them on or off. Confirmed in the game; what happens on the day they
+    run out is not. The editor only switches the purchase on, it takes no money and adds no points.
+  - Money, trait points, X-Factor points and energy: type the number. Confirmed in the game.
+  - Season stats and career are shown. Season stats can be changed, but this is not yet confirmed in the game.
+- **Rosters in Be a Pro:** page "Teams" with the roster, farm team and signing rights of every club, move players up and down. Your own pro
+  can be sent to the farm team too. The game keeps these moves until training camp and then sorts the rosters itself; its menus only show
+  the one of your own pro. After every move or trade the editor fills the lines of both teams again, because the game does not do it in this
+  mode. Confirmed in the game: a trade during the season, and the own pro playing for the farm team.
+- **Put it into the game:** when the save was opened straight from the save folder of the PC port, **Save** asks one question:
+  put it straight into the game, or only into a folder. Load the save again in the game afterwards. The save in the game must still be the
+  one you opened, otherwise nothing is replaced. The previous save stays in `original/`. For console saves nothing changes.
+- **Players without any face:** the game ships about 190 players whose portrait is switched on although there is no picture for it, many of
+  them draft prospects. The new button "Missing pictures: gray silhouette" under League → Rookies switches these portraits off in the whole
+  league, faces of a portrait mod stay. The game should then show the gray silhouette, not yet confirmed in the game.
+- **Packed game folders** (`ampr_zstd.index` and `ampr_zstd-….pak`): the editor reads pictures straight from them. Until now it said that this
+  was not a game folder. Checked with a folder packed by ourselves, not yet with a real one.
+- **Colour of the window:** blue for a franchise, brown for Be a Pro, like the menus of the game. The editor changes it by itself.
+
+### Changed
+- Teams: the tab "Budget and facilities" is now the last one.
+- New silhouettes for players and coaches where no picture is available.
+- The right-click menu of the rosters has the look of the editor.
+- The list on the left keeps its width, a wider window is for the page beside it. At the first start the list no longer takes two thirds of
+  the window, which cut off tabs and fields.
+
+### Fixed
+- **Rookie fix:** when all generated players were done, no draft class could be chosen any more, although prospects without a picture were
+  left. These classes are now in the list, with the number of missing pictures. Faces of a portrait mod are never replaced.
+- **Draft order, team strategies and NHL salary rules work without the game's database.** Until now these pages only worked for people who had
+  extracted it themselves. The few field names and number ranges the editor needs now come with it.
+- **In-game date:** read from the day of the last salary calculation, so it is known in every save, also in a new franchise, and no longer needs
+  the game's database. Ages, injuries and trades use it.
+- The crest of the Anaheim Ducks was missing, and undrafted players had a wrong draft team.
+
 ## [1.3.1] – 2026-12-28
 
 ### Fixed
@@ -188,7 +248,8 @@ First public version (German interface).
 - Safe export: new output folder, copy of the original pair, independent re-decoding and checksum checks,
   `verification.json` report.
 
-[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Bobic1983/nhl27-savegame-editor/compare/v1.1.6...v1.2.0

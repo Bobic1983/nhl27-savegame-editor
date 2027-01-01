@@ -15,7 +15,7 @@ For developers and coding agents: [AGENTS](../AGENTS.md).
 
 ## 2. Save format (as far as the editor uses it)
 
-A Franchise Mode slot (for example `BeAGM1`) holds two files that always belong together:
+A Franchise Mode slot (for example `BeAGM1`) or Be a Pro slot (for example `BeAPro1`) holds two files that always belong together:
 
 | File | Role |
 |---|---|
@@ -31,9 +31,9 @@ known layouts with **8, 10 or 11 inner streams**; any other layout is refused. R
 | Teams, rosters, staff, finances, stats, strategies, draft picks | DB08 databases (`DB\0\x08` magic) in other inner streams, made of named tables |
 | Facilities and budget | 340-byte rows, matched by the stored team id |
 
-DB08 tables have a **header CRC** and a **data CRC** (CRC-32/MPEG-2). Table and column names are taken from the
-game's metadata file when it is present (`nhl27_schema.py`, `tools/nhl_db_schema.py`); without it the editor
-still reads and writes the tables it knows by their stored identifiers, but draft order and strategies are disabled.
+DB08 tables have a **header CRC** and a **data CRC** (CRC-32/MPEG-2). Table and column names come
+from a small list that is part of the editor (`nhl27_schema.csv`, since 1.4.0), so no file of the game is needed; only the career
+stats before the franchise come from the game's own database.
 
 Table positions move between saves. The editor never relies on absolute offsets; it finds frames, tables and rows
 by structure, identifiers and team/player ids.
@@ -57,10 +57,18 @@ Exports keep the game's native block split (every block except the last is 64 Ki
 | `nhl27_team_records.py`, `nhl27_teams.py`, `teams.json`, `nhl27_teamnames.csv` | Team identities, names, commentator and crest ids, organisation membership |
 | `nhl27_team_ui.py` | Team page: identity of created teams, roster, farm team, facilities |
 | `nhl27_rosters.py` | Moves between NHL team and farm team using the game's own roster rows |
+| `nhl27_transfer_ui.py` | Page "Transfers": offers of two clubs with players, signing rights and draft picks, carried out in one step |
+| `nhl27_captains.py` | Captain and alternates of a team |
+| `nhl27_records.py`, `nhl27_records_ui.py`, `nhl27_records.csv` | Records of the league and the clubs, finds wrong career records |
+| `nhl27_career.py`, `nhl27_pro_ui.py`, `nhl27_traits*.csv`, `nhl27_perks*.csv`, `nhl27_xfactor_rules*.csv` | Be a Pro: own pro (skater and goalie) with attributes, experience points, traits, X-Factors, activities, purchases |
+| `nhl27_install.py` | Puts a saved pair into the save folder of the PC version after the user agreed |
+| `nhl27_menu.py` | Right-click menu in the look of the editor |
 | `nhl27_arena.py` | Facilities and budget; `LOCKED_LEVELS` holds the locked team-store level |
 | `nhl27_payroll.py` | Team payroll totals (stored twice per team) kept in sync with salary changes; league-wide and per-team salary limit |
 | `nhl27_changes.py`, `nhl27_changes_ui.py`, `nhl27_cells.py` | Page "Changed": all staged changes with old/new value, take back and undo; editing in table cells |
 | `nhl27_archives.py` | Read-only reader for the game archives (`.toc` directories, bundles, `.cas` files) |
+| `nhl27_lines.py` | Be a Pro: fills the lines, the dressed players and the captains of both teams after a roster move |
+| `nhl27_packed.py` | Packed game folders (`ampr_zstd.index`): files are used like those on the disk |
 | `nhl27_gamefiles.py` | Finds the game folder and a mod folder, builds the list of picture places, decodes the textures |
 | `nhl27_heads.py`, `nhl27_heads.json`, `nhl27_head_ui.py` | Heads, hair, eyes, eyebrows, beards: numbers, rules and the page "Appearance" |
 | `nhl27_placeholder.py` | Own silhouettes for missing portraits, logos and coach pictures, with the hint that leads to `eboot.bin` |
@@ -78,9 +86,9 @@ Exports keep the game's native block split (every block except the last is 64 Ki
 | `nhl27_rookies.py`, `nhl27_rookie_ui.py`, `nhl27_rookie_portraits.json` | "Make rookies believable": portraits, nations, birthplaces for generated draft prospects |
 | `nhl27_stats.py`, `nhl27_stats_ui.py` | Season stats (editable), playoff stats (one line per round, game types 4–7) and career stats (display), injuries and healing |
 | `nhl27_commentary.py`, `nhl27_commentary_names.csv` | Commentary names of players (id and name), type-ahead in the selection field |
-| `nhl27_gamedate.py` | Approximate in-game date from the newest transaction or league message (needs the metadata file) |
+| `nhl27_gamedate.py` | In-game date: day of the last salary calculation, or a newer transaction or league message |
 | `nhl27_pending.py` | Saves staged changes to a file and applies them again (matched by ids and names, never by offset) |
-| `nhl27_schema.py` | Reads table and column names from the game's metadata file (read-only) |
+| `nhl27_schema.py`, `nhl27_schema.csv` | Field names and number ranges of the six tables the editor reads by name; can also read the game's metadata file |
 | `nhl27_update.py` | Version number of the editor, check for a newer release (the only network access) |
 | `nhl27_i18n.py`, `nhl27_lang_en.py` | Display language German/English |
 | `nhl27_theme.py` | Dark look in the style of the game's menus |
@@ -179,7 +187,11 @@ PS5 tiling; a layout that was never checked is refused instead of guessed.
 | Appearance | 3D head, hair, hair colour, eyes, eyebrows, beard | head, hair, eyebrows, beard yes; eye colour not checked separately |
 | X-Factors | three slots with level | yes, also after saving and reloading |
 | Commentary name | name id from the game's list, recorded names marked | field yes; the marks come from the sound files, not from listening |
-| Injuries | heal (the game's own healing) | yes |
+| Injuries | heal, add and change (type, days, return date, severity) for skaters and goalies | yes |
+| Captains | C and A of a roster, NHL and farm team | yes |
+| Records | league and team records: holder, value, date | career records and single game records of a team yes; season and rookie records **not yet** |
+| Transfers | players, signing rights, draft picks, farm team players between two clubs | franchise yes; Be a Pro **not yet** |
+| Be a Pro | attributes and experience points, traits, X-Factors, activities, likeability, purchases, money, points, energy | yes, skater and goalie; season stats and the end of a purchase **not yet** |
 | Season stats | skater and goalie season lines (goalie games, wins, losses, OTL locked); playoff lines display only | **no** |
 | Career stats | display only | – |
 | Rosters | NHL team ↔ farm team, player rights | yes (load, simulate, draft) |
@@ -199,12 +211,12 @@ Local checks (decoding, checksums, re-import) are not counted as game confirmati
 
 ### Automated
 
-- More than 30 `unittest` modules (302 tests) live in the maintainer's private workspace, not in this repository,
+- 59 `unittest` modules (443 tests) live in the maintainer's private workspace, not in this repository,
   because most of them need real save files that are not published.
 - They cover: frame layouts (8/10/11 streams), salary rules, growth table, LZ4 repacking and export space, CRC repair, roster moves, payroll,
-  staff, strategies, draft, rookies, stats, pending-change files, overall calculation, filters, crests, portraits, X-Factors, appearance, the archive reader,
+  staff, strategies, draft, rookies, stats, pending-change files, overall calculation, filters, crests, portraits, X-Factors, appearance, transfers, records, captains, Be a Pro, the archive reader,
   startup layout, the English interface (byte-identical saves in both languages) and franchises with a standard team.
-- Last full run (2026-12-28, before release 1.3.1): 302 tests, all passed.
+- Last full run (2027-01-01, before release 1.4.0): 443 tests, all passed.
 
 ### Manual
 

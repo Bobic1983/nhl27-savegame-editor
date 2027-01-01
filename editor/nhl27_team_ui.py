@@ -1,22 +1,26 @@
 """Team-centric franchise view using native save identities."""
 import tkinter as tk
 from tkinter import ttk,messagebox
+import nhl27_captains as captains
 import nhl27_logos as logos
 import nhl27_placeholder as placeholder
 from nhl27_fields import POSITIONS
 from nhl27_teams import TEAMS,LEAGUES,team_filter_sort_key
-from nhl27_team_records import organisation, crest_info
+from nhl27_team_records import club_records, organisation, crest_info
+from nhl27_rosters import rights_only, squads, transfer_targets
 from nhl27_profile import CREATED_TEAM_AUDIO
 from nhl27_head_ui import Gallery
 from nhl27_staff_ui import CoachSection, ScoutSection
 from nhl27_strategy_ui import StrategySection
 from nhl27_arena import read_facilities, FACILITY_FIELDS, facility_key, level_limits, LOCKED_LEVELS
-from nhl27_cells import no_wheel
+from nhl27_cells import NameMarks, no_wheel
 from nhl27_i18n import PlainVar
-from nhl27_theme import fit_text, MUTED
+from nhl27_menu import Menu
+from nhl27_theme import fit_text, MUTED, FONT, SURFACE, TEXT, SELECT, SELECT_TEXT, CAPTAIN, CAPTAIN_DARK, ASSISTANT, ASSISTANT_DARK
 
 UNAVAILABLE=(4,5,6,7)  # stored facilities the game does not offer (user-confirmed)
 GAME_CRESTS='Wappen des Spiels'      # last group of the logo list: finished crests of real teams
+OFFICE_COLOURS={captains.CAPTAIN:(CAPTAIN,CAPTAIN_DARK),captains.ASSISTANT:(ASSISTANT,ASSISTANT_DARK)}
 FORM=('name','city','nickname','abbreviation','audio','arena_budget')   # inputs of the page; all other values have their own way in
 
 
@@ -29,7 +33,7 @@ class TeamPage:
         self.frame=ttk.Frame(parent,padding=(18,0,18,8))
         panes=ttk.Panedwindow(self.frame,orient='horizontal');panes.pack(fill='both',expand=True);self.panes=panes
         left=ttk.Frame(panes,padding=(0,0,12,0));right=ttk.Frame(panes)
-        panes.add(left,weight=1);panes.add(right,weight=4)
+        panes.add(left,weight=0);panes.add(right,weight=1)
         ttk.Label(left,text='MANNSCHAFTEN',font=('Bahnschrift',11,'bold')).pack(anchor='w')
         self.search=tk.StringVar()
         entry=ttk.Entry(left,textvariable=self.search);entry.pack(fill='x',pady=7)
@@ -57,8 +61,7 @@ class TeamPage:
         self.arena_frame=ttk.Frame(self.sections,padding=14)
         roster=ttk.Frame(self.sections,padding=(10,10,10,4))
         self.sections.add(identity,text='Teamidentität')
-        self.sections.add(self.arena_frame,text='Budget und Vereinsgelände')
-        self.sections.add(roster,text='Kader')
+        self.sections.add(roster,text='Kader');self.roster_section=roster
         self.coach_section=CoachSection(app,self.sections)
         self.sections.add(self.coach_section.frame,text='Coaches')
         self.scout_section=ScoutSection(app,self.sections)
@@ -66,6 +69,7 @@ class TeamPage:
         self.staff_pages={'coach':self.coach_section,'scout':self.scout_section}
         self.strategy_section=StrategySection(app,self.sections)
         self.sections.add(self.strategy_section.frame,text='Strategien')
+        self.sections.add(self.arena_frame,text='Budget und Vereinsgelände')      # last place: user wish 01.01.2027
         self.variables={};self.inputs={}
         for col,(key,title) in enumerate([('name','Teamname'),('city','Stadtname'),('nickname','Team-Spitzname')]):
             identity.columnconfigure(col,weight=1,uniform='identity')
@@ -131,9 +135,9 @@ class TeamPage:
         ttk.Label(self.arena_frame,text='VEREINSGELÄNDE',font=('Bahnschrift',10,'bold')).pack(anchor='w')
         facilities=ttk.Frame(self.arena_frame);facilities.pack(fill='both',expand=True,pady=(4,0))
         self.tabs=ttk.Notebook(roster,style='Editor.TNotebook');self.tabs.pack(fill='both',expand=True)
-        self.tables={};self.sorts={}
+        self.tables={};self.sorts={};self.marks={}
         self.tab_titles={'pro':'Aktueller Kader','farm':'Farmkader','rights':'Spielerrechte'}
-        self.roster_menu=tk.Menu(self.frame,tearoff=False)
+        self.roster_menu=Menu(self.frame)
         for key,title in self.tab_titles.items():
             page=ttk.Frame(self.tabs);self.tabs.add(page,text=title)
             columns=[('name','Spieler',180),('position','Pos.',50),('overall','GES',50),
@@ -151,6 +155,7 @@ class TeamPage:
             tree.bind('<Double-1>',lambda event,t=tree:self.open_player(t))
             tree.bind('<Button-3>',lambda event,t=tree:self.roster_context(event,t))
             self.tables[key]=tree
+            self.marks[key]=NameMarks(tree,'name',(bar,bottom),(SURFACE,TEXT),(SELECT,SELECT_TEXT),FONT)
         page=facilities
         self.facility_table=ttk.Treeview(page,columns=('name','level','condition','availability'),show='headings',selectmode='browse')
         for column,title,width in [('name','Einrichtung',220),('level','Stufe / Sterne',140),('condition','Zustand (%)',100),('availability','Hinweis',220)]:
@@ -170,9 +175,8 @@ class TeamPage:
                   'Bei im Spiel nicht verfügbaren Einrichtungen ist die Wirkung ungeklärt.',
                   wraplength=900)
         help_text.pack(anchor='w',side='bottom',pady=5,before=self.facility_table)
-        ttk.Label(roster,text='Rechtsklick: hochholen oder ins Farmteam schicken. Doppelklick öffnet den Spieler. '
-                  'Spielerrechte umfassen Jugendspieler und weitere Zuordnungen zum Pro-Team; '
-                  'das Draftteam zeigt die Herkunft.',wraplength=900).pack(anchor='w',pady=6)
+        self.roster_help=ttk.Label(roster,text=self.ROSTER_HELP,wraplength=900)
+        self.roster_help.pack(anchor='w',pady=6)
         # 23.12.2026 (user request): inputs count at once, no staging button.
         for key in FORM:
             self.variables[key].trace_add('write',self.schedule_apply)
@@ -180,8 +184,21 @@ class TeamPage:
                 self.inputs[key].bind(event,lambda _event:self.tidy_inputs(),add='+')
         no_wheel(self.inputs['audio'])
 
+    ROSTER_HELP=('Rechtsklick: hochholen, ins Farmteam schicken oder Kapitän (C) und Assistenten (A) bestimmen. '
+                 'Doppelklick öffnet den Spieler. '
+                 'Spielerrechte umfassen Jugendspieler und weitere Zuordnungen zum Pro-Team; '
+                 'das Draftteam zeigt die Herkunft.')
+    CAREER_HELP=('Rechtsklick: hochholen, ins Farmteam schicken oder zu einem anderen Verein transferieren. '
+                 'Doppelklick öffnet den Spieler. '
+                 'Spielerrechte sind Talente, die der Verein gezogen, aber noch nicht geholt hat.')
+
     def available(self):
-        return self.app.is_nhl27 and self.app.document is not None and bool(getattr(self.app.document,'team_records',{}))
+        return self.app.is_nhl27 and self.app.document is not None and bool(club_records(self.app.document))
+
+    @property
+    def career(self):
+        """Be a Pro (01.01.2027, user request): rosters only, the save has no finances, staff or crests of the clubs."""
+        return self.app.document.be_a_pro
 
     def close(self):
         """No team is open any more (another save is being loaded)."""
@@ -192,8 +209,13 @@ class TeamPage:
     def load(self):
         self.close()
         if not self.available():return
+        for tab in self.sections.tabs():
+            self.sections.tab(tab,state='hidden' if self.career and tab!=str(self.roster_section) else 'normal')
+        self.sections.select(self.roster_section if self.career else 0)
+        self.roster_help.configure(text=self.CAREER_HELP if self.career else self.ROSTER_HELP)
         self.refresh_list()
-        custom=[r.id for r in self.app.document.team_records.values() if r.custom and r.league==0]
+        doc=self.app.document
+        custom=([doc.team_ids(doc.career.player)[0]] if doc.career else [r.id for r in club_records(doc).values() if r.custom and r.league==0])
         items=self.teams.get_children()
         if items:
             chosen=str(custom[0]) if custom and str(custom[0]) in items else items[0]
@@ -205,8 +227,9 @@ class TeamPage:
         self.updating=True
         try:
             self.teams.delete(*self.teams.get_children())
-            active={team for p in doc.players.values() for team in doc.team_ids(p.offset) if team>=0}
-            records=[r for r in doc.team_records.values() if r.id in active or r.custom]      # leaves out the All-Star teams, they have no players
+            active=(squads(doc) if self.career else
+                    {team for p in doc.players.values() for team in doc.team_ids(p.offset) if team>=0})
+            records=[r for r in club_records(doc).values() if r.id in active or r.custom]      # leaves out the All-Star teams, they have no players
             for r in sorted(records,key=lambda r:team_filter_sort_key(doc.team_filter_label(r.id))):
                 name=doc.team_name(r.id);league=LEAGUES.get(r.league,'Weitere')
                 if all(word in f'{league} {name}'.casefold() for word in query):
@@ -251,7 +274,7 @@ class TeamPage:
 
     def show_hint(self,_=None):
         """The state of the pictures changed: only a crest without a picture says something about it."""
-        if self.crest_hint and self.available() and self.current is not None:self.show_crest()
+        if self.crest_hint and self.available() and self.current is not None and not self.career:self.show_crest()
 
     def crest_clicked(self):
         if self.crest_box.winfo_manager():self.close_crests()
@@ -260,7 +283,7 @@ class TeamPage:
 
     def crest_editable(self):
         return (self.available() and self.current is not None and not self.app.busy
-                and self.app.document.team_records[self.current].custom)
+                and club_records(self.app.document)[self.current].custom)
 
     def open_crests(self):
         """The logos as pictures, in the place of the other fields."""
@@ -349,8 +372,13 @@ class TeamPage:
         finally:self.loading=False
 
     def fill(self):
+        self.title.set(self.app.document.team_filter_label(self.current))
+        if not self.career:self.fill_franchise()
+        self.fill_rosters()
+        self.set_busy(self.app.busy)
+
+    def fill_franchise(self):
         doc=self.app.document;team=self.current;r=doc.team_records[team];values=doc.team_values(team)
-        self.title.set(doc.team_filter_label(team))
         # Created teams only: CREATED_TEAM_AUDIO (game-confirmed 2000/2331/633 first, then the game's
         # complete created-team name list alphabetically; unlocked 08.11.2026 on user request).
         confirmed=(2000,2331,633)
@@ -392,25 +420,29 @@ class TeamPage:
                                 'AHL-Teams haben in den bisherigen Saves keine eigenen Einrichtungswerte.')
         self.inputs['audio'].configure(values=sorted(self.audio_options,key=str.casefold))
         self.baseline={key:var.get() for key,var in self.variables.items()}
-        farm,source,groups=organisation(doc,team)
-        counts=' · '.join(f'{self.tab_titles[k]}: {len(rows)}' for k,rows in groups.items())
-        self.summary.set((f'Farmteam: {doc.team_name(farm)} · {source}\n' if farm is not None else '')+counts)
         self.note.set('Name, Stadt, Spitzname und Abkürzung sind getrennt. Play-by-Play-Vorlagen benötigen einen Spieltest. '
                       'Arena- und Trikotgestaltung bleiben im Editor des Spiels während der Preseason.' if r.custom else
                       'Die Identitätsbearbeitung ist zunächst für die erstellten Teams freigegeben.')
-        for key,tree in self.tables.items():
-            tree.delete(*tree.get_children())
-            for offset in sorted(groups[key],key=lambda o:doc.player(o).full_name.casefold()):
-                p=doc.player(offset);v=doc.values(offset);current,owner=doc.team_ids(offset)
-                draft=(doc.team_name(v['draft_team']) if v['draft_team']<32 or v['draft_team'] in doc.franchise_teams
-                       else TEAMS.get(v['draft_team'],{}).get('name','Keine Angabe'))
-                tree.insert('','end',iid=str(offset),values=(p.full_name,POSITIONS.get(v['position'],'?'),v['active_overall'],
-                            doc.team_name(current),doc.team_name(owner),v['term'],f"{v['salary']:,}".replace(',','.'),draft))
-            self.tabs.tab(tree.master,text=f'{self.tab_titles[key]} ({len(groups[key])})')
-            if key in self.sorts:self.sort_table(key,self.sorts[key][0],toggle=False)
         for page in self.staff_pages.values():page.show(team)
         self.strategy_section.show(team)
-        self.set_busy(self.app.busy)
+
+    def fill_rosters(self):
+        doc=self.app.document;team=self.current
+        farm,source,groups=organisation(doc,team)
+        counts=' · '.join(f'{self.tab_titles[k]}: {len(rows)}' for k,rows in groups.items())
+        self.summary.set((f'Farmteam: {doc.team_name(farm)} · {source}\n' if farm is not None else '')+counts)
+        for key,tree in self.tables.items():
+            tree.delete(*tree.get_children());offices={}
+            for offset in sorted(groups[key],key=lambda o:doc.player(o).full_name.casefold()):
+                p=doc.player(offset);v=doc.values(offset);current,owner=doc.team_ids(offset)
+                draft=doc.field_for(offset,'draft_team').choices.get(v['draft_team'],'Keine Angabe')
+                tree.insert('','end',iid=str(offset),values=(p.full_name,POSITIONS.get(v['position'],'?'),v['active_overall'],
+                            doc.team_name(current),doc.team_name(owner),v['term'],f"{v['salary']:,}".replace(',','.'),draft))
+                office=captains.role(doc,offset)
+                if office:offices[str(offset)]=(f'({captains.MARKS[office]})',*OFFICE_COLOURS[office])
+            self.marks[key].show(offices)
+            self.tabs.tab(tree.master,text=f'{self.tab_titles[key]} ({len(groups[key])})')
+            if key in self.sorts:self.sort_table(key,self.sorts[key][0],toggle=False)
 
     # ------------------------------------------------------------------ inputs count at once (23.12.2026)
     def schedule_apply(self,*_):
@@ -517,7 +549,8 @@ class TeamPage:
         except ValueError:parent=farm=None
         try:
             doc._set_pending({key:value for key,value in doc.pending.items() if key[0]!=-self.current-1
-                              and not (key[1]=='roster_team' and value in (parent,farm))})
+                              and not (key[1]=='roster_team' and value in (parent,farm))
+                              and key not in [captains.pending_key(team) for team in (parent,farm) if team is not None]})
         except ValueError as error:
             messagebox.showerror('Nicht zurückgesetzt',str(error),parent=self.app.root);return
         self.populate();self.refresh_list();self.app.refresh_review()
@@ -525,11 +558,18 @@ class TeamPage:
 
     def set_busy(self,busy):
         ready=self.available() and self.current is not None and not busy
+        if ready and self.career:
+            try:teams=self.app.document.roster_system(self.current)
+            except ValueError:teams=()
+            moved=any(key[1]=='roster_team' and value in teams for key,value in self.app.document.pending.items())
+            self.reset_button.configure(state='normal' if moved else 'disabled')
+            return
         enabled=ready and self.app.document.team_records[self.current].custom
         for key,widget in self.inputs.items():widget.configure(state=('readonly' if key=='audio' else 'normal') if enabled else 'disabled')
         arena=self.app.document.arenas.get(self.current) if self.available() else None
         self.inputs['arena_budget'].configure(state='normal' if ready and arena is not None else 'disabled')
-        self.reset_button.configure(state='normal' if ready and (enabled or arena is not None) else 'disabled')
+        office=ready and captains.pending_key(self.current) in self.app.document.pending       # farm teams have nothing else
+        self.reset_button.configure(state='normal' if ready and (enabled or arena is not None or office) else 'disabled')
         if busy:self.close_cell_editor();self.close_crests()
         for page in self.staff_pages.values():page.set_busy(busy or not ready)
         self.strategy_section.set_busy(busy or not ready)
@@ -594,6 +634,7 @@ class TeamPage:
             text=tree.set(row,column)
             return int(text.replace('.','')) if column in ('overall','term','salary') else text.casefold()
         for index,row in enumerate(sorted(tree.get_children(),key=value,reverse=reverse)):tree.move(row,'',index)
+        self.marks[key].later()
 
     def open_player(self,tree):
         if not tree.selection():return
@@ -623,12 +664,41 @@ class TeamPage:
         menu.delete(0,'end')
         for label,target in self.roster_actions(offset):
             menu.add_command(label=label,command=lambda o=offset,t=target:self.move_player(o,t))
+        if transfer_targets(self.app.document,offset) or tree is self.tables.get('rights') and rights_only(self.app.document,offset):
+            menu.add_command(label='Transfer zu einem anderen Verein …',command=lambda o=offset:self.app.offer_transfer(o))
         if (offset,'roster_team') in self.app.document.pending:
             menu.add_command(label='Kaderwechsel zurücksetzen',command=lambda o=offset:self.undo_move(o))
+        self.add_offices(menu,offset)
         if menu.index('end') is not None:menu.add_separator()
         menu.add_command(label='Spieler öffnen',command=lambda:self.open_player(tree))
         try:menu.tk_popup(event.x_root,event.y_root)
         finally:menu.grab_release()
+
+    def add_offices(self,menu,offset):
+        """Captain and assistants (30.12.2026, user request), also for the farm team."""
+        doc=self.app.document;team=doc.registered_team(offset)
+        if team is None or self.career:return
+        offers=captains.choices(doc,offset);changed=captains.pending_key(team) in doc.pending
+        if not offers and not changed:return
+        if menu.index('end') is not None:menu.add_separator()
+        for label,_office,roles in offers:
+            menu.add_command(label=label,command=lambda t=team,r=roles,o=offset:self.set_offices(t,r,o),
+                             marks={f'({captains.MARKS[kind]})':colours for kind,colours in OFFICE_COLOURS.items()})
+        if changed:menu.add_command(label='Kapitän und Assistenten zurücksetzen',command=lambda t=team,o=offset:self.set_offices(t,None,o))
+
+    def set_offices(self,team,roles,offset):
+        """roles None = as in the save."""
+        if self.app.busy or not self.stage():return False
+        doc=self.app.document
+        try:captains.reset(doc,team) if roles is None else captains.stage(doc,team,roles)
+        except ValueError as error:
+            messagebox.showerror('Kapitän und Assistenten',str(error),parent=self.app.root);return False
+        self.populate();self.app.refresh_review()
+        for tree in self.tables.values():
+            if tree.exists(str(offset)):
+                tree.selection_set(str(offset));tree.see(str(offset))
+        self.app.status.set(f'{doc.team_name(team)}: {captains.text(doc,captains.current(doc,team))}')
+        return True
 
     def refresh_roster_move(self,offset):
         self.populate();self.refresh_list();self.app.refresh_review();self.app.refresh_row(offset)
@@ -638,9 +708,10 @@ class TeamPage:
                 break
 
     def move_player(self,offset,destination):
-        if self.app.busy or destination not in [target for label,target in self.roster_actions(offset)]:return False
-        if not self.stage():return False
+        if self.app.busy:return False
         doc=self.app.document
+        if destination not in [target for label,target in self.roster_actions(offset)]:return False
+        if not self.stage():return False
         activating=doc.contract_status(offset)!=0 or doc.team_ids(offset)[1]==-1
         try:doc.stage_roster_move(offset,destination)
         except ValueError as error:
@@ -651,7 +722,7 @@ class TeamPage:
         contract=(f" Profivertrag: {values['term']} Jahre · {money} $ · "
                   f"{'Zweiweg' if values['contract_type'] else 'Einweg'}.") if activating else ''
         self.app.status.set(f'{doc.player(offset).full_name} → {doc.team_name(destination)} übernommen.'
-                            +contract+' Über Speichern als DATA/INDEX-Paar exportieren.')
+                            +contract+(' Noch nicht im Spiel geprüft.' if self.career else ' Über Speichern als DATA/INDEX-Paar exportieren.'))
         return True
 
     def undo_move(self,offset):

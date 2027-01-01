@@ -2,15 +2,19 @@
 
 Every input counts at once, there is no staging button any more. entries(doc) turns doc.pending into rows for the page
 "Geändert"; values that belong together (portrait number + picture, day/month/year, crest, commentator + city, main + second logo, position
-+ position group, head + what came with it, beard length, X-Factors, one draft round) are one entry. reset(doc, chosen) undoes entries; what the editor calculates from
++ position group, head + what came with it, beard length, X-Factors, one draft round, one list of records) are one entry. reset(doc, chosen) undoes entries; what the editor calculates from
 them (overall, points, ice time) follows. Rows without keys only show what follows by itself.
 """
 from dataclasses import dataclass
 
+import nhl27_captains as captains_mod
+import nhl27_career as career_mod
+import nhl27_i18n as i18n
 import nhl27_draft as draft_mod
 import nhl27_heads as heads_mod
 import nhl27_leaguerules as rules_mod
 import nhl27_logos as logos_mod
+import nhl27_records as records_mod
 import nhl27_staff as staff_mod
 import nhl27_stats as T
 import nhl27_strategy as strategy_mod
@@ -18,7 +22,7 @@ import nhl27_xfactors as xfactors_mod
 from nhl27_arena import FACILITY_FIELDS
 from nhl27_fields import FIELDS
 from nhl27_forms import GOALIE_GROUPS, SKATER_GROUPS
-from nhl27_rosters import MOVEMENT_FIELDS
+from nhl27_rosters import MOVEMENT_FIELDS, TRADE_KEYS
 
 KINDS = ('player', 'team', 'coach', 'scout', 'free', 'draft', 'league')      # order of the groups on the page
 KIND_NAMES = {'player': 'Spieler', 'team': 'Team', 'coach': 'Coach', 'scout': 'Scout', 'free': 'Freier Coach',
@@ -34,6 +38,7 @@ BIRTHDAY = ('birth_day', 'birth_month', 'birth_year')
 PORTRAIT = ('portrait_id', 'portrait_flag')
 POSITION = ('position', 'position_group')
 FOLLOWS_RATINGS = 'folgt den Attributen'
+FOLLOWS_TRAITS = 'folgt den Merkmalen'
 FOLLOWS_MOVE = 'folgt dem Kaderwechsel'
 FOLLOWS_STATS = 'rechnet sich selbst'
 FOLLOWS_ORDER = 'gehört zur Reihenfolge'
@@ -50,6 +55,11 @@ class Entry:
     keys: tuple = ()        # keys of doc.pending this entry undoes; empty = follows another entry
     automatic: str = ''     # why the row has no keys
     place: str = ''         # tab of the player, team or league page that shows the value
+
+
+def perk_name(perk):
+    """Name of a purchase in the language of the editor, both from the game."""
+    return perk.english if i18n.current() == 'en' else perk.name
 
 
 def money(value):
@@ -84,6 +94,14 @@ def rating_change(doc, offset, own):
     return bool(own & {*doc.rating_keys(offset), *POSITION})
 
 
+def points_text(attribute, points, role=None):
+    return f'{career_mod.value_of(attribute, points, role)} · {number(points)} EXP'
+
+
+def gains_text(trait):
+    return ', '.join(f"{i18n.tr(RATING_LABELS[trait.area in career_mod.KEEPER.areas[:-1]]['active_'+name])} +{number(points)}" for name, points in trait.gains.items())+' EXP' if trait.gains else 'freigeschaltet'
+
+
 def player_entries(doc, offset, own):
     """own: pending field keys of this player (dict key -> new value)."""
     title, group = doc.player(offset).full_name, ('player', offset)
@@ -106,6 +124,39 @@ def player_entries(doc, offset, own):
     def text(key, value, position=None):
         return field_text(doc, offset, key, value, position)
 
+    if career_mod.available(doc) and offset == doc.career.player:
+        role = doc.career.role
+        labels = RATING_LABELS[role.goalie]
+        for name in (name for _, names in role.groups for name in names):
+            key, before, after = career_mod.EXP+name, doc.career.exp[name], career_mod.points(doc, name)
+            left.pop('active_'+name, None)
+            if before != after or key in left:
+                add(labels['active_'+name], points_text(name, before, role), points_text(name, after, career_mod.role(doc)), [key] if key in left else (),
+                    '' if key in own else FOLLOWS_TRAITS, 'Profiattribute', key)
+        for name, label in career_mod.PURSE_LABELS.items():
+            if career_mod.PURSE+name in left:
+                add(label, *(career_mod.purse_text(name, count)+(' $' if name == 'money' else '') for count in (doc.career.purse[name], left[career_mod.PURSE+name])),
+                    [career_mod.PURSE+name], place='Aktivitäten' if name == 'health' else 'Merkmale')
+        for name, label in career_mod.LIKINGS.items():
+            key = career_mod.LIKING+name
+            if key in left:
+                add(f'Sympathie · {i18n.tr(label)}', career_mod.liking_text(doc.career.likings[name]), career_mod.liking_text(left[key]), [key], place='Sympathie')
+        for name in doc.career.training:
+            key = career_mod.TRAINING+name
+            if key in left:
+                add(f'Training · {i18n.tr(career_mod.PURSE_LABELS[name])}', *(f'{career_mod.training_parts(percent)}/6' for percent in
+                    (doc.career.training[name], left[key])), [key], place='Aktivitäten')
+        for number, perk in role.perks.items():
+            if f'{career_mod.PERK}{number}' in left:
+                added = left[f'{career_mod.PERK}{number}']
+                end = T.day_to_date(career_mod.perk_days(doc, perk.yearly)[1] if added else doc.career.perks[number][1])
+                texts = '–', f'aktiv bis {end:%d.%m.%Y}'
+                add(f'Kauf · {i18n.tr(perk.category)} · {perk_name(perk)}', *(texts if added else texts[::-1]), [f'{career_mod.PERK}{number}'], place='Käufe')
+        for trait in role.traits.values():
+            if f'{career_mod.TRAIT}{trait.number}' in left:
+                own_name = f"{i18n.tr(labels['active_'+next(iter(trait.gains))])} " if len(trait.gains) == 1 else ''
+                add(f'Merkmal · {career_mod.TREES[trait.tree]} · {own_name}{i18n.tr(f"ST {trait.step}")}',
+                    *(('–', gains_text(trait)) if left[f'{career_mod.TRAIT}{trait.number}'] else (gains_text(trait), '–')), [f'{career_mod.TRAIT}{trait.number}'], place='Merkmale')
     if set(PORTRAIT) & left.keys():
         def portrait(pid, flag):
             return f'{pid} · Bild {"an" if flag else "aus"}'
@@ -145,22 +196,30 @@ def player_entries(doc, offset, own):
         add('X-Factors', *(xfactors_mod.text({key: value(key) for key in xfactors_mod.KEYS}) for value in (old, now)), places,
             place='X-Factor', name='xfactors')
     injury = [k for k in left if k in T.HEAL_VALUES]
-    if injury and not any(now(k) for k in T.HEAL_VALUES):
-        kind, back = old('injury_type'), T.day_to_date(old('injury_return'))
-        before = T.INJURY_TYPES.get(kind, f'Art {kind}')
-        add('Verletzung', before + (f' · bis {back:%d.%m.%Y}' if back else ''), 'geheilt', injury,
-            place='Verletzung', name='injury')
+    if injury:
+        def illness(value, none):
+            kind, back = value('injury_type'), T.day_to_date(value('injury_return'))
+            if not kind and not back:
+                return none
+            return T.injury_name(kind, value('injury_duration')) + (f' · bis {back:%d.%m.%Y}' if back else '')
+        add('Verletzung', illness(old, 'Keine'), illness(now, 'geheilt'), injury, place='Verletzung', name='injury')
     if 'active_overall' in left and rating_change(doc, offset, own.keys()):
         add('Gesamtstärke', str(old('active_overall')), str(now('active_overall')), automatic=FOLLOWS_RATINGS,
             place='Attribute', name='active_overall')
         left.pop('active_overall')
+    if 'roster_owner' in left:
+        add('Transfer der Spielerrechte', doc.team_name(old('roster_owner')), doc.team_name(left.pop('roster_owner')), ['roster_owner'], place='Kader')
     if 'roster_team' in left:
-        add('Kaderwechsel', doc.team_name(old('roster_team')), doc.team_name(values_of_move(doc, offset)['roster_team']),
+        add('Transfer' if 'trade_day' in values_of_move(doc, offset) and 'roster_owner' not in own else 'Kaderwechsel',
+            doc.team_name(old('roster_team')), doc.team_name(values_of_move(doc, offset)['roster_team']),
             ['roster_team'], place='Kader')
         for key, value in values_of_move(doc, offset).items():
-            if key != 'roster_team' and key not in own and value != old(key):
+            if key != 'roster_team' and key not in TRADE_KEYS and key not in own and value != old(key):
                 add((MOVEMENT_FIELDS.get(key) or doc.field_for(offset, key)).label, text(key, old(key)), text(key, value),
                     automatic=FOLLOWS_MOVE, name=key)
+        office = next((r for team in doc.team_records for r, o in captains_mod.stored(doc, team) if o == offset), 0)
+        if office:
+            add('Kapitänsamt', captains_mod.NAMES[office], 'Keines', automatic=FOLLOWS_MOVE, name='office')
     lines = {}
     for key in [k for k in left if T.parse_stat_key(k)]:
         goalie, index, field = T.parse_stat_key(key)
@@ -181,11 +240,6 @@ def values_of_move(doc, offset):
     return doc.roster_plan().player_values[offset]
 
 
-def line_name(line):
-    return (f"Statistik {T.season_label(line.year)} {T.GAME_TYPES.get(line.game_type, 'Typ '+str(line.game_type))} "
-            f"{T.LEAGUES.get(line.league, 'Liga '+str(line.league))}")
-
-
 def stat_entries(doc, offset, title, line, changed):
     before, after = (T.derive(v, line.goalie) for v in (line.values, {**line.values, **changed}))
     rows, group = [], ('player', offset)
@@ -201,7 +255,7 @@ def stat_entries(doc, offset, title, line, changed):
 
     def add(field, keys, automatic=''):
         rows.append(Entry(f'p{offset}.{T.stat_key(line, field)}', group, title,
-                          f'{line_name(line)} · {T.LABELS.get(field, field).replace(", automatisch", "")}',
+                          f'{T.line_name(doc, line)} · {T.LABELS.get(field, field).replace(", automatisch", "")}',
                           T.format_value(field, before[field]), T.format_value(field, after[field]),
                           tuple((offset, T.stat_key(line, key)) for key in keys), automatic, 'Statistik'))
     for field in sorted(fields, key=lambda f: order.index(f) if f in order else 99):
@@ -290,6 +344,16 @@ def draft_entries(doc, rows):
     return result
 
 
+def pick_entries(doc, rows):
+    """rows: {draft row: new owner}, traded draft picks."""
+    result = []
+    for pick, team in sorted(((doc.draft.picks[row], team) for row, team in rows.items()), key=lambda item: (item[0].year, item[0].round, item[0].orig)):
+        result.append(Entry(f'd{pick.row}.owner', ('draft', pick.year, pick.round), f'Draft {draft_mod.season(pick.year)} · Runde {pick.round}',
+                            f'Pick von {doc.team_name(pick.orig)}', doc.team_name(pick.owner), doc.team_name(team),
+                            ((draft_mod.draft_key(pick.row), 'draft.owner'),), '', 'Transfers'))
+    return result
+
+
 def league_entries(doc, own):
     order = list(rules_mod.WRITABLE)
     rows = []
@@ -301,6 +365,16 @@ def league_entries(doc, own):
     return rows
 
 
+def record_entry(doc, record, rows):
+    place = records_mod.parse_key(record)
+    old = records_mod.stored(doc, place)
+    label = 'Rekord · '+records_mod.title(place)
+    if place.list == records_mod.CLUB:
+        label += ' · '+doc.team_name(place.team)
+    return Entry(f'r{-record}', ('league',), 'Liga (NHL)', label, records_mod.changed_text(place, old, rows),
+                 records_mod.changed_text(place, rows, old), ((record, records_mod.KEY),), '', 'Rekorde')
+
+
 # ---------------------------------------------------------------- all entries
 def entries(doc):
     """Every change of the document, sorted by kind and name."""
@@ -309,11 +383,15 @@ def entries(doc):
         if rules_mod.is_league_key(record, key):
             parts.setdefault(('league',), {})[key] = value
         elif draft_mod.is_draft_key(record, key):
-            parts.setdefault(('draft',), {})[draft_mod.parse_draft_key(record)] = value
+            parts.setdefault(('picks' if key == 'draft.owner' else 'draft',), {})[draft_mod.parse_draft_key(record)] = value
         elif strategy_mod.is_strategy_key(record, key):
             parts.setdefault(('strategy', strategy_mod.parse_strategy_key(record)), {})[key.removeprefix('strategy.')] = value
         elif staff_mod.is_staff_key(record, key):
             parts.setdefault(staff_mod.parse_staff_key(record), {})[key.removeprefix('staff.')] = value
+        elif captains_mod.is_key(record, key):
+            parts[('captains', -record-1)] = value
+        elif records_mod.is_key(record, key):
+            parts[('records', record)] = value
         elif record < 0:
             parts.setdefault(('team', -record-1), {})[key.removeprefix('team.')] = value
         else:
@@ -325,17 +403,26 @@ def entries(doc):
             result += player_entries(doc, part[1], own)
         elif kind == 'team':
             result += team_entries(doc, part[1], own)
+        elif kind == 'captains':
+            team = part[1]
+            result.append(Entry(f't{team}.captains', ('team', team), doc.team_name(team), 'Kapitän und Assistenten',
+                                captains_mod.text(doc, captains_mod.stored(doc, team)), captains_mod.text(doc, own),
+                                (captains_mod.pending_key(team),), '', 'Kader'))
+        elif kind == 'records':
+            result.append(record_entry(doc, part[1], own))
         elif kind == 'strategy':
             result += strategy_entries(doc, part[1], own)
         elif kind == 'draft':
             result += draft_entries(doc, own)
+        elif kind == 'picks':
+            result += pick_entries(doc, own)
         elif kind == 'league':
             result += league_entries(doc, own)
         else:
             result += staff_entries(doc, *part, own)
     # Stable: rows of one group keep their order, team values come before the strategies of the same team.
     result.sort(key=lambda e: (KINDS.index(e.group[0]), e.title.casefold(), tuple(map(str, e.group)),
-                               e.place == 'Strategien'))
+                               e.place in ('Strategien', 'Rekorde')))
     return result
 
 

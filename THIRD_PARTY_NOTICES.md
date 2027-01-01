@@ -1,13 +1,14 @@
 # Third-party notices
 
 The source code in this repository is released under the [MIT License](LICENSE).
-It has one runtime dependency (Pillow). The Windows download on the Releases page also bundles a Python runtime.
+It has two runtime dependencies (Pillow and, for packed game folders only, zstandard). The Windows download on the Releases page also bundles a Python runtime.
 
 | Component | Version in the download | Where | License |
 |---|---|---|---|
 | Python (CPython, embeddable, trimmed) | 3.12.10 | `runtime/python/` | [PSF License](https://docs.python.org/3/license.html), license text included as `runtime/python/LICENSE.txt` |
 | Tcl/Tk (part of the Python runtime) | 8.6 | `runtime/python/tcl/` | Tcl/Tk license, included as `runtime/python/tcl/tk8.6/license.terms` |
 | Pillow | 13.0.0 | `tools/portrait-python/PIL/` | [MIT-CMU (HPND)](https://github.com/python-pillow/Pillow/blob/main/LICENSE), license text (including the libraries bundled in Pillow's binaries) included as `tools/portrait-python/PIL-LICENSE.txt` |
+| python-zstandard (with the zstd library) | 0.26.0 | `tools/portrait-python/zstandard/` | [BSD-3-Clause](https://github.com/indygreg/python-zstandard/blob/main/LICENSE), license text included as `tools/portrait-python/zstandard-LICENSE.txt` |
 
 > [!NOTE]
 > Release ZIPs up to and including 1.1.2 do not contain Pillow's license text. It applies all the same and is
@@ -20,6 +21,8 @@ It has one runtime dependency (Pillow). The Windows download on the Releases pag
 
 - `editor/nhl27_archives.py` is our own reader for the archives of the game. The layout was worked out with the help of the
   public tool nhl27-ps5-extractor by lerrel129; none of its code is included.
+- `editor/nhl27_packed.py` is our own reader for packed game folders, written after the description of the layout in the source of
+  [Faceoff](https://github.com/MatusRiedl/nhl27-pc-faceoff).
 
 ## Game content
 

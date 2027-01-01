@@ -24,15 +24,18 @@ import nhl27_growth as growth_mod
 import nhl27_heads as heads_mod
 import nhl27_xfactors as xfactors_mod
 from nhl27_arena import read_arenas, read_facilities, FACILITY_FIELDS, level_limits, LOCKED_LEVELS
-from nhl27_rosters import MOVEMENT_FIELDS, plan_moves, apply_plan, system as roster_system, live_rows
+from nhl27_rosters import MOVEMENT_FIELDS, plan_moves, apply_plan, system as roster_system, club_rows, moving, raw_owner, rights_only, single_rows, tradeable
+import nhl27_captains as captains_mod
+import nhl27_records as records_mod
 import nhl27_strategy as strategy_mod  # after nhl27_rosters, which puts tools/ (nhl_db_schema) on sys.path
+import nhl27_career as career_mod
 import nhl27_draft as draft_mod
 from nhl27_commentary import commentary_name_list, recorded_marks, sort_name
 import nhl27_leaguerules as rules_mod
 from nhl_db_schema import check_header_crcs, check_data_crcs, update_data_crcs
 from nhl27_payroll import plan_payroll, apply_payroll, candidate_pending
-from nhl27_stats import (parse_stat_key, find_line, season_label, career_shifts, apply_stat_changes,
-                         GAME_TYPES as STAT_GAME_TYPES, LEAGUES as STAT_LEAGUES, LABELS as STAT_LABELS)
+from nhl27_stats import (parse_stat_key, find_line, line_name as stat_line_name, career_shifts, apply_stat_changes,
+                         LABELS as STAT_LABELS)
 
 PORTRAIT_FIELDS = {'portrait_id': ('Porträt-ID', 0x9C, 2, 65535),
                    'portrait_flag': ('Bild aktiviert', 0x15F, 1, 1)}
@@ -87,7 +90,7 @@ def player_records(stream):
     return records
 
 
-def frame_roles(frames):
+def frame_roles(frames, be_a_pro=False):
     """Identify editable payloads by content, retaining every physical frame."""
     candidates = {'players': [], 'core': [], 'teams': []}
     for i, frame in enumerate(frames):
@@ -98,7 +101,9 @@ def frame_roles(frames):
             candidates['core'].append(i)
         if data.startswith(b'DB\0\x08') and read_team_records(data, {}):
             candidates['teams'].append(i)
-    if not candidates['core'] and len(candidates['teams']) == 1:
+    if be_a_pro:                # its database has the teams, but the save has no franchise data that belongs to them
+        candidates['core'], candidates['teams'] = [], []
+    elif not candidates['core'] and len(candidates['teams']) == 1:
         # Franchises without a created team (stock team, user 08.12.2026) have no created-team name record;
         # the core payload is then recognised by its native arena/finance array instead.
         records = read_team_records(frames[candidates['teams'][0]].decoded, {})
@@ -353,9 +358,10 @@ class NHL27Document:
             self.index_source = path
         self.index = index
         self.records = index_records(self.data, index)
-        entries = [r for r in self.records if r['name'].startswith('BeAGM')]
+        entries = [r for r in self.records if r['name'].startswith(('BeAGM', career_mod.PREFIX))]
         if len(entries) != 1:
-            raise ValueError('Genau ein Franchise-Spielstand erwartet.')
+            raise ValueError('Genau ein Franchise- oder Be-a-Pro-Spielstand erwartet.')
+        self.be_a_pro = entries[0]['name'].startswith(career_mod.PREFIX)
         self.main_record = entries[0]
         self.slot_name = entries[0]['name']
         logical = self.logical = entries[0]['data']
@@ -365,21 +371,36 @@ class NHL27Document:
         if self.outer.end != len(logical)-4 or struct.unpack('<I', logical[-4:])[0] != len(self.outer.decoded):
             raise ValueError('Ungültige Framegrenzen oder dekodierte Länge.')
         self.inner = find_frames(self.outer.decoded)
-        if len(self.inner) not in (8, 10, 11):
+        self.parts = career_mod.directory(self.outer.decoded) if self.be_a_pro else None
+        if self.be_a_pro:
+            career_mod.check_frames(self.parts, self.inner)
+        elif len(self.inner) not in (8, 10, 11):
             raise ValueError('NHL-27-Profil erwartet acht oder elf gültige innere Frames.')
-        self.frame_roles = frame_roles(self.inner)
+        self.frame_roles = frame_roles(self.inner, self.be_a_pro)
         self.player_frame = self.frame_roles['players']
         self.core_frame = self.frame_roles['core']
         self.team_frame = self.frame_roles['teams']
+        self.roster_frame = (self.team_frame if not self.be_a_pro else
+                             next((i for i,f in enumerate(self.inner) if f.decoded.startswith(b'DB\0\x08')),None))
         self.stream = self.inner[self.player_frame].decoded
         self.players = player_records(self.stream)
         if not self.players:
             raise ValueError('Keine unterstützten Spieler gefunden.')
+        self.numbers_frame = next((i for i, frame in enumerate(self.inner) if self.be_a_pro and career_mod.NUMBERS in self.parts
+                                   and frame.offset == self.parts[career_mod.NUMBERS].offset), None)
+        self.career = (career_mod.read_career(self.outer.decoded, self.parts, self.stream, self.players,
+                                              None if self.numbers_frame is None else self.inner[self.numbers_frame].decoded)
+                       if self.be_a_pro else None)
         self.pending = {}
         self.team_names = {key:value['name'] for key,value in TEAMS.items()}
         self.franchise_teams = (save_team_names(self.inner[self.core_frame].decoded)
                                 if self.core_frame is not None else {})
         self.team_names.update(self.franchise_teams)
+        # Be a Pro numbers its clubs by their place in its own team list, from 32 on unlike our list (01.01.2027).
+        self.clubs=(read_team_records(next((f.decoded for f in self.inner if f.decoded.startswith(b'DB\0\x08')),b''),{})
+                    if self.be_a_pro else {})
+        if self.clubs:
+            self.team_names={key:club.name.replace(' - Mens Juniors',' U20') for key,club in self.clubs.items()}
         self.team_records=(read_team_records(self.inner[self.team_frame].decoded,self.franchise_teams)
                            if self.team_frame is not None else {})
         self.arenas=(read_arenas(self.inner[self.core_frame].decoded,self.team_records)
@@ -540,18 +561,37 @@ class NHL27Document:
         self.stage_draft_order(draft.year,1,rows)
 
     def reset_draft(self):
-        self._set_pending({k:v for k,v in self.pending.items() if not draft_mod.is_draft_key(*k)})
+        self._set_pending({k:v for k,v in self.pending.items() if k[1]!='draft.pickoverall'})
 
-    def draft_values(self):
-        return {draft_mod.parse_draft_key(o):v for (o,k),v in self.pending.items() if draft_mod.is_draft_key(o,k)}
+    def draft_values(self,field='pickoverall'):
+        return {draft_mod.parse_draft_key(o):v for (o,k),v in self.pending.items() if k=='draft.'+field}
+
+    def pick_owner(self,row):
+        return self.pending.get((draft_mod.draft_key(row),'draft.owner'),self.draft.picks[row].owner)
+
+    def stage_pick_owners(self,owners):
+        """Traded draft picks {row: NHL club}."""
+        if self.draft is None:raise ValueError('In diesem Save wurde keine eindeutige Draft-Tabelle gefunden.')
+        pending=dict(self.pending)
+        for row,team in owners.items():
+            pick=self.draft.picks.get(row)
+            if pick is None:raise ValueError('Unbekannter Pick.')
+            if pick.player>=0:raise ValueError('Dieser Pick ist schon gezogen.')
+            if type(team) is not int or self.team_league(team)!=0:raise ValueError('Ungültige Zielmannschaft.')
+            self.roster_system(team)        # not the All-Star teams
+            key=(draft_mod.draft_key(row),'draft.owner')
+            if team==pick.owner:pending.pop(key,None)
+            else:pending[key]=team
+        self._set_pending(pending)
 
     def apply_draft_changes(self,streams):
-        values=self.draft_values()
-        if not values:return
+        values,owners=self.draft_values(),self.draft_values('owner')
+        if not values and not owners:return
         draft_mod.check_round(self.draft,values)
         frame=streams.setdefault(self.draft.frame,bytearray(self.inner[self.draft.frame].decoded))
         if not isinstance(frame,bytearray):frame=streams[self.draft.frame]=bytearray(frame)
         for row,value in values.items():draft_mod.write_overall(frame,self.draft,row,value)
+        for row,team in owners.items():draft_mod.write_owner(frame,self.draft,row,team)
 
     @property
     def league_rules(self):
@@ -599,6 +639,10 @@ class NHL27Document:
                 continue
             if draft_mod.is_draft_key(offset,key):
                 pick=self.draft.picks[draft_mod.parse_draft_key(offset)]
+                if key=='draft.owner':
+                    result.append(dict(kind='draft',player=f'Draft {draft_mod.season(pick.year)}',record_offset=hex(pick.row),field='owner',
+                        label=f'Runde {pick.round} · Pick von {self.team_name(pick.orig)}',before=self.team_name(pick.owner),after=self.team_name(value)))
+                    continue
                 owner='' if pick.owner==pick.orig else f' (gehört {self.team_name(pick.owner)})'
                 result.append(dict(kind='draft',player=f'Draft {draft_mod.season(pick.year)}',
                     record_offset=hex(pick.row),field='pickoverall',
@@ -622,6 +666,31 @@ class NHL27Document:
                         '' if field in staff_mod.LOOK_OFFSETS and kind=='coach' else ' (Spieltest offen)'),
                     before=staff_mod.original_value(self.staff,kind,number,field),after=value))
                 continue
+            if records_mod.is_key(offset,key):
+                place=records_mod.parse_key(offset);old=records_mod.stored(self,place);club=place.list==records_mod.CLUB
+                result.append(dict(kind='record',player=self.team_name(place.team) if club else 'Liga (NHL)',
+                    record_offset=hex(records_mod.lists(self).at[place][0]),field=f'{place.list}.{place.category}',
+                    label='Rekord · '+records_mod.title(place)+('' if records_mod.is_confirmed(place) else ' (Spieltest offen)'),
+                    before=records_mod.changed_text(place,old,value),after=records_mod.changed_text(place,value,old)))
+                continue
+            if career_mod.is_key(key):
+                name=key.split('.')[1]
+                if key.startswith(career_mod.TRAIT):label,before,after='Merkmal '+name+(' (freigeschaltet)' if value else ' (abgewählt)'),1-value,value
+                elif key.startswith(career_mod.PURSE):label,before,after=career_mod.PURSE_LABELS[name],self.career.purse[name],value
+                elif key.startswith(career_mod.PERK):label,before,after='Kauf '+self.career.role.perks[int(name)].name,1-value,value
+                elif key.startswith(career_mod.LIKING):
+                    label,before,after='Sympathie · '+career_mod.LIKINGS[name],career_mod.liking_text(self.career.likings[name]),career_mod.liking_text(value)
+                elif key.startswith(career_mod.TRAINING):label,before,after='Training · '+career_mod.PURSE_LABELS[name],self.career.training[name],value
+                else:label,before,after='EXP · '+self.field_for(offset,'active_'+name).label,self.career.exp[name],value
+                result.append(dict(kind='career',player=self.players[offset].full_name,record_offset=hex(offset),field=key,
+                    label=label,before=before,after=after))
+                continue
+            if captains_mod.is_key(offset,key):
+                team=-offset-1;table=self.roster_table()
+                result.append(dict(kind='team',team_id=team,player=self.team_records[team].name,
+                    record_offset=hex(table.offset),field=key,label='Kapitän und Assistenten',
+                    before=captains_mod.text(self,captains_mod.stored(self,team)),after=captains_mod.text(self,value)))
+                continue
             if offset<0:
                 team=-offset-1;field=key.removeprefix('team.')
                 result.append(dict(kind='team',team_id=team,player=self.team_records[team].name,
@@ -637,8 +706,7 @@ class NHL27Document:
             elif parse_stat_key(key):
                 goalie,index,field=parse_stat_key(key);line=find_line(self,goalie,index)
                 result.append(dict(kind='stat',player=self.players[offset].full_name,record_offset=hex(offset),field=key,
-                    label=f"Statistik {season_label(line.year)} {STAT_GAME_TYPES.get(line.game_type,'Typ '+str(line.game_type))} "
-                          f"{STAT_LEAGUES.get(line.league,'Liga '+str(line.league))} · {STAT_LABELS.get(field,field)}",
+                    label=f"{stat_line_name(self,line)} · {STAT_LABELS.get(field,field)}",
                     before=line.values[field],after=value))
             else:
                 before=self.original(offset,key)
@@ -724,10 +792,10 @@ class NHL27Document:
 
     def effective_pending(self):
         result=dict(self.pending)
-        if any(key=='roster_team' for offset,key in self.pending):
+        if moving(self.pending):
             for offset,values in self.roster_plan().player_values.items():
                 for key,value in values.items():
-                    if key=='roster_team' or value!=self.original(offset,key):result[offset,key]=value
+                    if key in ('roster_team','roster_owner') or value!=self.original(offset,key):result[offset,key]=value
         return result
 
     def payroll_plan(self):
@@ -740,7 +808,9 @@ class NHL27Document:
         before=self.pending
         self.pending=pending
         try:
-            if any(key=='roster_team' for offset,key in pending):self.roster_plan()
+            if moving(pending):self.roster_plan()
+            captains_mod.settle(self,pending)
+            career_mod.settle(self,pending)
             self.payroll_plan()
         except Exception:
             self.pending=before;self._move_snapshot=None;self._payroll_snapshot=None
@@ -759,26 +829,53 @@ class NHL27Document:
         return roster_system(self,team)
 
     def stage_roster_move(self,offset,destination):
-        if offset not in self.players:raise ValueError('Unbekannter Spieler.')
-        if type(destination) is not int:raise ValueError('Ungültige Zielmannschaft.')
-        parent,farm=self.roster_system(destination)
+        self.stage_roster_moves({offset:destination})
+
+    def stage_roster_moves(self,moves):
+        """{player: team}, all of them or none: two full rosters can only swap players at once."""
         old=dict(self.pending);candidate=dict(old)
-        pid=struct.unpack_from('<H',self.stream,offset+0x8C)[0]
-        row=live_rows(self).get(pid)
-        original_team=struct.unpack_from('<h',self.stream,offset+0x11A)[0]
-        original_owner=struct.unpack_from('<b',self.stream,offset+0x1AF)[0]
-        if original_owner not in (-1,parent) or (original_team not in (parent,farm) and original_owner!=parent):
-            raise ValueError('Der Spieler gehört nicht zu diesem NHL-/Farmteam-System.')
-        if (destination==original_team and self.stream[offset+0x14D]!=1 and row is not None
-                and self.roster_table().fields['dXSB'].read_int(row[1])==destination):
-            candidate.pop((offset,'roster_team'),None)
-        else:candidate[offset,'roster_team']=destination
+        for offset,destination in moves.items():
+            if offset not in self.players:raise ValueError('Unbekannter Spieler.')
+            if type(destination) is not int:raise ValueError('Ungültige Zielmannschaft.')
+            parent,farm=self.roster_system(destination)
+            pid=struct.unpack_from('<H',self.stream,offset+0x8C)[0]
+            row=club_rows(self).get(pid)
+            original_team=struct.unpack_from('<h',self.stream,offset+0x11A)[0]
+            original_owner=candidate.get((offset,'roster_owner'),raw_owner(self,offset))
+            if not tradeable(self,offset) and (original_owner not in (-1,parent) or (original_team not in (parent,farm) and original_owner!=parent)):
+                raise ValueError('Der Spieler gehört nicht zu diesem NHL-/Farmteam-System.')
+            if (destination==original_team and self.stream[offset+0x14D]!=1 and row is not None
+                    and self.roster_table().fields['dXSB'].read_int(row[1])==destination):
+                candidate.pop((offset,'roster_team'),None)
+            else:candidate[offset,'roster_team']=destination
         self.pending=candidate
         try:
-            if any(key=='roster_team' for record,key in candidate):self.roster_plan()
+            if moving(candidate):self.roster_plan()
+            captains_mod.settle(self,candidate)
             self.payroll_plan()
         except Exception:
             self.pending=old;self._move_snapshot=None;self._payroll_snapshot=None
+            raise
+
+    def stage_rights(self,rights):
+        """{player: NHL club} for those who are not with the club yet, see nhl27_rosters.rights_only."""
+        pending=dict(self.pending)
+        for offset,club in rights.items():
+            if offset not in self.players or not rights_only(self,offset):
+                raise ValueError('Die Rechte an diesem Spieler lassen sich nicht transferieren.')
+            if club==raw_owner(self,offset):pending.pop((offset,'roster_owner'),None)
+            else:pending[offset,'roster_owner']=club
+        self._set_pending(pending)
+
+    def stage_trade(self,moves,rights,picks):
+        """Players {player: team}, rights {player: club} and draft picks {row: club} of one trade, all of them or nothing."""
+        before=self.pending
+        try:
+            if picks:self.stage_pick_owners(picks)
+            if rights:self.stage_rights(rights)
+            if moves:self.stage_roster_moves(moves)
+        except Exception:
+            self.pending=before;self._move_snapshot=None;self._payroll_snapshot=None
             raise
 
     def roster_table(self):
@@ -788,10 +885,8 @@ class NHL27Document:
     def registered_team(self,offset):
         if (offset,'roster_team') in self.pending:
             return self.roster_plan().player_values[offset]['roster_team']
-        if not hasattr(self,'_registered_rows'):
-            self._registered_rows=live_rows(self,strict=False)
         pid=struct.unpack_from('<H',self.stream,offset+0x8C)[0]
-        found=self._registered_rows.get(pid)
+        found=(club_rows(self).get(pid) if self.be_a_pro else None) or single_rows(self).get(pid)
         return self.roster_table().fields['dXSB'].read_int(found[1]) if found else None
 
     def reset_roster_move(self,offset):
@@ -926,13 +1021,15 @@ class NHL27Document:
         return self.team_names.get(team,f'Team {team}') if team>=0 else 'Ohne Team'
 
     def team_league(self,team):
-        return self.team_records[team].league if team in self.team_records else TEAMS.get(team,{}).get('league')
+        if team in self.team_records:return self.team_records[team].league
+        return self.clubs[team].league if team in self.clubs else None if self.clubs else TEAMS.get(team,{}).get('league')
 
     def team_filter_label(self,team):
         if team<0:return 'Ohne Team'
         if team in self.team_records:
             league=self.team_league(team)
             return f"{LEAGUES.get(league,'Weitere Teams')} · {self.team_name(team)}"
+        if self.clubs:return f"{LEAGUES.get(self.team_league(team),'Weitere Teams')} · {self.team_name(team)}"
         return team_filter_label(team,self.team_name(team))
 
     def team_membership(self, offset):
@@ -946,7 +1043,7 @@ class NHL27Document:
             values=self.roster_plan().player_values[offset]
             return values['roster_team'],values.get('roster_owner',struct.unpack_from('<b',self.stream,offset+0x1AF)[0])
         return (struct.unpack_from('<h',self.stream,offset+0x11A)[0],
-                struct.unpack_from('<b',self.stream,offset+0x1AF)[0])
+                self.pending.get((offset,'roster_owner'),raw_owner(self,offset)))
 
     def contract_status(self,offset):
         if (offset,'roster_team') in self.pending:
@@ -958,7 +1055,13 @@ class NHL27Document:
             return self.roster_plan().player_values[offset]['roster_number']
         return self.stream[offset+0x176]
 
+    def own_player(self, offset):
+        """The player of a Be a Pro career. The game works out this one's attributes from experience points (nhl27_career)."""
+        return self.career is not None and offset == self.career.player
+
     def field_enabled(self, offset, key):
+        if FIELD_MAP[key].group == 'Attribute' and self.own_player(offset):
+            return False
         return self.position(offset) != 4 or FIELD_MAP[key].group != 'Attribute' or key in GOALIE_FIELDS
 
     @property
@@ -1068,7 +1171,8 @@ class NHL27Document:
                 pending.pop((offset, key), None)
             else:
                 if not self.field_enabled(offset,key):
-                    raise ValueError('Dieses Attribut gehört nicht zum Torwartprofil.')
+                    raise ValueError('Die Attribute deines Spielers rechnet das Spiel aus den Erfahrungspunkten.' if self.own_player(offset) else
+                                     'Dieses Attribut gehört nicht zum Torwartprofil.')
                 self.field_for(offset,key,position=target_group).encode(value)
                 pending[offset, key] = value
         if {'birth_year', 'birth_month', 'birth_day'} & values.keys():
@@ -1115,7 +1219,7 @@ class NHL27Document:
                     raise ValueError('Nach dem Positionswechsel bitte einen passenden Spielertyp auswählen.')
         expected = bytearray(self.stream)
         for (offset, key), value in self.effective_pending().items():
-            if offset<0 or parse_stat_key(key):continue
+            if offset<0 or parse_stat_key(key) or career_mod.is_key(key):continue
             field = self.field_for(offset,key)
             expected[offset+field.offset:offset+field.offset+field.size] = field.encode(value)
         for shift in self.base_shifts():
@@ -1130,8 +1234,10 @@ class NHL27Document:
             core=expected_streams.setdefault(self.core_frame,bytearray(self.inner[self.core_frame].decoded))
             for shift in growth:
                 core[shift['core_offset']]=shift['after']
-        if any(key=='roster_team' for offset,key in self.pending):
+        if moving(self.pending):
             apply_plan(self,expected_streams,self.roster_plan())
+        captains_mod.apply(self,expected_streams)
+        career_mod.apply_numbers(self,expected_streams)
         payroll=self.payroll_plan()
         apply_payroll(self,expected_streams,payroll)
         career=career_shifts(self)
@@ -1139,6 +1245,7 @@ class NHL27Document:
         self.apply_strategy_changes(expected_streams)
         self.apply_draft_changes(expected_streams)
         self.apply_league_changes(expected_streams)
+        records_mod.apply(self,expected_streams)
         # 28.11.2026: Jede geänderte Datenbank braucht neue Tabellendaten-CRCs (sonst „Speichern fehlgeschlagen“).
         for index,wanted in expected_streams.items():
             if wanted!=self.inner[index].decoded and bytes(wanted[:4])==b'DB\0\x08':
@@ -1159,13 +1266,18 @@ class NHL27Document:
             frame=self.inner[index]
             if wanted==frame.decoded:continue
             previous=payload;method='literal_same_size'
-            try:payload=patch_frame_decoded_same_size(payload,frame.offset,bytes(wanted))
+            resized=len(wanted)!=len(frame.decoded)     # only X-Factors and perks of Be a Pro (nhl27_career)
+            try:
+                if resized:raise Lz4Error('resized')
+                payload=patch_frame_decoded_same_size(payload,frame.offset,bytes(wanted))
             except Lz4Error:
                 method='balanced_same_size'
-                payload=patch_frame_balanced_size(payload,frame.offset,bytes(wanted))
+                payload=patch_frame_balanced_size(payload,frame.offset,bytes(wanted),resized)
             methods[index]=method
             if len(payload)!=len(previous) or payload[:frame.offset]!=previous[:frame.offset] or payload[frame.end:]!=previous[frame.end:]:
                 raise ValueError('Daten außerhalb des Ziel-Frames verändert.')
+            if resized:payload=career_mod.set_unpacked(payload,frame.offset,len(wanted))
+        payload=career_mod.apply(self,payload)
         inner_method=next(iter(methods.values())) if len(methods)==1 else 'multiple_streams'
         progress('DATA und INDEX werden als Paar aufgebaut …')
         changed = encode_outer(self.logical, self.outer, payload)
@@ -1253,9 +1365,18 @@ class NHL27Document:
         outer = decode_frame(main['data'], 17)
         if outer.end != len(main['data'])-4 or outer.decoded != payload:
             raise ValueError('Äußerer Rücklesevergleich fehlgeschlagen.')
+        if career_mod.available(self):
+            again_parts=career_mod.directory(outer.decoded)
         frames = find_frames(outer.decoded)
+        if self.be_a_pro:career_mod.check_frames(career_mod.directory(outer.decoded),frames)
         if len(frames) != len(self.inner):
             raise ValueError('Anzahl der Streams verändert.')
+        if self.career is not None:
+            again=career_mod.read_career(outer.decoded,again_parts,expected,self.players,
+                                         None if self.numbers_frame is None else frames[self.numbers_frame].decoded)
+            if again is None or again.clubs!=career_mod.clubs_after(self):
+                raise ValueError('Rücklesevergleich der Vereine fehlgeschlagen.')
+            if career_mod.available(self):career_mod.check(self,again)
         counts = []
         db_header_crcs = 0
         db_data_crcs = 0
@@ -1292,6 +1413,9 @@ class NHL27Document:
                                          before=m['before'],after=m['after']) for m in self.shown_overall_mirrors()],
                   'growth_rows': [dict(player=self.players[g['offset']].full_name,field=g['key'],core_offset=hex(g['core_offset']),
                                        before=g['before'],after=g['after']) for g in self.growth_shifts()],
+                  'experience': [dict(attribute=name,before=self.career.exp[name],after=career_mod.points(self,name))
+                                 for name in self.career.role.attributes if career_mod.points(self,name)!=self.career.exp[name]]
+                                if career_mod.available(self) else [],
                   'career_totals': [dict(player=self.players[o].full_name,field=hex(at),before=b,after=a)
                                     for o,at,b,a in career],
                   'source_data_sha256': digest(self.data), 'source_index_sha256': digest(self.index),
@@ -1324,9 +1448,9 @@ class NHL27Document:
                      (folder/'DATA', data), (folder/'INDEX', index),
                      (folder/'verification.json', (json.dumps(report, indent=2, ensure_ascii=False)+'\n').encode('utf-8')),
                      (folder/'LESEN.txt', ''.join(tr(line)+'\n' for line in (       # in the language of the window
-                       'Nur in denselben Franchise-Slot einsetzen: '+self.slot_name,
+                       'Nur in denselben Speicherplatz einsetzen: '+self.slot_name,
                        'DATA und INDEX gemeinsam ersetzen. Originalpaar liegt unter original/.',
-                       'Nach dem Hochladen sauber unmounten und Franchise neu laden.',
+                       'Nach dem Hochladen sauber unmounten und den Spielstand neu laden.',
                        'Export lokal geprüft; diese Änderungen sind im Spiel noch zu testen.')).encode('utf-8'))]
             for path, blob in files:
                 with path.open('xb') as f:

@@ -97,11 +97,8 @@ class Strategies:
 
 
 def read_strategies(inner):
-    """Locate JUfQ once; None when it is missing, doubled or a team row is ambiguous (or the game metadata is absent)."""
-    try:
-        meta = schema.load_meta()[TABLE]
-    except OSError:
-        return None
+    """Locate JUfQ once; None when it is missing, doubled or a team row is ambiguous."""
+    meta = schema.editor_meta()[TABLE]
     found = []
     for index, frame in enumerate(inner):
         if frame.decoded[:4] != b'DB\0\x08':
@@ -114,7 +111,7 @@ def read_strategies(inner):
     index, table = found[0]
     rows = {}
     for row in table.active_indices():
-        key = schema.key_of(table, row)
+        key = schema.key_of(table, row, schema.editor_meta())
         if key in rows:
             return None
         rows[key] = row
@@ -226,10 +223,7 @@ def read_user_team(inner):
     leaguestates (IGRW) type 5 / tier 0 / key 35 = user NHL team, tier 1 / key 36 = its farm team
     (08.12.2026: Rangers save BeAGM2 = 19; all Quebec saves = 32 and Gatineau 65).
     """
-    try:
-        meta = schema.load_meta()
-    except OSError:
-        return None
+    meta = schema.editor_meta()
     found = []
     for frame in inner:
         if frame.decoded[:4] == b'DB\0\x08':

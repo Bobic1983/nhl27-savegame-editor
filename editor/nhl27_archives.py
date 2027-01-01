@@ -42,25 +42,30 @@ def place(layer, archive, start, size):
                  f'nhl_installpackage_{(package-FIRST_PACKAGE) % PACKAGES:02d}/cas_{number:02d}.cas', start, size)
 
 
+def _file(path):
+    """A path, or a packed file that is used like one (nhl27_packed)."""
+    return path if hasattr(path, 'open') else Path(path)
+
+
 def piece(path, start, size):
     """These bytes of a file, all of them or an error."""
-    with Path(path).open('rb') as file:
+    with _file(path).open('rb') as file:
         file.seek(start)
         data = file.read(size)
     if len(data) != size:
-        raise ValueError(f'{Path(path).name}: Datei zu kurz')
+        raise ValueError(f'{_file(path).name}: Datei zu kurz')
     return data
 
 
 # ---------------------------------------------------------------- toc
 def _head(path):
     """(place of the header in the file, its words)"""
-    with Path(path).open('rb') as file:
+    with _file(path).open('rb') as file:
         base = SIGNATURE if file.read(4) == SIGNED.to_bytes(4, 'big') else 0
         file.seek(base)
         data = file.read(60)
     if len(data) != 60 or int.from_bytes(data[:4], 'big') != TOC:
-        raise ValueError(f'{Path(path).name}: unbekanntes Verzeichnis')
+        raise ValueError(f'{_file(path).name}: unbekanntes Verzeichnis')
     return base, struct.unpack('>15I', data)
 
 
@@ -69,7 +74,7 @@ def chunks(path):
     base, words = _head(path)
     count, start, end = words[5], words[6], words[8]
     if not count or end-start != 16*count:
-        raise ValueError(f'{Path(path).name}: unbekannte Dateitabelle')
+        raise ValueError(f'{_file(path).name}: unbekannte Dateitabelle')
     return [place(*entry) for entry in struct.iter_unpack('>4I', piece(path, base+start, 16*count))]
 
 
@@ -78,7 +83,7 @@ def bundles(path):
     base, words = _head(path)
     table, count, bits, length, tree_size, tree_at = words[1], words[2], words[8], words[12], words[13], words[14]
     if count and (tree_size < 2 or tree_size % 2):
-        raise ValueError(f'{Path(path).name}: unbekannte Namenstabelle')
+        raise ValueError(f'{_file(path).name}: unbekannte Namenstabelle')
     packed = struct.unpack(f'>{length}I', piece(path, base+bits, 4*length))
     tree = struct.unpack(f'>{tree_size}i', piece(path, base+tree_at, 4*tree_size))
     result = []
@@ -109,20 +114,20 @@ def _name(packed, tree, bit):
 
 def files(path, at):
     """Places of the files of the bundle at this place of the toc; the first one is the manifest."""
-    with Path(path).open('rb') as file:
+    with _file(path).open('rb') as file:
         file.seek(at)
         head = file.read(36)
         if len(head) != 36:
-            raise ValueError(f'{Path(path).name}: Datei zu kurz')
+            raise ValueError(f'{_file(path).name}: Datei zu kurz')
         _, _, flags_at, count, start = struct.unpack_from('>5I', head)
         if start < 36 or flags_at < start+8*count or flags_at > start+16*count:
-            raise ValueError(f'{Path(path).name}: unbekannter Bundle-Aufbau')
+            raise ValueError(f'{_file(path).name}: unbekannter Bundle-Aufbau')
         file.seek(at+start)
         table = file.read(flags_at-start)
         file.seek(at+flags_at)
         flags = file.read(count)
     if len(flags) != count or len(table) != 8*(count+sum(map(bool, flags))) or count and not flags[0]:
-        raise ValueError(f'{Path(path).name}: unbekannter Bundle-Aufbau')
+        raise ValueError(f'{_file(path).name}: unbekannter Bundle-Aufbau')
     result, position, source = [], 0, None
     for flag in flags:
         if flag:

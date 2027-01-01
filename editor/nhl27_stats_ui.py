@@ -1,27 +1,34 @@
 """Player tabs Statistik / Karriere / Verletzung / Moral and the league tab Verletzungen (27.11.2026, user request).
 
 Season lines are edited in the table itself (23.12.2026, user request: no extra window); career is display-only.
-Healing stages the game's own healing (probe V1, game-confirmed 27.11.2026).
+Healing stages the game's own healing (probe V1, game-confirmed 27.11.2026); assigning and editing injuries since 30.12.2026.
 """
 import struct
 import tkinter as tk
 from dataclasses import replace
+from datetime import datetime
 from tkinter import ttk, messagebox
 
 import nhl27_stats as T
 import nhl27_i18n as i18n
 from nhl27_cells import CellEditor, no_wheel
 from nhl27_fields import MORALE_FIELDS, MORALE_CATEGORIES
+from nhl27_i18n import PlainVar
 from nhl27_theme import fit_text, MUTED
 
 LEAGUE_NAMES = {0: 'NHL', 1: 'AHL', 255: '—'}
 WARNING = '#ffb067'
+NO_INJURY = 'Keine'
+FIRST_LENGTH = 14       # days of an injury before another length is entered
 SUMS = {'ppp': ('ppg', 'ppa', 'Überzahlpunkte (PPP)'), 'shp': ('shg', 'sha', 'Unterzahlpunkte (UZP)')}   # shown = goals + assists
 SKATER_NOTE = ('Doppelklick ändert einen Wert, Tab springt zum nächsten. Punkte und Quoten rechnen mit, in der NHL-Saison auch '
                'Karriere-Spiele und -Tore; die Eiszeit gilt je Spiel. Im Spiel bestätigt sind Tore und Assists (Probe S1), '
                'andere Werte und das Weiterzählen noch nicht.')
 GOALIE_NOTE = ('Doppelklick ändert einen Wert, Tab springt zum nächsten. Paraden, Fangquote und Gegentorschnitt '
                'rechnen mit. Geänderte Torhüterwerte sind im Spiel noch nicht geprüft.')
+PRO_NOTE = ('Doppelklick ändert einen Wert, Tab springt zum nächsten. Punkte und Quoten rechnen mit, in der NHL-Saison auch '
+            'Karriere-Spiele und -Tore; die Eiszeit gilt je Spiel. Geänderte Werte sind bei Be a Pro noch nicht im Spiel geprüft.')
+OWN_CAREER = 'Alle Saisons und Turniere aus dem Spielstand. Gesamtwerte nur NHL.'
 GOALIE_LOCKED_NOTE = ('Spiele, Siege, Niederlagen und OT-Niederlagen sind gesperrt: Probe S1 zeigte, dass das Spiel die Siege '
                       'nicht aus dieser Zeile nimmt.')
 
@@ -54,8 +61,8 @@ def _set_columns(tree, lead, columns):
     return [k for k, _ in columns]
 
 
-def _league(code):
-    return LEAGUE_NAMES.get(code, f'Liga {code}')
+def _league(code, doc=None):
+    return LEAGUE_NAMES.get(code) or T.league_name(doc, code)
 
 
 def typed_value(column, text, inputs):
@@ -74,6 +81,11 @@ def typed_value(column, text, inputs):
     if value < inputs[goals]:
         raise ValueError(f'{label}: mindestens {inputs[goals]}, die Tore zählen mit.')
     return {assists: value - inputs[goals]}
+
+
+def _tournament_rounds(doc, lines):
+    """Tournaments of a Be a Pro career stand with the seasons, they are no playoffs of a league."""
+    return [line for line in lines if T.is_tournament(doc, line)]
 
 
 class PlayerStatsTabs:
@@ -115,18 +127,45 @@ class PlayerStatsTabs:
         fit_text(ttk.Label(self.career_frame, textvariable=self.career_note, foreground=MUTED, wraplength=900), 900).pack(
             fill='x', pady=(2, 6))
         self.career_tree = _tree(self.career_frame)
-        # Verletzung
+        # Verletzung: type, length, return and severity count at once (30.12.2026, user request, goalies first)
         self.injury_frame = ttk.Frame(notebook, padding=16)
         ttk.Label(self.injury_frame, text='Verletzung', font=('Bahnschrift', 13, 'bold')).pack(anchor='w')
         self.injury_text = tk.StringVar(value='Spieler auswählen.')
         fit_text(ttk.Label(self.injury_frame, textvariable=self.injury_text, font=('Bahnschrift', 11), wraplength=800,
                            justify='left'), 800).pack(fill='x', pady=(8, 12))
+        grid = ttk.Frame(self.injury_frame)
+        grid.pack(anchor='w')
+        self.injury_vars = {'type': tk.StringVar(), 'days': tk.StringVar(), 'back': PlainVar(), 'severity': tk.StringVar()}
+        self.injury_inputs = {
+            'type': ttk.Combobox(grid, textvariable=self.injury_vars['type'], state='readonly', width=24, height=20),
+            'days': ttk.Spinbox(grid, from_=1, to=T.LONGEST_INJURY, width=7, textvariable=self.injury_vars['days']),
+            'back': ttk.Entry(grid, width=12, textvariable=self.injury_vars['back']),
+            'severity': ttk.Combobox(grid, textvariable=self.injury_vars['severity'], state='readonly', width=16,
+                                     values=list(T.SEVERITY.values()))}
+        self.injury_job = None          # after() job that takes a typed length or date over
+        self.injury_typing = None       # 'days' or 'back': typed, not taken over yet
+        self.loading_injury = False     # the fields are being filled by the editor itself
+        for column, (key, title) in enumerate((('type', 'Art'), ('days', 'Ausfall (Tage)'), ('back', 'Rückkehr'),
+                                               ('severity', 'Schwere'))):
+            ttk.Label(grid, text=title).grid(row=0, column=column, sticky='w', padx=(0, 12))
+            self.injury_inputs[key].grid(row=1, column=column, sticky='w', padx=(0, 12), pady=(2, 0))
+            no_wheel(self.injury_inputs[key])
+        self.injury_inputs['type'].bind('<<ComboboxSelected>>', lambda _event: self.choose_injury())
+        self.injury_inputs['severity'].bind('<<ComboboxSelected>>', lambda _event: self.choose_severity())
+        for key in ('days', 'back'):
+            self.injury_vars[key].trace_add('write', lambda *_, key=key: self.injury_typed(key))
+            for event in ('<FocusOut>', '<Return>', '<KP_Enter>'):
+                self.injury_inputs[key].bind(event, lambda _event: self.leave_injury(), add='+')
+        self.injury_note = tk.StringVar()
+        self.injury_label = ttk.Label(self.injury_frame, textvariable=self.injury_note, foreground=MUTED, wraplength=800,
+                                      justify='left')
+        fit_text(self.injury_label, 800).pack(fill='x', pady=(8, 12))
         self.heal_button = ttk.Button(self.injury_frame, text='Verletzung heilen', command=self.heal, state='disabled')
         self.heal_button.pack(anchor='w')
         fit_text(ttk.Label(self.injury_frame, foreground=MUTED, wraplength=800, justify='left', text=(
-            'Heilen setzt genau die Felder zurück, die das Spiel bei einer natürlichen Heilung zurücksetzt '
-            '(Datum, Rückkehr, Resttage, Dauer, Schwere, Art). Im Spiel bestätigt (Probe V1, Joshua Roy, 27.11.2026). '
-            'Die Wertabzüge im Verletzungsbericht rechnet das Spiel selbst; sie verschwinden mit der Verletzung.')
+            'Eingaben gelten sofort. Die Schwere richtet sich nach der Dauer und lässt sich danach ändern. Das Spiel selbst '
+            'vergibt höchstens 100 Tage, auch 200 Tage sind im Spiel bestätigt. '
+            'Die Wertabzüge im Verletzungsbericht rechnet es selbst; sie verschwinden mit der Verletzung.')
                   ), 800).pack(fill='x', pady=(12, 0))
 
         # Moral (06.12.2026): five bytes +0x18B..+0x18F, mapped with the user's Moral screenshots; writing not
@@ -285,15 +324,20 @@ class PlayerStatsTabs:
         """Forget what was typed on these tabs but not taken over yet."""
         self.cells.finish(False)
         self.cancel_morale()
+        self.cancel_injury()
+        self.injury_typing = None
         self.drafts.clear()
 
     def apply_inputs(self):
         """Take over what is still open on these tabs; returns the reasons for inputs that do not fit."""
         self.cells.finish(True)
-        return self.apply_morale() + [reason for _, reason in self.drafts.values()]
+        return self.apply_morale() + self.apply_injury() + [reason for _, reason in self.drafts.values()]
 
     def goalie(self):
         return self.app.document.position(self.offset) == 4
+
+    def league_width(self):
+        return 110 if self.app.document.be_a_pro else 55        # „Memorial Cup“
 
     def refresh_stats(self):
         tree = self.stats_tree
@@ -303,7 +347,7 @@ class PlayerStatsTabs:
         self.line_items = {}
         if self.stats is None or self.offset is None:
             return
-        self.columns = _set_columns(tree, [('season', 'Saison', 90), ('type', 'Spielart', 125), ('league', 'Liga', 55),
+        self.columns = _set_columns(tree, [('season', 'Saison', 90), ('type', 'Spielart', 125), ('league', 'Liga', self.league_width()),
                                            ('team', 'Team', 170)], T.GOALIE_COLUMNS if self.goalie() else T.SKATER_COLUMNS)
         for line in sorted(self.stats.lines(self.offset),
                            key=lambda l: (-l.year, l.game_type != 0, l.league, l.team, l.game_type)):
@@ -327,8 +371,8 @@ class PlayerStatsTabs:
         self.stats_tree.item(f"{'G' if line.goalie else 'S'}{line.index}", tags=(
             ('draft',) if draft else ('staged',) if staged else ()), values=(
             T.season_label(line.year) + (' *' if staged or draft else ''),
-            T.GAME_TYPES.get(line.game_type, f'Typ {line.game_type}'),
-            _league(line.league), doc.team_name(line.team), *(T.format_value(k, v.get(k)) for k in self.columns)))
+            T.type_name(doc, line),
+            _league(line.league, doc), doc.team_name(line.team), *(T.format_value(k, v.get(k)) for k in self.columns)))
 
     def show_stats_note(self, text=None):
         """Line above the table: why the clicked cell is fixed, what does not fit yet or how the table works."""
@@ -339,7 +383,7 @@ class PlayerStatsTabs:
         if text is None:
             text = ('Statistikbereich nicht lesbar: ' + self.stats.error if self.stats.error else
                     'Keine Einträge in dieser Saison.' if not self.line_items else
-                    GOALIE_NOTE if self.goalie() else SKATER_NOTE)
+                    GOALIE_NOTE if self.goalie() else PRO_NOTE if self.app.document.be_a_pro else SKATER_NOTE)
         self.stats_note.set(text)
 
     # ------------------------------------------------------------------ editing in the table
@@ -421,16 +465,19 @@ class PlayerStatsTabs:
         doc = self.app.document
         goalie = self.goalie()
         kind = self.career_kind.get()
-        keys = _set_columns(tree, [('season', 'Saison', 90), ('league', 'Liga', 55), ('team', 'Team', 170)],
+        keys = _set_columns(tree, [('season', 'Saison', 90), ('league', 'Liga', self.league_width()), ('team', 'Team', 170)],
                             T.GOALIE_COLUMNS if goalie else T.SKATER_COLUMNS)
         game_id = struct.unpack_from('<i', doc.stream, self.offset+0x74)[0]
-        wanted = (0,) if kind == 'season' else T.PLAYOFF_TYPES
+        lines = [line for line in self.stats.lines(self.offset) if line.goalie == goalie]      # others have other columns
+        tournaments = _tournament_rounds(doc, lines)
+        wanted = ([line for line in lines if line.game_type == 0] + tournaments if kind == 'season' else
+                  [line for line in lines if line.game_type in T.PLAYOFF_TYPES and line not in tournaments])
         rows = [(T.season_label(year), league, team, v) for year, league, team, v in T.merge_rounds(
-            replace(line, values=T.pending_values(doc, line)) for line in self.stats.lines(self.offset) if line.game_type in wanted)]
+            replace(line, values=T.pending_values(doc, line)) for line in wanted)]
         rows.sort(key=lambda r: r[0], reverse=True)
         rows += T.stock_career(game_id, kind, goalie)
         for season, league, team, v in rows:
-            tree.insert('', 'end', values=(season, _league(league), doc.team_name(team) if team >= 0 else '—',
+            tree.insert('', 'end', values=(season, _league(league, doc), doc.team_name(team) if team >= 0 else '—',
                                            *(T.format_value(k, v.get(k)) for k in keys)))
         nhl = [v for _, league, _, v in rows if league == 0]
         total = T.add_up(nhl, goalie)
@@ -442,15 +489,20 @@ class PlayerStatsTabs:
         notes = []
         if not T._stock_rows():
             notes.append('Spieldatenbank (diagnostics/nhl27-datenbank/nhl_game.db) fehlt: nur Franchise-Saisons.')
-        notes.append('Vorgeschichte aus der Spieldatenbank, laufende Saisons aus dem Spielstand. Gesamtwerte nur NHL.')
+        notes = [OWN_CAREER] if doc.own_player(self.offset) else notes + [
+            'Vorgeschichte aus der Spieldatenbank, laufende Saisons aus dem Spielstand. Gesamtwerte nur NHL.']
         self.career_note.set(' '.join(notes))
 
-    def refresh_injury(self):
-        doc = self.app.document
-        info = T.injury(doc, self.offset) if doc is not None and self.offset is not None else None
+    def refresh_injury(self, typed=None):
+        """typed: field the user is still typing in, it stays as it is."""
+        doc, ready = self.app.document, self.app.document is not None and self.offset is not None
+        self.cancel_injury()
+        self.injury_typing = None
+        info = T.injury(doc, self.offset) if ready else None
+        self.fill_injury(info, typed)
+        self.show_injury_note(info)
         if info is None:
-            pending = doc is not None and self.offset is not None and any(
-                (self.offset, key) in doc.pending for key in T.HEAL_VALUES)
+            pending = ready and any((self.offset, key) in doc.pending for key in T.HEAL_VALUES)
             self.injury_text.set('Verletzung wird beim Speichern geheilt.' if pending else 'Nicht verletzt.')
             self.heal_button.configure(state='disabled')
             return
@@ -461,12 +513,146 @@ class PlayerStatsTabs:
                              f"(Dauer {info['duration']} Tage)")
         self.heal_button.configure(state='normal')
 
+    def fill_injury(self, info, typed=None):
+        doc, ready = self.app.document, self.app.document is not None and self.offset is not None
+        self.loading_injury = True
+        try:
+            kinds = T.injury_types(doc, self.offset) if ready else {}
+            self.injury_inputs['type'].configure(values=[NO_INJURY, *kinds.values()], state='readonly' if ready else 'disabled')
+            shown = {'type': NO_INJURY, 'days': '', 'back': '', 'severity': ''}
+            if info:
+                shown = {'type': T.INJURY_TYPES.get(info['type'], f"Art {info['type']}"), 'days': str(info['duration']),
+                         'back': info['back'].strftime('%d.%m.%Y') if info['back'] else '',
+                         'severity': T.SEVERITY.get(info['severity'], str(info['severity']))}
+            for key, text in shown.items():
+                if key != typed:
+                    self.injury_vars[key].set(text)
+            for key in ('days', 'back', 'severity'):
+                self.injury_inputs[key].configure(state='disabled' if not info else 'readonly' if key == 'severity' else 'normal')
+        finally:
+            self.loading_injury = False
+
+    def show_injury_note(self, info, problem=None):
+        """Line below the fields: why an input does not count yet, the missing goalie or the names in the game."""
+        text, colour = '', MUTED
+        if problem:
+            text, colour = f'Noch nicht übernommen: {problem}', WARNING
+        elif info:
+            (first, _), *later = T.injury_names(info['type'])
+            text = ('Name im Spiel je nach Dauer: '+', '.join((first, *(f'ab {days} Tagen {name}' for name, days in later))) if later else
+                    'Name im Spiel: '+first)
+            doc = self.app.document
+            team = doc.registered_team(self.offset)
+            if self.goalie() and team is not None:
+                left = len(T.healthy_goalies(doc, team))
+                if left < 2:
+                    text = (f'{doc.team_name(team)}: kein gesunder Torhüter mehr im Kader.' if not left else
+                            f'{doc.team_name(team)}: nur noch ein gesunder Torhüter im Kader.')+' Bitte vor dem nächsten Spiel einen holen.'
+                    colour = WARNING
+        self.injury_note.set(text)
+        self.injury_label.configure(foreground=colour)
+
+    # ------------------------------------------------------------------ injury (counts at once)
+    def injury_typed(self, key):
+        if self.loading_injury or self.offset is None or self.app.busy:
+            return
+        self.cancel_injury()
+        self.injury_typing = key
+        self.injury_job = self.app.root.after(self.app.APPLY_DELAY, self.apply_injury)
+
+    def cancel_injury(self):
+        if self.injury_job is not None:
+            self.app.root.after_cancel(self.injury_job)
+            self.injury_job = None
+
+    def injury_length(self, key):
+        """Days from the field 'days' or 'back'."""
+        text = self.injury_vars[key].get().strip()
+        if key == 'days':
+            if not (text.isascii() and text.isdecimal()) or not 1 <= int(text) <= T.LONGEST_INJURY:
+                raise ValueError(f'Ausfall: 1 bis {T.LONGEST_INJURY} Tage.')
+            return int(text)
+        first = T.injury_start(self.app.document, self.offset)
+        try:
+            days = (datetime.strptime(text, '%d.%m.%Y').date()-first).days
+        except ValueError:
+            raise ValueError('Rückkehr: Datum als TT.MM.JJJJ eingeben.') from None
+        if not 1 <= days <= T.LONGEST_INJURY:
+            raise ValueError(f'Rückkehr: 1 bis {T.LONGEST_INJURY} Tage nach dem {first:%d.%m.%Y}.')
+        return days
+
+    def apply_injury(self):
+        """Take a typed length or date over; returns the reason if it does not fit."""
+        self.cancel_injury()
+        key, info = self.injury_typing, None
+        if key is None or self.app.busy or self.app.document is None or self.offset is None:
+            return []
+        try:
+            info = T.injury(self.app.document, self.offset)
+            days = self.injury_length(key)
+            if days != info['duration']:
+                self.set_injury(info['type'], days, typed=key)
+        except ValueError as error:
+            self.show_injury_note(info, error)
+            return [str(error)]
+        self.refresh_injury(typed=key)
+        return []
+
+    def leave_injury(self):
+        """An input field was left: take it over and show every field the way it counts now."""
+        if self.injury_typing is not None and not self.apply_injury():
+            self.refresh_injury()
+
+    def set_injury(self, kind, days, severity=None, typed=None):
+        app = self.app
+        doc, offset = app.document, self.offset
+        if severity is None and (kind, days) == (doc.original(offset, 'injury_type'), doc.original(offset, 'injury_duration')):
+            severity = doc.original(offset, 'injury_severity') or None
+        T.injure(doc, offset, kind, days, severity)
+        self.refresh_injury(typed)
+        app.league_page.injury_page.load()
+        app.player_changed(offset, 'Verletzung übernommen. Mit „Speichern …“ exportieren.')
+
+    def choose_injury(self):
+        app, text = self.app, self.injury_vars['type'].get()
+        if app.busy or app.document is None or self.offset is None:
+            return
+        self.apply_injury()             # a length that does not fit gives way to the one that counts
+        info = T.injury(app.document, self.offset)
+        if text == NO_INJURY:
+            if info:
+                self.heal()
+            else:
+                self.refresh_injury()
+            return
+        kind = next((n for n, name in T.injury_types(app.document, self.offset).items() if name == text), None)
+        days = info['duration'] if info else app.document.original(self.offset, 'injury_duration') or FIRST_LENGTH
+        try:
+            # A severity chosen by hand stays, the usual one follows the type.
+            chosen = info and info['severity'] != T.usual_severity(info['type'], days)
+            self.set_injury(kind, days, info['severity'] if chosen else None)
+        except ValueError as error:
+            self.refresh_injury()
+            self.show_injury_note(None, error)
+
+    def choose_severity(self):
+        app = self.app
+        if app.busy or app.document is None or self.offset is None:
+            return
+        self.apply_injury()
+        info, text = T.injury(app.document, self.offset), self.injury_vars['severity'].get()
+        if info:
+            self.set_injury(info['type'], info['duration'], next(n for n, name in T.SEVERITY.items() if name == text))
+
     def heal(self):
         app = self.app
         if app.busy or app.document is None or self.offset is None or not app.stage():
             return
         try:
-            T.heal(app.document, self.offset)
+            if app.document.original(self.offset, 'injury_type'):
+                T.heal(app.document, self.offset)
+            else:                       # only entered in the editor
+                T.reset_injury(app.document, self.offset)
         except ValueError as error:
             messagebox.showerror('Verletzung', str(error), parent=app.root)
             return
@@ -497,13 +683,14 @@ class LeagueInjuryPage:
         for key, title, width in columns:
             self.tree.heading(key, text=title, command=lambda k=key: self.sort(k))
             self.tree.column(key, width=width, minwidth=50, anchor='e' if key == 'days' else 'w')
+        self.tree.bind('<Double-1>', self.open_player)
         bar = ttk.Scrollbar(box, orient='vertical', command=self.tree.yview)
         bar.pack(side='right', fill='y')
         self.tree.pack(fill='both', expand=True)
         self.tree.configure(yscrollcommand=bar.set)
         ttk.Label(self.frame, foreground=MUTED, wraplength=980, text=(
-            'Heilen wie das Spiel selbst: im Spiel bestätigt (Probe V1, 27.11.2026). Spieltag 46401 = 16.01.2027. '
-            'Arten mit bekanntem Namen stammen aus dem Verletzungsbericht des Spiels, andere zeigen die Nummer.')
+            'Heilen wie das Spiel selbst: im Spiel bestätigt (Probe V1, 27.11.2026). '
+            'Eintragen und ändern: beim Spieler im Reiter „Verletzung“. Doppelklick öffnet ihn.')
                   ).pack(anchor='w', pady=(6, 0))
         self.sort_key, self.sort_reverse = 'back', False
 
@@ -515,21 +702,25 @@ class LeagueInjuryPage:
             self.summary.set('')
             return
         injured = 0
+        changed = {offset for offset, key in doc.pending if key in T.HEAL_VALUES}
         for offset in doc.players:
             original = {key: doc.original(offset, key) for key in T.HEAL_VALUES}
-            if not original['injury_date'] and not original['injury_type']:
+            before = bool(original['injury_date'] or original['injury_type'])
+            if not before and offset not in changed:
                 continue
-            injured += 1
+            injured += before
             info = T.injury(doc, offset)
+            if not info and not before:
+                continue
             team, _ = doc.team_ids(offset)
-            shown = info or dict(type_name=T.INJURY_TYPES.get(original['injury_type'], f"Art {original['injury_type']}"),
+            shown = info or dict(type_name=T.injury_name(original['injury_type'], original['injury_duration']),
                                  severity=original['injury_severity'], severity_name='', back=T.day_to_date(original['injury_return']),
                                  days=original['injury_days'])
             tree.insert('', 'end', iid=str(offset), values=(
                 doc.player(offset).full_name, doc.team_name(team), shown['type_name'],
                 f"{shown['severity']} {shown['severity_name']}".strip(),
                 shown['back'].strftime('%d.%m.%Y') if shown['back'] else '—', shown['days'],
-                'verletzt' if info else 'wird geheilt'))
+                'wird geheilt' if not info else 'neu' if not before else 'geändert' if offset in changed else 'verletzt'))
         self.summary.set(f'{injured} verletzte Spieler im Spielstand.')
         self.apply_sort()
 
@@ -550,6 +741,12 @@ class LeagueInjuryPage:
         for position, item in enumerate(sorted(self.tree.get_children(), key=value, reverse=self.sort_reverse)):
             self.tree.move(item, '', position)
 
+    def open_player(self, event):
+        row = self.tree.identify_row(event.y)
+        if row and not self.app.busy and self.app.stage():
+            self.app.show_player(int(row))
+            self.app.tabs.select(self.app.stats_tabs.injury_frame)
+
     def heal_selected(self):
         app = self.app
         if app.busy or app.document is None or not app.stage():
@@ -559,7 +756,10 @@ class LeagueInjuryPage:
             messagebox.showinfo('Verletzungen', 'Zuerst verletzte Spieler auswählen.', parent=app.root)
             return
         for offset in chosen:
-            T.heal(app.document, offset)
+            if app.document.original(offset, 'injury_type'):
+                T.heal(app.document, offset)
+            else:
+                T.reset_injury(app.document, offset)
         self.load()
         app.refresh_review()
         if app.current is not None:

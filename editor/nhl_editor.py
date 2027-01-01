@@ -2,10 +2,8 @@
 from pathlib import Path
 import json
 import re
-import queue
 import random
 import sys
-import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -15,24 +13,30 @@ sys.path.insert(0, str(HERE.parent / 'tools/portrait-python'))
 from PIL import Image, ImageTk
 from nhl25_editor import EditorApp as ExistingEditor
 from nhl25_editor_core import EditorDocument
-from nhl27_profile import NHL27Document, PORTRAIT_FIELDS, portrait_info, ExportCancelled
+from nhl27_profile import NHL27Document, PORTRAIT_FIELDS, portrait_info
 from nhl27_fields import FORM_FIELDS as NHL27_FORM_FIELDS, FIELD_MAP as NHL27_FIELD_MAP, BIRTH_DAY_OFFSET, BIRTH_MONTH_OFFSET, POSITION_GROUP, TEAM_JERSEY_OFFSET
 from nhl27_forms import NHL27Forms
 from nhl27_filters import PlayerFilters
-from nhl27_theme import apply_theme, fit_text, MUTED
+from nhl27_theme import apply_theme, fit_text, MUTED, use as use_look, FRANCHISE, BE_A_PRO
 from nhl27_generator import generate as generate_ratings
+from nhl27_rosters import transfer_targets
 from nhl27_team_ui import TeamPage
+from nhl27_transfer_ui import TransferPage
 from nhl27_league_ui import LeaguePage
 from nhl27_personnel_ui import CoachEditor
 from nhl27_stats_ui import PlayerStatsTabs
 from nhl27_head_ui import HeadTab
 from nhl27_xfactor_ui import XFactorTab
+from nhl27_pro_ui import ProPage
 from nhl27_changes_ui import ChangesPage
 from nhl27_cells import no_wheel
+import nhl27_career as career_mod
 import nhl27_changes
 import nhl27_gamefiles
+import nhl27_install
 import nhl27_pending
 import nhl27_placeholder as placeholder
+import nhl27_records as records_mod
 import nhl27_staff
 import nhl27_strategy
 import nhl27_i18n as i18n
@@ -94,6 +98,7 @@ class EditorApp(ExistingEditor):
         self.stats_tabs = PlayerStatsTabs(self, self.tabs)
         self.head_tab = HeadTab(self, self.tabs)       # 24.12.2026: 3D head, eyes, hair, beard
         self.xfactor_tab = XFactorTab(self, self.tabs)
+        self.pro_page = ProPage(self, self.tabs)       # 30.12.2026: the own player of a Be a Pro career
         self.attribute_widgets = {}
         for field in NHL27_FORM_FIELDS:
             if field.group == 'Attribute':
@@ -207,10 +212,11 @@ class EditorApp(ExistingEditor):
                   relief=[('selected','sunken')])
         self.section_buttons={}
         toolbar=self.export_button.master
-        for key,title in reversed([('players','Spieler'),('teams','Teams'),('staff','Personal'),('league','Liga'),('changes','Geändert')]):
+        for key,title in reversed([('pro','Pro'),('players','Spieler'),('teams','Teams'),('staff','Personal'),('transfers','Transfers'),('league','Liga'),('changes','Geändert')]):
             button=ttk.Radiobutton(toolbar,text=title,value=key,variable=self.section,command=self.change_section,
                                    style='Section.TRadiobutton',width=14 if key=='changes' else 9)
             button.pack(side='right',padx=(0,6));self.section_buttons[key]=button
+        self.section_buttons['pro'].pack_forget()       # only for Be a Pro, see loaded
         # The path gets what the buttons leave; packed first, it pushed "Spieler" out of a narrow window.
         self.source_label.pack_forget();self.source_label.pack(side='left',fill='x',expand=True,padx=15)
         fit_text(self.source_label,720)
@@ -232,6 +238,8 @@ class EditorApp(ExistingEditor):
         self.space_label.pack(side='left')
         self.team_page=TeamPage(self,root)
         self.staff_page=CoachEditor(self,root)
+        self.transfer_page=TransferPage(self,root)
+        root.minsize(1200,780)      # six sections next to the path of the file
         self.league_page=LeaguePage(self,root)
         self.changes_page=ChangesPage(self,root)
         self.restore_layout()
@@ -241,8 +249,6 @@ class EditorApp(ExistingEditor):
         self.status.set('NHL 27: DATA mit zugehöriger INDEX oder vollständiges Save-ZIP öffnen.')
         # Show the NHL 27 layout right away, not only after a save is loaded.
         self.apply_layout(True)
-        self.questions = queue.Queue()
-        self.root.after(150, self.poll_questions)
         # 06.12.2026: flat modern look for every page (user: "sieht aus wie Windows XP").
         apply_theme(root)
 
@@ -272,13 +278,17 @@ class EditorApp(ExistingEditor):
             self.choose_portrait_button.configure(state=state)
         if hasattr(self,'forms'):
             for button in self.forms.action_buttons:
-                button.configure(state='normal' if self.is_nhl27 and self.current is not None and not busy else 'disabled')
+                button.configure(state='normal' if self.is_nhl27 and self.current is not None and not busy
+                                 and not self.document.own_player(self.current) else 'disabled')
         if hasattr(self,'save_pending_button'):
             state='normal' if self.is_nhl27 and self.document and not busy else 'disabled'
             for button in (self.save_pending_button,self.load_pending_button):button.configure(state=state)
         if hasattr(self,'player_filters'):self.player_filters.set_busy(busy)
         if hasattr(self,'head_tab'):self.head_tab.set_busy(busy)
         if hasattr(self,'xfactor_tab'):self.xfactor_tab.set_busy(busy)
+        if hasattr(self,'section_buttons'):
+            self.pro_page.set_busy(busy)
+            self.section_buttons['pro'].configure(state='normal' if self.pro_page.available() and not busy else 'disabled')
         if hasattr(self,'team_page'):
             self.team_page.set_busy(busy)
             self.section_buttons['players'].configure(state='disabled' if busy else 'normal')
@@ -286,6 +296,9 @@ class EditorApp(ExistingEditor):
         if hasattr(self,'staff_page'):
             self.staff_page.set_busy(busy)
             self.section_buttons['staff'].configure(state='normal' if self.staff_page.available() and not busy else 'disabled')
+        if hasattr(self,'transfer_page'):
+            self.transfer_page.set_busy(busy)
+            self.section_buttons['transfers'].configure(state='normal' if self.transfer_page.available() and not busy else 'disabled')
         if hasattr(self,'league_page'):
             self.league_page.set_busy(busy)
             self.section_buttons['league'].configure(state='normal' if self.league_page.available() and not busy else 'disabled')
@@ -295,30 +308,46 @@ class EditorApp(ExistingEditor):
 
     def show_section(self,name):
         """Put the page of one section into the window."""
-        frames={'players':self.player_body,'teams':self.team_page.frame,'staff':self.staff_page.frame,
-                'league':self.league_page.frame,'changes':self.changes_page.frame}
+        frames={'players':self.player_body,'pro':self.player_body,'teams':self.team_page.frame,'staff':self.staff_page.frame,
+                'transfers':self.transfer_page.frame,'league':self.league_page.frame,'changes':self.changes_page.frame}
         for frame in frames.values():frame.pack_forget()
-        frames[name].pack(fill='both',expand=True,padx=18 if name=='players' else 0,after=self.progress.master)
+        if name in ('players','pro'):self.pro_page.place(name=='pro')
+        frames[name].pack(fill='both',expand=True,padx=18 if name in ('players','pro') else 0,after=self.progress.master)
         self.active_section=name;self.section.set(name)
 
     def change_section(self):
         desired=self.section.get()
-        page={'teams':self.team_page,'staff':self.staff_page,'league':self.league_page,'changes':self.changes_page}.get(desired)
+        page={'pro':self.pro_page,'teams':self.team_page,'staff':self.staff_page,'transfers':self.transfer_page,'league':self.league_page,'changes':self.changes_page}.get(desired)
         if self.busy or page is not None and not page.available() or not self.stage():
             self.section.set(self.active_section);return False
         self.show_section(desired)
-        if desired=='teams':
+        own=self.pro_page.own if self.pro_page.available() else None
+        if desired=='pro':
+            if self.current!=own:self.pro_page.other=self.current
+            self.current=own;self.populate()
+        elif desired=='teams':
             self.team_page.refresh_list();self.team_page.populate()
         elif desired=='staff':self.staff_page.refresh()
+        elif desired=='transfers':self.transfer_page.refresh()
         elif desired=='changes':self.changes_page.refresh()
         elif desired=='league':self.league_page.reload_values()     # names, teams or injuries may have changed
         elif desired=='players':
             # The other sections may have changed this player or the names and teams in the list.
+            if own is not None and self.current==own:self.current=self.pro_page.other       # the own player has a page of its own
             self.filter_players()
             if self.current is not None:self.populate()
+            elif own is not None and self.players.get_children():
+                self.players.selection_set(self.players.get_children()[0]);self.select_player()
         return True
 
+    def select_player(self,_=None):
+        # Tk reports a selection later, also when the page "Pro" has taken the list away: that must not change the open player.
+        if not self.pro_page.placed:super().select_player(_)
+
     def show_player(self,offset):
+        if self.pro_page.available() and offset==self.pro_page.own:
+            self.section.set('pro');self.change_section()
+            return
         self.hold_filter=True
         try:
             self.section.set('players')
@@ -330,14 +359,25 @@ class EditorApp(ExistingEditor):
         if self.players.exists(str(offset)):
             self.players.selection_set(str(offset));self.players.see(str(offset));self.select_player()
 
+    def offer_transfer(self,offset):
+        """A player of the page "Teams" goes to another club: he waits in the offer of his own one."""
+        self.section.set('transfers')
+        if self.change_section():self.transfer_page.offer(offset)
+
     def show_change(self,entry):
         """Open the page and the tab on which a changed value stands (page "Geändert")."""
-        def select_tab(notebook):
+        def select_tab(notebook,place=entry.place):
             for tab in notebook.tabs():
-                if notebook.tab(tab,'text')==entry.place:notebook.select(tab)
+                if notebook.tab(tab,'text')==place:notebook.select(tab)
         kind,doc=entry.group[0],self.document
         if kind=='player':
-            self.show_player(entry.group[1]);select_tab(self.tabs)
+            self.show_player(entry.group[1])
+            select_tab(self.tabs,'Info' if self.active_section=='pro' and entry.place=='Attribute' else entry.place)
+            if self.active_section=='pro':self.pro_page.show_entry(entry)
+            return
+        if entry.place=='Transfers':
+            self.section.set('transfers')
+            if self.change_section():self.transfer_page.show_pick(entry.keys[0][0])
             return
         self.section.set('league' if kind in ('league','draft') else 'staff' if kind=='free' else 'teams')
         if not self.change_section():return
@@ -346,6 +386,9 @@ class EditorApp(ExistingEditor):
             return
         if kind in ('league','draft'):
             select_tab(self.league_page.tabs)
+            if entry.place=='Rekorde':
+                self.root.update_idletasks()        # the list is only drawn when it can be seen
+                self.league_page.records_page.show_entry(records_mod.parse_key(entry.keys[0][0]))
             return
         if kind=='scout':team=next((r.id for r in doc.team_records.values() if r.custom and r.league==0),None)
         else:team=entry.group[1] if kind=='team' else doc.staff.coaches[entry.group[1]].team
@@ -413,6 +456,15 @@ class EditorApp(ExistingEditor):
     def layout_panes(self):
         return {'players': self.player_body, 'teams': self.team_page.panes, 'staff': self.staff_page.panes}
 
+    def list_width(self):
+        """Width of the list of players: as stored, at the first start so that most of the window is for the card.
+        Up to 1.3.1 the list began with two thirds of the window, which was stored on closing; that is not kept."""
+        layout = self.read_settings().get('layout')
+        sashes = layout.get('sashes') if isinstance(layout, dict) else None
+        stored = sashes.get('players') if isinstance(sashes, dict) else None
+        width = self.root.winfo_width()
+        return stored if isinstance(stored, int) and 0 < stored <= width*60//100 else width*38//100
+
     def restore_layout(self):
         self._normal_geometry = None
         self._panes_seen = set()
@@ -439,10 +491,14 @@ class EditorApp(ExistingEditor):
                     return
                 self._panes_seen.add(key)
                 # The coaches begin with the divider of the players.
-                position = sashes.get(key) or (self.player_body.sashpos(0) if key == 'staff' else None)
-                if isinstance(position, int) and position > 0:
-                    # After the window got its final size; a position beyond the width is clamped by Tk.
-                    self.root.after(120, lambda: panes.sashpos(0, position))
+                shown = self.player_body.sashpos(0) if key == 'staff' and len(self.player_body.panes()) > 1 else 0
+
+                def place():
+                    position = self.list_width() if key == 'players' else sashes.get(key) or key == 'staff' and (shown or self.list_width())
+                    if isinstance(position, int) and position > 0 and len(panes.panes()) > 1:
+                        panes.sashpos(0, position)
+                # After the window got its final size; a position beyond the width is clamped by Tk.
+                self.root.after(120, place)
             panes.bind('<Map>', mapped, add='+')
 
     def desktop_area(self):
@@ -469,8 +525,9 @@ class EditorApp(ExistingEditor):
         for key, panes in self.layout_panes().items():
             if key in self._panes_seen:  # never shown this session -> keep the stored position
                 try:
-                    sashes[key] = int(panes.sashpos(0))
-                except tk.TclError:
+                    # The page "Pro" has no list; it knows how wide the list was.
+                    sashes[key] = int(self.pro_page.sash or sashes[key] if key == 'players' and self.pro_page.placed else panes.sashpos(0))
+                except (tk.TclError, KeyError):
                     pass
         layout = {'zoomed': self.root.state() == 'zoomed', 'sashes': sashes,
                   'geometry': self._normal_geometry or old.get('geometry') or self.root.geometry()}
@@ -491,19 +548,27 @@ class EditorApp(ExistingEditor):
         except OSError:
             pass  # Convenience only; never block loading or exporting.
 
-    def load_source(self, path, version='NHL 27'):
+    def load_source(self, path, version='NHL 27', note=''):
         self.status.set('Spielstand wird dekodiert …')
         cls = NHL27Document if version == 'NHL 27' else EditorDocument
-        self.work(lambda: cls(Path(path)), self.loaded)
+
+        def done(document):
+            self.loaded(document)
+            if note:
+                self.status.set(note)
+        self.work(lambda: cls(Path(path)), done)
 
     def loaded(self, document):
         self.cancel_apply()
         self.updating_ratings=True
-        self.current=None
+        self.current=self.pro_page.other=None
         self.listed=None
         self.saved_pending={}
         self.team_page.close();self.staff_page.discard()
         if self.active_section!='players':self.show_section('players')
+        be_a_pro=getattr(document,'be_a_pro',False)
+        use_look(self.root,BE_A_PRO if be_a_pro else FRANCHISE)     # brown or blue like the menus of the game (user, 30.12.2026)
+        self.career_mode=be_a_pro
         self.apply_layout(isinstance(document, NHL27Document))
         for var in self.variables.values():
             var.set('')
@@ -514,11 +579,16 @@ class EditorApp(ExistingEditor):
         self.xfactor_tab.show(None)
         self.root.title('NHL Savegame Editor')
         if self.is_nhl27:
-            self.status.set(f'{len(document.players):,}'.replace(',', '.')+' Spieler geladen · NHL 27')
+            self.status.set(f'{len(document.players):,}'.replace(',', '.')+' Spieler geladen · '+('Be a Pro' if be_a_pro else 'NHL 27'))
         self.show_free_space()
         self.updating_ratings=False
-        self.team_page.load();self.league_page.load();self.changes_page.load();self.set_busy(False)
+        # Be a Pro has no staff or league to edit, a franchise no own player: only the sections with content are shown.
+        for button in self.section_buttons.values():button.pack_forget()
+        for key in ('changes',*(('transfers',) if be_a_pro else ('league','transfers','staff')),'teams','players',*(('pro',) if self.pro_page.available() else ())):
+            self.section_buttons[key].pack(side='right',padx=(0,6),before=self.source_label)
+        self.team_page.load();self.transfer_page.load();self.league_page.load();self.changes_page.load();self.set_busy(False)
         if self.is_nhl27:self.head_tab.read_if_needed()
+        if be_a_pro and document.career:self.show_player(document.career.player)      # the own player first
 
     LOW_SPACE = 1000  # bytes; below this the label turns red when DATA cannot grow
 
@@ -660,14 +730,7 @@ class EditorApp(ExistingEditor):
         for tab in self.tabs.tabs():
             self.tabs.forget(tab)
         if self.is_nhl27:
-            # Names and order: user 24.12.2026.
-            # The review list stays alive off-screen; refresh_review keeps filling it.
-            info, contract, attributes = (tab for tab, _ in self.legacy_tabs[:3])
-            stats = {title: tab for tab, title in self.stats_tabs.frames()}
-            for title, tab in (('Info', info), ('Aussehen', self.head_tab.frame), ('Attribute', attributes),
-                               ('X-Factor', self.xfactor_tab.frame), ('Vertrag', contract),
-                               *((title, stats[title]) for title in ('Statistik', 'Karriere', 'Moral', 'Verletzung'))):
-                self.tabs.add(tab, text=title)
+            self.layout_tabs(False)
             columns = [('name','Spieler',180),('nation','Nationalität',110),('ovr','GES',45),('age','Alter',45),
                        ('position','Position',65),('team','Aktuelle Mannschaft',180),('pro_team','Pro-Team',180),
                        ('draft_year','Draftjahr',75),('draft_pick','Draftposition',85),('portrait','Porträt-ID',78),('flag','Aktiv',50),('asset','Bild',60)]
@@ -691,6 +754,26 @@ class EditorApp(ExistingEditor):
         if self.sort_column not in self.column_titles:
             self.sort_column = None
 
+    career_mode = False         # a Be a Pro career is open
+
+    def layout_tabs(self, pro):
+        """Tabs of the player page; pro: the own player of a Be a Pro career (order and contents: user 01.01.2027)."""
+        chosen = self.tabs.select()
+        for tab in self.tabs.tabs():
+            self.tabs.forget(tab)
+        # Names and order: user 24.12.2026.
+        # The review list stays alive off-screen; refresh_review keeps filling it.
+        info, contract, attributes = (tab for tab, _ in self.legacy_tabs[:3])
+        stats = {title: tab for tab, title in self.stats_tabs.frames()}
+        head, special = (self.head_tab.frame, 'Aussehen'), (self.xfactor_tab.frame, 'X-Factor')
+        values, traits, *others = self.pro_page.pages        # activities, likings, purchases
+        skills = (values, traits) if self.pro_page.has_points() else ((attributes, 'Attribute'),)
+        first = ((info, 'Info'), head, *((*skills, special, *others) if pro else ((attributes, 'Attribute'), special)))
+        last = ('Statistik', 'Karriere', *(() if self.career_mode else ('Moral',)), 'Verletzung')      # morale does nothing in Be a Pro (user)
+        for tab, title in (*first, (contract, 'Vertrag'), *((stats[title], title) for title in last)):
+            self.tabs.add(tab, text=title)
+        self.tabs.select(chosen if not pro and chosen in self.tabs.tabs() else self.tabs.tabs()[0])
+
     def filter_players(self, *_):
         if not self.is_nhl27:
             super().filter_players()
@@ -710,14 +793,15 @@ class EditorApp(ExistingEditor):
         metadata={offset:self.player_filters.metadata(self.document,offset) for offset in self.document.players}
         self.player_filters.update_options(metadata.values())
         self.players.delete(*self.players.get_children())
-        for original in sorted(self.document.players.values(), key=lambda p: (p.last_name.casefold(), p.first_name.casefold(), p.offset)):
+        listed = [player for player in self.document.players.values() if not self.document.own_player(player.offset)]    # that one has the page "Pro"
+        for original in sorted(listed, key=lambda p: (p.last_name.casefold(), p.first_name.casefold(), p.offset)):
             p = self.document.player(original.offset)
             birthplace = self.document.pending.get((p.offset, 'birthplace'), original.city)
             haystack = f'{p.full_name} {p.portrait_id} {birthplace}'.casefold()
             if all(word in haystack for word in query) and self.player_filters.matches(metadata[p.offset]):
                 values = self.document.values(p.offset)
                 self.players.insert('', 'end', iid=str(p.offset), values=self.player_row(p.offset,values,edited))
-        self.counter.set(f'{len(self.players.get_children())} / {len(self.document.players)} Spieler')
+        self.counter.set(f'{len(self.players.get_children())} / {len(listed)} Spieler')
         if not self.players.get_children() and any(variable.get()!='Alle' for variable in self.player_filters.variables.values()):
             self.status.set('Keine Spieler für diese Filter gefunden.')
         elif self.status.get().startswith('Keine Spieler für diese Filter'):
@@ -842,9 +926,10 @@ class EditorApp(ExistingEditor):
         values = self.document.values(self.current)
         self.player_title.configure(text=player.full_name)
         self.refresh_player_details(values)
-        self.forms.team.set(self.document.team_membership(self.current))
+        self.show_club()
         team_number=self.document.roster_number(self.current)
         self.forms.team_jersey.set(str(team_number) if team_number else '–')
+        self.forms.layout_info(self.pro_page.placed)
         self.forms.layout_attributes(self.document.position(self.current)==4)
         for original_field in NHL27_FORM_FIELDS:
             field = self.document.field_for(self.current,original_field.key)
@@ -875,6 +960,7 @@ class EditorApp(ExistingEditor):
         self.xfactor_tab.show(self.current)
         self.set_busy(False)
         self.forms.update_relevance()
+        if self.pro_page.placed:self.pro_page.refresh()
 
     def clear_preview(self, text):
         self.preview_info = None
@@ -952,6 +1038,32 @@ class EditorApp(ExistingEditor):
         self.variables['active_overall'].set(str(score))
         self.overall_origin.set(f'NHL27-Formel · {code}' if code else 'Gespeichert')
 
+    def show_club(self):
+        """The club of the open player; the list holds the clubs he can be traded to."""
+        doc, offset = self.document, self.current
+        clubs = transfer_targets(doc, offset)
+        if (offset, 'roster_team') in doc.pending:
+            clubs.insert(0, doc.original(offset, 'roster_team'))         # back again
+        self.forms.clubs = clubs
+        self.forms.team_choice.configure(values=[doc.team_name(team) for team in clubs], state='readonly' if clubs else 'disabled')
+        self.forms.team.set(doc.team_membership(offset))
+
+    def club_chosen(self, _=None):
+        """Another club on the page "Info": a transfer, or the way back."""
+        doc, offset, place = self.document, self.current, self.forms.team_choice.current()
+        if self.busy or not self.is_nhl27 or offset is None or place < 0:
+            return
+        errors, team = self.apply_form(), self.forms.clubs[place]
+        try:
+            doc.stage_roster_move(offset, team)
+        except ValueError as error:
+            messagebox.showerror('Transfer', str(error), parent=self.root)
+        self.repopulate()
+        self.show_form_note(errors)
+        moved = (offset, 'roster_team') in doc.pending
+        self.player_changed(offset, f'Transfer: {doc.player(offset).full_name} → {doc.team_name(team)}.' if moved else
+                            'Transfer zurückgesetzt.')
+
     def position_changed(self, _=None):
         """Another position brings other player types and potential names: take it over and fill the lists again."""
         if not self.updating_ratings and self.is_nhl27 and self.current is not None:
@@ -991,11 +1103,14 @@ class EditorApp(ExistingEditor):
         self.filter_players()
         if self.is_nhl27 and self.current is not None:
             self.portrait_edited()
-        if self.team_page.available() and self.team_page.current is not None:
+        if self.team_page.available() and self.team_page.current is not None and not self.team_page.career:
             self.team_page.show_crest()
 
     # ------------------------------------------------------------------ inputs count at once (23.12.2026)
     FORM_HINT = 'Eingaben gelten sofort. Einzeln zurücksetzen: oben auf „Geändert“.'
+    OWN_HINT = ('Eingaben gelten sofort. Einzeln zurücksetzen: oben auf „Geändert“. Im Spiel bestätigt: Geld, '
+                'Erfahrungspunkte, Merkmale, X-Factors, Punkte, Energie, Sympathien und Käufe, alles andere hier bisher nur für die Franchise.')
+    PRO_HINT = 'Eingaben gelten sofort. „Im Spiel bestätigt“ gilt bisher nur für die Franchise, nicht für Be a Pro.'
     APPLY_DELAY = 350   # ms after the last keystroke
 
     def schedule_apply(self, *_):
@@ -1055,7 +1170,7 @@ class EditorApp(ExistingEditor):
     def stage_values(self, values):
         """Stage field values of the open player; the overall follows the attributes, the type and the position."""
         doc, offset, values = self.document, self.current, dict(values)
-        if values.keys() & {*doc.rating_keys(offset), 'position'}:
+        if values.keys() & {*doc.rating_keys(offset), 'position'} and not doc.own_player(offset):      # that one: nhl27_career.settle
             full = {**doc.values(offset), **values}
             if 'position' in values:
                 full['position_group'] = POSITION_GROUP.get(values['position'], full['position_group'])
@@ -1123,8 +1238,24 @@ class EditorApp(ExistingEditor):
         self.player_title.configure(text=doc.player(offset).full_name)
         self.refresh_player_details(values)
         self.refresh_row(offset, values)
+        if self.pro_page.placed:self.pro_page.refresh()
         self.refresh_review()
         self.status.set('Änderung übernommen. „Speichern …“ erstellt DATA und INDEX als Paar.')
+
+    def career_changed(self, message):
+        """The experience points of the own player were changed (page "Pro"): the attributes of the form follow."""
+        values = self.document.values(self.current)
+        self.updating_ratings = True
+        try:
+            for field in NHL27_FORM_FIELDS:
+                if field.group == 'Attribute':
+                    self.variables[field.key].set(self.shown_text(field, values[field.key]))
+                    self.form_baseline[field.key] = self.variables[field.key].get()
+        finally:
+            self.updating_ratings = False
+        self.refresh_player_details(values)
+        self.refresh_review()
+        self.status.set(message)
 
     def tidy_input(self, key):
         """Leaving a field: take it over and show it the way it is stored (3000000 -> 3.000.000)."""
@@ -1154,11 +1285,15 @@ class EditorApp(ExistingEditor):
         if errors:
             text = 'Noch nicht übernommen: ' + '\n'.join(errors)
         elif self.wrong_type():
-            text = 'Zur neuen Position bitte noch einen passenden Spielertyp wählen (Attribute).'
+            text = f'Zur neuen Position bitte noch einen passenden Spielertyp wählen ({"Info" if self.pro_page.placed else "Attribute"}).'
+        elif self.is_nhl27 and self.document is not None and self.document.own_player(self.current):
+            text = self.OWN_HINT
+        elif self.is_nhl27 and self.document is not None and self.document.be_a_pro:
+            text = self.PRO_HINT
         else:
             text = self.FORM_HINT
         self.form_note.set(text)
-        self.form_note_label.configure(foreground=MUTED if text == self.FORM_HINT else '#ffb067')
+        self.form_note_label.configure(foreground=MUTED if text in (self.FORM_HINT, self.OWN_HINT, self.PRO_HINT) else '#ffb067')
 
     def wrong_type(self):
         """Forwards and defenders have different player types; the export refuses a leftover one."""
@@ -1176,7 +1311,7 @@ class EditorApp(ExistingEditor):
         page = {'staff': self.staff_page, 'league': self.league_page}.get(section) if section != 'players' else None
         if page is not None and not page.stage_inputs():
             return False
-        errors = list(dict.fromkeys(self.apply_form() + self.stats_tabs.apply_inputs()))
+        errors = list(dict.fromkeys(self.apply_form() + self.stats_tabs.apply_inputs() + self.pro_page.apply_inputs(typing=False)))
         if errors:
             messagebox.showerror('Eingabe prüfen', '\n'.join(errors), parent=self.root)
         return not errors
@@ -1189,6 +1324,8 @@ class EditorApp(ExistingEditor):
         self.team_page.populate()
         if self.active_section == 'staff':
             self.staff_page.refresh()
+        elif self.active_section == 'transfers':
+            self.transfer_page.refresh()
         self.league_page.reload_values()
         self.refresh_review()
 
@@ -1226,7 +1363,7 @@ class EditorApp(ExistingEditor):
         self.review.delete(*self.review.get_children())
         changes = self.document.changes() if self.document else []
         for c in changes:
-            if c.get('kind') in ('team','stat','draft','league'):
+            if c.get('kind') in ('team','stat','draft','league','record','career'):
                 self.review.insert('','end',values=(c['player'],c['label'],str(c['before']),str(c['after'])))
                 continue
             if c.get('kind') in nhl27_staff.FIELDS_OF:
@@ -1345,65 +1482,58 @@ class EditorApp(ExistingEditor):
             return
         if self.active_section=='teams':
             self.section.set('players');self.change_section()
-        from datetime import datetime
-        start = self.setting_folder('last_export_folder') or HERE.parent / 'saves' / 'exporte'
-        path = filedialog.asksaveasfilename(title='Neuen Ausgabeordner benennen', initialdir=str(start),
-                                           initialfile=f'NHL27-Edit-{datetime.now():%Y%m%d-%H%M%S}',
-                                           filetypes=[('Ausgabeordner', '*')], confirmoverwrite=False)
-        if not path:
+        slot = nhl27_install.save_folder(self.document.source)
+        into_game = slot is not None and self.ask_install(slot)
+        if into_game is None:
             return
-        self.remember_setting('last_export_folder', Path(path).parent)
+        from datetime import datetime
+        start, name = self.setting_folder('last_export_folder') or HERE.parent / 'saves' / 'exporte', f'NHL27-Edit-{datetime.now():%Y%m%d-%H%M%S}'
+        if into_game:
+            start.mkdir(parents=True, exist_ok=True)
+            path = start/name
+        else:
+            path = filedialog.asksaveasfilename(title='Neuen Ausgabeordner benennen', initialdir=str(start), initialfile=name,
+                                                filetypes=[('Ausgabeordner', '*')], confirmoverwrite=False)
+            if not path:
+                return
+            self.remember_setting('last_export_folder', Path(path).parent)
         document = self.document
         self.exporting = dict(document.pending)
-        def task():
-            try:
-                return document.export(Path(path), lambda msg: self.events.put(('status', msg)), self.confirm_expand)
-            except ExportCancelled as cancelled:
-                return cancelled
-        self.work(task, self.exported)
+        self.work(lambda: document.export(Path(path), lambda msg: self.events.put(('status', msg))),
+                  lambda result: self.exported(result, slot, into_game))
 
-    def confirm_expand(self, growth):
-        """Called from the export thread; asks on the Tk thread and waits for the answer."""
-        answer = {'ok': False}
-        ready = threading.Event()
-        self.questions.put((growth, answer, ready))
-        ready.wait()
-        return answer['ok']
+    def ask_install(self, slot):
+        """The only question when saving (user 01.01.2027: four windows in a row were too many). True: into the game, False: only a folder."""
+        return messagebox.askyesnocancel(
+            'Speichern', f'Gleich ins Spiel übernehmen?\nErsetzt wird: {nhl27_install.game_name(slot)}\n\n'
+            'Ja: speichern und ins Spiel. Danach im Spiel neu laden.\nNein: nur in einen Ordner speichern.\n\n'
+            'Der bisherige Stand bleibt im Unterordner original/ erhalten.', parent=self.root)
 
-    def poll_questions(self):
-        try:
-            while True:
-                growth, answer, ready = self.questions.get_nowait()
-                try:
-                    answer['ok'] = messagebox.askyesno(
-                        'Dateivergrößerung nötig',
-                        'Diese Änderungen passen komprimiert nicht in den vorhandenen Platz.\n'
-                        f'Zum Speichern müsste die DATA-Kopie um {growth} Byte vergrößert werden.\n\n'
-                        'In Spieltests ließen sich so vergrößerte Spielstände normal laden. Dein Original bleibt unverändert.\n\n'
-                        'Vergrößern und speichern? (Bei „Nein“ wird nichts geschrieben. Weniger Änderungen '
-                        'auf einmal speichern kann die Vergrößerung vermeiden.)',
-                        icon='warning', default='no', parent=self.root)
-                finally:
-                    ready.set()
-        except queue.Empty:
-            pass
-        self.root.after(150, self.poll_questions)
-
-    def exported(self, result):
+    def exported(self, result, slot=None, into_game=False):
         if not self.is_nhl27:
             return super().exported(result)
-        if isinstance(result, ExportCancelled):
-            self.status.set(str(result))
-            messagebox.showinfo('Nicht gespeichert', str(result), parent=self.root)
-            return
         path, report = result
         self.saved_pending = self.exporting
         self.status.set(f'Geprüftes Paar exportiert: {path.parent}')
-        messagebox.showinfo('Änderungen exportiert', f'{path.parent}\n\n'
-                            'DATA und INDEX gemeinsam in denselben Franchise-Slot einsetzen.\n'
-                            'Das unveränderte Originalpaar liegt im Unterordner original/.\n'
-                            f"Alle {len(report['decoded_byte_differences_per_stream'])} Streams wurden geprüft; "
-                            'im Spiel anschließend kontrollieren.', parent=self.root)
+        if into_game:
+            self.install(path.parent, slot)
+        elif slot is None:          # from a console or a copy: what to do with the two files
+            messagebox.showinfo('Änderungen exportiert', f'{path.parent}\n\n'
+                                'DATA und INDEX gemeinsam in denselben Speicherplatz einsetzen.\n'
+                                'Das unveränderte Originalpaar liegt im Unterordner original/.\n'
+                                f"Alle {len(report['decoded_byte_differences_per_stream'])} Streams wurden geprüft; "
+                                'im Spiel anschließend kontrollieren.', parent=self.root)
+
+    def install(self, folder, slot):
+        """Opened straight from the PC port: the saved pair goes back into the game."""
+        try:
+            nhl27_install.install(folder, slot)
+        except (OSError, ValueError, KeyError) as error:
+            self.status.set(f'Nicht ins Spiel übernommen. Der geprüfte Stand liegt in {folder}')
+            messagebox.showerror('Nicht ins Spiel übernommen', str(error), parent=self.root)
+            return
+        # The save now holds the changes, go on from there.
+        self.load_source(slot/'DATA', note=f'Im Spiel: {nhl27_install.game_name(slot)}. Beim Laden den Eintrag ohne „Backup“ wählen.')
 
     def close(self):
         if self.busy or not self.is_nhl27:

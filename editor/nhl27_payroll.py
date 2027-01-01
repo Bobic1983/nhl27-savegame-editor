@@ -39,7 +39,7 @@ MAX_PERCENT = 50
 MAX_SALARY = 0xFFFF*SALARY_STEP  # largest value the uint16 salary field can hold
 FACTOR_SEARCH_ULPS = 64       # float32 neighbours of fPnG/formula tried as season factor
 SCOPES = ('all', 'cpu', 'custom')
-TRACKED_KEYS = ('salary', 'contract_type', 'roster_team')
+TRACKED_KEYS = ('salary', 'contract_type', 'roster_team', 'roster_owner')
 
 
 @dataclass(frozen=True)

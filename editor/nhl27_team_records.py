@@ -122,11 +122,15 @@ def name_header(stream,team):
     return None
 
 
+def club_records(doc):
+    return doc.team_records or getattr(doc,'clubs',{})        # Be a Pro has its own list
+
+
 def farm_link(doc,parent):
-    record=doc.team_records.get(parent)
+    clubs=club_records(doc);record=clubs.get(parent)
     if not record:return None,''
     if record.world_id==400:
-        farms=[r.id for r in doc.team_records.values() if r.world_id==483]
+        farms=[r.id for r in clubs.values() if r.world_id==483]
         if len(farms)==1:return farms[0],'Vom Nutzer bestätigt'
     counts=Counter()
     for p in doc.players.values():
@@ -141,6 +145,11 @@ def farm_link(doc,parent):
 def organisation(doc,parent):
     farm,source=farm_link(doc,parent)
     result={'pro':[],'farm':[],'rights':[]}
+    if doc.be_a_pro and doc.team_league(parent) not in (0,1):       # juniors have no contract, players of national teams belong to a club
+        from nhl27_rosters import squads
+        squad=squads(doc).get(parent,())
+        result['pro']=[o for o in doc.players if struct.unpack_from('<H',doc.stream,o+0x8C)[0] in squad]
+        return farm,source,result
     for p in doc.players.values():
         current,owner=doc.team_ids(p.offset)
         registered=doc.registered_team(p.offset)
@@ -161,5 +170,5 @@ def crest_info(art,render,logo,images):
         picture=logos.picture(logo)     # the save counts some logos differently from the pictures
         text=f'Eigenes Wappen (Creation Zone) · Logo-Nr. {logo}'
         return ('logo',picture) if images.has('logo',picture) else None,text+(f'\n{logos.name(logo)}' if logo in logos.LOGOS else '')
-    if art and images.has('team',art):return ('team',art),f'Wappen aus den Spieldaten · Logo-Nr. {art}'
+    if images.has('team',art):return ('team',art),f'Wappen aus den Spieldaten · Logo-Nr. {art}'
     return None,f'Kein Bild zu Logo-Nr. {art}.'

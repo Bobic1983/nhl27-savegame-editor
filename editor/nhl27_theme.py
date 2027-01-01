@@ -4,7 +4,12 @@
 Dark petrol-blue background, white text, Bahnschrift (DIN-like, close to the game's type), and the game's
 selection style: a light grey bar with dark text. Applied once at the end of the editor start-up, so it
 covers every page. The clam 3D bevels are removed by painting light/dark edges in the widget's own colour.
+
+Two looks (user, 30.12.2026: "Franchise blau, Be a Pro braun"): all modules name the blue colours, `use` switches the window. In
+the brown look every blue background is translated on its way to Tk (new widgets, settings, styles, canvas items, table rows), and
+`use` repaints what is already there. The accents stay ice blue: the brown menus of the game have them too.
 """
+import functools
 import tkinter as tk
 from tkinter import ttk
 
@@ -22,12 +27,126 @@ SELECT = '#e4e8eb'       # game selection bar
 SELECT_TEXT = '#0f1e2b'
 ACCENT = '#4fb3e8'       # ice blue for focus and active filters
 ACCENT_DARK = '#2d6a8a'
+CAPTAIN = '#ffd23f'      # (C) behind the name, on the light selection bar the darker one
+CAPTAIN_DARK = '#7d5c00'
+ASSISTANT = '#ff9b3d'    # (A)
+ASSISTANT_DARK = '#a84300'
 DISABLED_BG = '#1d3345'
 DISABLED_FG = '#5f7789'
 FONT_FAMILY = 'Bahnschrift'
 FONT = (FONT_FAMILY, 10)
 FONT_BOLD = (FONT_FAMILY, 10, 'bold')
 HEADING = ('Bahnschrift SemiBold SemiConden', 11)
+
+FRANCHISE, BE_A_PRO = 'franchise', 'be a pro'
+# Blue -> brown, taken from the Be a Pro menus of the game (hue 18 degrees). Both sides are unique, so that the way back is clear.
+BROWN = {
+    BG: '#2b1a12', HEADER: '#1b0f09', SURFACE: '#3a2418', FIELD: '#21130d', RAISED: '#553625', RAISED_HOVER: '#6f4a34',
+    LINE: '#644230', LINE_STRONG: '#8d664d', TEXT: '#f6f1ee', MUTED: '#cbb5a6', SELECT: '#ebe6e2', SELECT_TEXT: '#28170f',
+    DISABLED_BG: '#38261c', DISABLED_FG: '#8b7364',
+    '#1c3a52': '#42291c',       # card with the overall
+    '#21425a': '#4a2f20',       # group rows of the page of changes
+    '#24435a': '#4b3021',       # total rows of the statistics
+    '#3b6580': '#7b563f', '#2d5069': '#5d3f2d',     # drawings of nhl27_placeholder
+}
+_current = FRANCHISE
+_styles = {}                # (kind, style name) -> settings in the blue look, to repeat them after a switch
+
+
+def colour(value):
+    """A colour of the blue look as it is shown now."""
+    return BROWN.get(value.lower(), value) if _current == BE_A_PRO and isinstance(value, str) else value
+
+
+def current():
+    return _current
+
+
+def _shown(value):
+    if isinstance(value, (tuple, list)):
+        return type(value)(_shown(part) for part in value)
+    return colour(value)
+
+
+def _translated(options):
+    return {key: _shown(value) for key, value in options.items()} if options and _current != FRANCHISE else options
+
+
+def _install():
+    """Once, when this module is loaded: colours pass through `colour` on their way to Tk."""
+    misc_options, format_optdict = tk.Misc._options, ttk._format_optdict
+
+    @functools.wraps(misc_options)
+    def _options(self, cnf, kw=None):
+        if _current != FRANCHISE:
+            cnf, kw = _translated(cnf) if isinstance(cnf, dict) else cnf, _translated(kw)
+        return misc_options(self, cnf, kw)
+    tk.Misc._options = _options
+
+    @functools.wraps(format_optdict)
+    def _format_optdict(optdict, script=False, ignore=None):
+        return format_optdict(_translated(optdict), script, ignore)
+    ttk._format_optdict = _format_optdict
+
+    for kind in ('configure', 'map'):
+        original = getattr(ttk.Style, kind)
+
+        def setting(self, style, query_opt=None, *, _kind=kind, _original=original, **options):
+            if not options:
+                return _original(self, style, query_opt)
+            _styles.setdefault((_kind, style), {}).update(options)
+            return _original(self, style, query_opt, **_translated(options))
+        setattr(ttk.Style, kind, setting)
+
+
+_install()
+
+
+def _repaint(tk_app, path, step):
+    """Every colour of a window part, of its canvas items and of its row and text marks."""
+    def settings(*command):
+        for option in tk_app.splitlist(tk_app.call(*command)):
+            parts = tk_app.splitlist(option)
+            if len(parts) == 5 and str(parts[4]).lower() in step:
+                yield str(parts[0]), step[str(parts[4]).lower()]
+    try:
+        for option, value in list(settings(path, 'configure')):
+            tk_app.call(path, 'configure', option, value)
+        kind = str(tk_app.call('winfo', 'class', path))
+        if kind == 'Canvas':
+            for item in tk_app.splitlist(tk_app.call(path, 'find', 'all')):
+                for option, value in list(settings(path, 'itemconfigure', item)):
+                    tk_app.call(path, 'itemconfigure', item, option, value)
+        elif kind == 'Treeview':
+            for tag in tk_app.splitlist(tk_app.call(path, 'tag', 'names')):
+                pairs = [str(part) for part in tk_app.splitlist(tk_app.call(path, 'tag', 'configure', tag))]
+                for option, value in zip(pairs[::2], pairs[1::2]):
+                    if value.lower() in step:
+                        tk_app.call(path, 'tag', 'configure', tag, option, step[value.lower()])
+        elif kind == 'Text':
+            for tag in tk_app.splitlist(tk_app.call(path, 'tag', 'names')):
+                for option, value in list(settings(path, 'tag', 'configure', tag)):
+                    tk_app.call(path, 'tag', 'configure', tag, option, value)
+    except tk.TclError:
+        pass                    # closed in the meantime
+    for child in tk_app.splitlist(tk_app.call('winfo', 'children', path)):
+        _repaint(tk_app, child, step)
+
+
+def use(root, look):
+    """Show the whole window in one of the two looks. The names of the parts come from Tk, so lists of open choices are included."""
+    global _current
+    if look == _current:
+        return
+    _current = look
+    step = BROWN if look == BE_A_PRO else {brown: blue for blue, brown in BROWN.items()}
+    style = ttk.Style(root)
+    for (kind, name), options in list(_styles.items()):
+        getattr(style, kind)(name, **options)
+    for option, value in _defaults():
+        root.option_add(option, colour(value))
+    _repaint(root.tk, '.', step)
+
 
 # Old light palette kept for modules that still import these names.
 TEAL = ACCENT
@@ -105,11 +224,6 @@ def apply_theme(root):
               background=[('pressed', SELECT), ('active', RAISED_HOVER)],
               selectbackground=[('readonly', ACCENT_DARK)], selectforeground=[('readonly', TEXT)])
     style.configure('Filter.TLabel', foreground=MUTED, background=BG)
-    for option, value in (('*TCombobox*Listbox.background', SURFACE), ('*TCombobox*Listbox.foreground', TEXT),
-                          ('*TCombobox*Listbox.selectBackground', SELECT),
-                          ('*TCombobox*Listbox.selectForeground', SELECT_TEXT),
-                          ('*TCombobox*Listbox.font', FONT), ('*TCombobox*Listbox.relief', 'flat')):
-        root.option_add(option, value)
 
     # Check and radio buttons.
     for name in ('TCheckbutton', 'TRadiobutton'):
@@ -161,20 +275,24 @@ def apply_theme(root):
     style.configure('TProgressbar', background=ACCENT, troughcolor=FIELD, bordercolor=LINE,
                     lightcolor=ACCENT, darkcolor=ACCENT)
 
-    # Plain tk widgets (lists, text areas, menus, canvases) in the same colours.
-    for option, value in (('*Listbox.background', SURFACE), ('*Listbox.foreground', TEXT),
-                          ('*Listbox.selectBackground', SELECT), ('*Listbox.selectForeground', SELECT_TEXT),
-                          ('*Listbox.relief', 'flat'), ('*Listbox.highlightColor', ACCENT),
-                          ('*Listbox.highlightBackground', LINE), ('*Text.background', FIELD),
-                          ('*Text.foreground', TEXT), ('*Text.insertBackground', TEXT), ('*Text.relief', 'flat'),
-                          ('*Text.selectBackground', SELECT), ('*Text.selectForeground', SELECT_TEXT),
-                          ('*Menu.background', SURFACE), ('*Menu.foreground', TEXT),
-                          ('*Menu.activeBackground', SELECT), ('*Menu.activeForeground', SELECT_TEXT),
-                          ('*Menu.relief', 'flat'), ('*Canvas.background', BG),
-                          ('*Toplevel.background', BG)):
-        root.option_add(option, value)
+    # Plain tk widgets (lists, text areas, canvases) in the same colours. Context menus: nhl27_menu.
+    for option, value in _defaults():
+        root.option_add(option, colour(value))
     _restyle_plain_widgets(root)
     return style
+
+
+def _defaults():
+    """Colours of the plain tk widgets created later, also of the lists that Tk opens for a choice."""
+    return (('*TCombobox*Listbox.background', SURFACE), ('*TCombobox*Listbox.foreground', TEXT),
+            ('*TCombobox*Listbox.selectBackground', SELECT), ('*TCombobox*Listbox.selectForeground', SELECT_TEXT),
+            ('*TCombobox*Listbox.font', FONT), ('*TCombobox*Listbox.relief', 'flat'),
+            ('*Listbox.background', SURFACE), ('*Listbox.foreground', TEXT),
+            ('*Listbox.selectBackground', SELECT), ('*Listbox.selectForeground', SELECT_TEXT),
+            ('*Listbox.relief', 'flat'), ('*Listbox.highlightColor', ACCENT), ('*Listbox.highlightBackground', LINE),
+            ('*Text.background', FIELD), ('*Text.foreground', TEXT), ('*Text.insertBackground', TEXT), ('*Text.relief', 'flat'),
+            ('*Text.selectBackground', SELECT), ('*Text.selectForeground', SELECT_TEXT),
+            ('*Canvas.background', BG), ('*Toplevel.background', BG))
 
 
 def _restyle_plain_widgets(root):

@@ -8,12 +8,14 @@ import nhl27_rookies as rookies
 class RookiePage:
     HINT = ('Jahrgang wählen, dann „Vorschau anzeigen“. Geändert werden nur vom Spiel generierte Spieler '
             'und, falls angehakt, beim Porträt mitgelieferte Talente ohne Bild.')
+    NOTHING = 'Im Spielstand gibt es keine generierten Spieler ohne Geburtsort und Porträt und keine Talente ohne Bild.'
 
     def __init__(self, app, parent):
         self.app = app
         self.preview = None      # (parameters, proposals)
         self.staged = set()
         self.seed = 0
+        self.missing = {}        # draft year -> shipped prospects without a picture
         self.image = None
         self.frame = ttk.Frame(parent, padding=(0, 6, 0, 0))
         ttk.Label(self.frame, text='Liga · Rookies glaubwürdig machen', font=('Bahnschrift', 18, 'bold')).pack(anchor='w')
@@ -21,7 +23,7 @@ class RookiePage:
         options.pack(fill='x', pady=(6, 8))
         ttk.Label(options, text='Jahrgang (Draftjahr)', font=('Bahnschrift', 10, 'bold')).grid(row=0, column=0, sticky='w')
         self.year = tk.StringVar()
-        self.year_box = ttk.Combobox(options, textvariable=self.year, state='readonly', width=24)
+        self.year_box = ttk.Combobox(options, textvariable=self.year, state='readonly', width=42)
         self.year_box.grid(row=0, column=1, sticky='w', padx=(10, 0))
         self.year_box.bind('<<ComboboxSelected>>', lambda _: self.invalidate())
         self.portraits = tk.StringVar(value='33')
@@ -49,6 +51,8 @@ class RookiePage:
         self.apply_button.pack(side='left')
         self.discard_button = ttk.Button(actions, text='Rookie-Änderungen verwerfen', command=self.discard)
         self.discard_button.pack(side='left', padx=6)
+        self.silhouette_button = ttk.Button(actions, text='Fehlende Bilder: graue Silhouette', command=self.silhouettes)
+        self.silhouette_button.pack(side='left', padx=(18, 0))
         self.summary = tk.StringVar(value=self.HINT)
         ttk.Label(self.frame, textvariable=self.summary, wraplength=980).pack(anchor='w', pady=(0, 6))
         body = ttk.Frame(self.frame)
@@ -82,7 +86,8 @@ class RookiePage:
             'zu vielen Spielern aus kleinen osteuropäischen Nationen angepasst. '
             'Geburtsorte stammen von echten Spielern derselben Nation im Spielstand. Porträts kommen aus den jungen '
             'Prospect-Porträts des Spiels, die im Spielstand niemand verwendet, möglichst aus derselben Nation. '
-            'Porträtzuweisung und Geburtsort sind spielbestätigt; die automatische Kombination noch nicht.')
+            'Porträtzuweisung und Geburtsort sind spielbestätigt; die automatische Kombination noch nicht. '
+            '„Fehlende Bilder“ gilt für die ganze Liga: Manche Spieler haben ab Werk ein eingeschaltetes Porträt, zu dem es kein Bild gibt.')
                   ).pack(anchor='w', pady=(6, 0))
 
     # ----------------------------------------------------------------- state
@@ -97,16 +102,22 @@ class RookiePage:
         if doc is None or getattr(doc, 'version', None) != 'NHL 27':   # NHL 25 has no rookie data
             self.year_box.configure(values=())
             return
-        years, counts = rookies.draft_classes(doc)
-        labels = [f'{year} · {counts[year]} generiert' for year in years]
-        self.year_box.configure(values=labels)
-        self.year.set(labels[0] if labels else '')
-        self.summary.set(self.HINT if labels else 'Im Spielstand gibt es keine generierten Spieler ohne Geburtsort und Porträt.')
+        generated, counts = rookies.draft_classes(doc)
+        self.missing = rookies.classes_without_pictures(doc)
+        years = sorted({*generated, *self.missing}, reverse=True)
+        labels = {year: f'{year} · {counts[year]} generiert · {self.missing[year]} ohne Bild' for year in years}
+        self.year_box.configure(values=list(labels.values()))
+        # First the newest class with generated players, otherwise the one of the next draft.
+        today = getattr(doc, 'game_date', None)
+        draft = today.year+(today.month > 6) if today else None
+        first = generated[0] if generated else draft if draft in labels else years[0] if years else None
+        self.year.set(labels.get(first, ''))
+        self.summary.set(self.HINT if labels else self.NOTHING)
 
     def set_busy(self, busy):
         state = 'disabled' if busy else 'normal'
         for widget in (self.preview_button, self.discard_button, self.portraits_entry, self.names_entry,
-                       self.premade_check):
+                       self.premade_check, self.silhouette_button):
             widget.configure(state=state)
         self.year_box.configure(state='disabled' if busy else 'readonly')
         if busy:
@@ -134,6 +145,9 @@ class RookiePage:
         doc = self.app.document
         parameters = self.parameters()
         if doc is None:
+            return
+        if not self.year_box.cget('values'):
+            self.summary.set(self.NOTHING)
             return
         if parameters is None:
             message = 'Jahrgang wählen und Anzahlen als ganze Zahlen von 0 bis 600 eingeben.'
@@ -172,6 +186,9 @@ class RookiePage:
             self.summary.set(f'{len(proposals)-premade} generierte Spieler · {premade} mitgelieferte Talente ohne Bild · '
                              f'{portraits} Porträts · {nations} Nationen · '
                              f'{places} Geburtsorte. „Neu würfeln“ wählt andere Porträts und Orte. Noch nichts geändert.')
+        elif self.preview[0][3] and self.missing.get(self.preview[0][0]):
+            self.summary.set(f'Unter den besten {self.preview[0][1]} gibt es nichts zu ändern. In diesem Jahrgang haben noch '
+                             f'{self.missing[self.preview[0][0]]} Talente kein Bild: „Porträts für die besten“ höher stellen, höchstens 600.')
         else:
             self.summary.set('In diesem Bereich gibt es keine generierten Spieler ohne Porträt bzw. Geburtsort.')
         self.show_portrait()
@@ -215,6 +232,26 @@ class RookiePage:
         self.apply_button.configure(state='disabled')
         self.reroll_button.configure(state='disabled')
         self.summary.set(f'{len(offsets)} Rookies geändert. Mit „Speichern …“ exportieren.')
+        self.app.status.set(self.summary.get())
+        self.app.refresh_review()
+
+    def silhouettes(self):
+        """Portraits that are on without a picture in the game, in the whole league (user wish 01.01.2027)."""
+        doc = self.app.document
+        if doc is None or getattr(doc, 'version', None) != 'NHL 27':
+            return
+        try:
+            offsets = rookies.show_silhouettes(doc, rookies.faceless(doc, self.app.images.numbers('portrait')))
+        except ValueError as error:
+            messagebox.showerror('Nicht übernommen', str(error), parent=self.app.root)
+            return
+        if not offsets:
+            self.summary.set('Zu jedem eingeschalteten Porträt gibt es ein Bild.')
+            return
+        self.staged |= offsets
+        self.invalidate()
+        self.summary.set(f'Bei {len(offsets)} Spielern ohne Bild im Spiel ist das Porträt jetzt ausgeschaltet. Das Spiel sollte dann die graue '
+                         'Silhouette zeigen (noch nicht spielbestätigt). Mit „Speichern …“ exportieren.')
         self.app.status.set(self.summary.get())
         self.app.refresh_review()
 

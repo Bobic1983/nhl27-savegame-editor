@@ -225,6 +225,7 @@ class Gallery:
 class HeadTab:
     NOTE = 'Kopf, Frisur, Augenbrauen und Bart aus dem Editor sind im Spiel bestätigt. Das Porträt bleibt gleich.'
     PORTRAIT_NOTE = 'Das Porträt ist das Bild in den Menüs. Der 3D-Kopf bleibt gleich.'
+    OWN_PORTRAIT_NOTE = 'Dieses Foto zeigt die Einblendung in der Partie. Die Menüs zeigen den 3D-Kopf.'
     NO_PICTURES = ('Noch ohne Bilder. Klicke hier oder oben auf „eboot.bin auswählen …“ und wähle die Datei im Ordner deines Spiels, '
                    'dann liest der Editor die Bilder daraus. Das Spiel wird dabei nicht verändert.')
     auto_read = False           # read the game folder without asking when it is known; switched on by nhl_editor.main
@@ -343,7 +344,9 @@ class HeadTab:
         for offset, player in doc.players.items():
             used.setdefault(doc.pending.get((offset, 'portrait_id'), player.portrait_id), player.full_name)
         names = {number: head.name for number, head in heads.HEADS.items() if head.real}
-        return {**names, **used, 0: 'Standard-Silhouette'}, used.keys()
+        # Be a Pro: the menus show the 3D head of the own player, but the TV graphics of a game this portrait (user, 31.12.2026).
+        own = self.offset is not None and doc.own_player(self.offset)
+        return {**names, **used, 0: 'Standard des Spiels' if own else 'Standard-Silhouette'}, used.keys()
 
     def label(self, key, value):
         if key == 'portrait_id':
@@ -492,7 +495,8 @@ class HeadTab:
 
     # -------------------------------------------------------- pictures from the game folder
     def show_note(self):
-        text, colour = self.PORTRAIT_NOTE if self.key == 'portrait_id' else self.NOTE, MUTED
+        own = self.offset is not None and self.app.document is not None and self.app.document.own_player(self.offset)
+        text, colour = (self.OWN_PORTRAIT_NOTE if own else self.PORTRAIT_NOTE) if self.key == 'portrait_id' else self.NOTE, MUTED
         if self.failed:
             text, colour = self.failed, WARNING
         elif self.reading:
